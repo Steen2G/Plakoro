@@ -1,0 +1,146 @@
+[
+    {
+        "nombre": "Látigo Cepa",
+        "codigo_elemento": "PLANTA",
+        "personajes": [
+            "Venusaur"
+        ],
+        "dano_base": 10,
+        "costo_energetico": {
+            "PLANTA": 1
+        },
+        "descripcion": "Golpea al rival con ramas o lianas",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "DE_PIE"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 10
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Hojas Navaja",
+        "codigo_elemento": "PLANTA",
+        "personajes": [
+            "Venusaur"
+        ],
+        "dano_base": 20,
+        "costo_energetico": {
+            "PLANTA": 2
+        },
+        "descripcion": "Lanza hojas con bordes afilados para cortar a su objetivo.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "DE_PIE",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 20
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Drenadoras",
+        "codigo_elemento": "PLANTA",
+        "personajes": [
+            "Venusaur"
+        ],
+        "dano_base": 0,
+        "costo_energetico": {
+            "PLANTA": 2
+        },
+        "descripcion": "Planta una semilla en el objetivo para robarle puntos de salud al final de cada turno y curarse a sí mismo.",
+        "tipo": "EFECTO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "DE_CABEZA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "BOCA_ARRIBA",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DRENADORAS",
+            "objetivo": "RIVAL"
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Hierba Lazo",
+        "codigo_elemento": "PLANTA",
+        "personajes": [
+            "Venusaur"
+        ],
+        "dano_base": 10,
+        "costo_energetico": {
+            "PLANTA": 2
+        },
+        "descripcion": "Enreda con hierba al objetivo para hacerlo tropezar y derribarlo, infligiendo más daño cuanto más pesado sea el rival.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "DE_CABEZA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "BOCA_ARRIBA",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_POR_ENERGIA",
+            "objetivo": "RIVAL",
+            "elemento": "PLANTA",
+            "cantidad_por_energia": 10,
+            "origen": "ENERGIA_OBTENIDA"
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Giga Drenado",
+        "codigo_elemento": "PLANTA",
+        "personajes": [
+            "Venusaur"
+        ],
+        "dano_base": 40,
+        "costo_energetico": {
+            "PLANTA": 4
+        },
+        "descripcion": "Absorbe nutrientes del objetivo para infligir daño y recuperar la mitad de los puntos de salud restados al rival.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "DE_CABEZA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "BOCA_ARRIBA",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "CURACION",
+            "objetivo": "PROPIO",
+            "cantidad": 20
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    }
+]

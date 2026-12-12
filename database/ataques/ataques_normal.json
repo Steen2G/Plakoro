@@ -1,0 +1,89 @@
+[
+    {
+        "nombre": "Doble filo",
+        "codigo_elemento": "NORMAL",
+        "personajes": [
+            "Venusaur",
+            "Charizard",
+            "Blastoise"
+        ],
+        "dano_base": 30,
+        "costo_energetico": {
+            "ELEMENTO_PROPIO": 1,
+            "NORMAL": 1
+        },
+        "descripcion": "Embiste con todas sus fuerzas al objetivo, recibiendo también un fuerte daño de retroceso.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "DE_PIE"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 20
+        },
+        "restricciones": [
+            {
+                "tipo": "RETROCESO",
+                "objetivo": "PROPIO",
+                "cantidad": 10
+            }
+        ],
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Descanso",
+        "codigo_elemento": "NORMAL",
+        "personajes": [
+            "Venusaur",
+            "Charizard",
+            "Blastoise"
+        ],
+        "dano_base": 0,
+        "costo_energetico": {
+            "NORMAL": 1
+        },
+        "descripcion": "El Pokémon se duerme para recuperar la totalidad de sus puntos de salud y curar cualquier problema de estado.",
+        "tipo": "EFECTO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "DE_CABEZA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "BOCA_ARRIBA",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "COMPUESTO",
+            "acciones": [
+                {
+                    "tipo": "CURACION_TOTAL",
+                    "objetivo": "PROPIO"
+                },
+                {
+                    "tipo": "ELIMINAR_ESTADO",
+                    "objetivo": "PROPIO",
+                    "estado": "CONFUNDIDO"
+                },
+                {
+                    "tipo": "DORMIDO",
+                    "objetivo": "PROPIO",
+                    "sustituir_estado_principal": true
+                }
+            ]
+        },
+        "restricciones": [
+            {
+                "tipo": "LIMITE_USOS",
+                "max_usos_por_partida": 1,
+                "contabilizar_uso": "EJECUCION_EXITOSA"
+            }
+        ],
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    }
+]

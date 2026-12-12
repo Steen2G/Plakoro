@@ -1,0 +1,208 @@
+{
+    "personaje": "Blastoise",
+    "elemento_principal": "AGUA",
+    "dados": [
+        {
+            "numero_dado": 1,
+            "caras_fijas": [
+                {
+                    "numero_cara": 1,
+                    "elemento": "AGUA"
+                },
+                {
+                    "numero_cara": 2,
+                    "elemento": "ACERO"
+                }
+            ]
+        },
+        {
+            "numero_dado": 2,
+            "caras_fijas": [
+                {
+                    "numero_cara": 1,
+                    "elemento": "AGUA"
+                },
+                {
+                    "numero_cara": 2,
+                    "elemento": "LUCHA"
+                }
+            ]
+        },
+        {
+            "numero_dado": 3,
+            "caras_fijas": [
+                {
+                    "numero_cara": 1,
+                    "elemento": "AGUA"
+                },
+                {
+                    "numero_cara": 2,
+                    "elemento": "PSIQUICO"
+                }
+            ]
+        }
+    ],
+    "chips": [
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "AGUA",
+            "elemento_2": null,
+            "cantidad": 3
+        },
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "FUEGO",
+            "elemento_2": null,
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "ELECTRICO",
+            "elemento_2": null,
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "LUCHA",
+            "elemento_2": null,
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "PSIQUICO",
+            "elemento_2": null,
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "SINIESTRO",
+            "elemento_2": null,
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CIRCULAR",
+            "elemento_1": "ACERO",
+            "elemento_2": null,
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CUADRADO",
+            "elemento_1": "AGUA",
+            "elemento_2": "AGUA",
+            "cantidad": 5
+        },
+        {
+            "tipo_chip": "CUADRADO",
+            "elemento_1": "AGUA",
+            "elemento_2": "ACERO",
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CUADRADO",
+            "elemento_1": "AGUA",
+            "elemento_2": "LUCHA",
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CUADRADO",
+            "elemento_1": "AGUA",
+            "elemento_2": "PSIQUICO",
+            "cantidad": 1
+        },
+        {
+            "tipo_chip": "CUADRADO",
+            "elemento_1": "SINIESTRO",
+            "elemento_2": "SINIESTRO",
+            "cantidad": 1
+        }
+    ],
+    "configuracion_predeterminada": [
+        {
+            "numero_dado": 1,
+            "chips": [
+                {
+                    "tipo_chip": "CIRCULAR",
+                    "elemento_1": "AGUA",
+                    "elemento_2": null,
+                    "ejemplar": 1
+                },
+                {
+                    "tipo_chip": "CIRCULAR",
+                    "elemento_1": "ACERO",
+                    "elemento_2": null,
+                    "ejemplar": 1
+                },
+                {
+                    "tipo_chip": "CUADRADO",
+                    "elemento_1": "AGUA",
+                    "elemento_2": "AGUA",
+                    "ejemplar": 1
+                },
+                {
+                    "tipo_chip": "CUADRADO",
+                    "elemento_1": "AGUA",
+                    "elemento_2": "AGUA",
+                    "ejemplar": 2
+                }
+            ]
+        },
+        {
+            "numero_dado": 2,
+            "chips": [
+                {
+                    "tipo_chip": "CIRCULAR",
+                    "elemento_1": "AGUA",
+                    "elemento_2": null,
+                    "ejemplar": 2
+                },
+                {
+                    "tipo_chip": "CIRCULAR",
+                    "elemento_1": "LUCHA",
+                    "elemento_2": null,
+                    "ejemplar": 1
+                },
+                {
+                    "tipo_chip": "CUADRADO",
+                    "elemento_1": "AGUA",
+                    "elemento_2": "AGUA",
+                    "ejemplar": 3
+                },
+                {
+                    "tipo_chip": "CUADRADO",
+                    "elemento_1": "AGUA",
+                    "elemento_2": "AGUA",
+                    "ejemplar": 4
+                }
+            ]
+        },
+        {
+            "numero_dado": 3,
+            "chips": [
+                {
+                    "tipo_chip": "CIRCULAR",
+                    "elemento_1": "AGUA",
+                    "elemento_2": null,
+                    "ejemplar": 3
+                },
+                {
+                    "tipo_chip": "CIRCULAR",
+                    "elemento_1": "PSIQUICO",
+                    "elemento_2": null,
+                    "ejemplar": 1
+                },
+                {
+                    "tipo_chip": "CUADRADO",
+                    "elemento_1": "AGUA",
+                    "elemento_2": "AGUA",
+                    "ejemplar": 5
+                },
+                {
+                    "tipo_chip": "CUADRADO",
+                    "elemento_1": "AGUA",
+                    "elemento_2": "PSIQUICO",
+                    "ejemplar": 1
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,141 @@
+[
+    {
+        "nombre": "Pistola de agua",
+        "codigo_elemento": "AGUA",
+        "personajes": [
+            "Blastoise"
+        ],
+        "dano_base": 10,
+        "costo_energetico": {
+            "AGUA": 1
+        },
+        "descripcion": "Dispara un chorro de agua a presión contra su objetivo.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 10
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Burbujas",
+        "codigo_elemento": "AGUA",
+        "personajes": [
+            "Blastoise"
+        ],
+        "dano_base": 20,
+        "costo_energetico": {
+            "AGUA": 2
+        },
+        "descripcion": "Dispara un enjambre de burbujas contra sus objetivos.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 10
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Aqua Aro",
+        "codigo_elemento": "AGUA",
+        "personajes": [
+            "Blastoise"
+        ],
+        "dano_base": 0,
+        "costo_energetico": {
+            "AGUA": 2
+        },
+        "descripcion": "Se rodea de un manto o anillo de agua para curarse poco a poco al final de cada turno.",
+        "tipo": "EFECTO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "DE_CABEZA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "BOCA_ARRIBA",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "ACUAARO",
+            "objetivo": "PROPIO",
+            "curacion_por_turno": 20,
+            "turnos_restantes": 3
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Surf",
+        "codigo_elemento": "AGUA",
+        "personajes": [
+            "Blastoise"
+        ],
+        "dano_base": 20,
+        "costo_energetico": {
+            "AGUA": 2
+        },
+        "descripcion": "Inunda el campo de batalla con una ola gigante para golpear a sus objetivos",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "DE_PIE"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 20
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Hidrobomba",
+        "codigo_elemento": "AGUA",
+        "personajes": [
+            "Blastoise"
+        ],
+        "dano_base": 40,
+        "costo_energetico": {
+            "AGUA": 4
+        },
+        "descripcion": "Lanza un potente chorro o gran masa de agua a presión contra su objetivo.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "BOCA_ARRIBA"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 20
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    }
+]

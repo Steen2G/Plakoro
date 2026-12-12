@@ -1,0 +1,147 @@
+[
+    {
+        "nombre": "Ascuas",
+        "codigo_elemento": "FUEGO",
+        "personajes": [
+            "Charizard"
+        ],
+        "dano_base": 10,
+        "costo_energetico": {
+            "FUEGO": 1
+        },
+        "descripcion": "Dispara pequeñas llamas para quemar al objetivo.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "QUEMADO",
+            "objetivo": "RIVAL"
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Puño Fuego",
+        "codigo_elemento": "FUEGO",
+        "personajes": [
+            "Charizard"
+        ],
+        "dano_base": 20,
+        "costo_energetico": {
+            "FUEGO": 2
+        },
+        "descripcion": "Golpea al objetivo con un puño envuelto en llamas.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "DE_PIE",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 10
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Giro Fuego",
+        "codigo_elemento": "FUEGO",
+        "personajes": [
+            "Charizard"
+        ],
+        "dano_base": 10,
+        "costo_energetico": {
+            "FUEGO": 2
+        },
+        "descripcion": "Atrapa al objetivo dentro de un torbellino de llamas que le causa daño continuo.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "DE_PIE",
+            "DE_CABEZA",
+            "BOCA_ARRIBA",
+            "BOCA_ABAJO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 10
+        },
+        "restricciones": [
+            {
+                "tipo": "QUEMADO",
+                "objetivo": "RIVAL"
+            }
+        ],
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Lanzallamas",
+        "codigo_elemento": "FUEGO",
+        "personajes": [
+            "Charizard"
+        ],
+        "dano_base": 20,
+        "costo_energetico": {
+            "FUEGO": 2
+        },
+        "descripcion": "Dispara una potente ráfaga de fuego contra su objetivo.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "BOCA_ARRIBA",
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO",
+            "DE_PIE"
+        ],
+        "configuracion_efecto": {
+            "tipo": "DANIO_ADICIONAL",
+            "objetivo": "RIVAL",
+            "cantidad": 20
+        },
+        "restricciones": null,
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    },
+    {
+        "nombre": "Envite Ígneo",
+        "codigo_elemento": "FUEGO",
+        "personajes": [
+            "Charizard"
+        ],
+        "dano_base": 50,
+        "costo_energetico": {
+            "FUEGO": 4
+        },
+        "descripcion": "Se envuelve en llamas y embiste con fuerza al objetivo, recibiendo también daño de retroceso.",
+        "tipo": "DANIO",
+        "orientaciones_efecto": [
+            "LADO_IZQUIERDO",
+            "LADO_DERECHO"
+        ],
+        "configuracion_efecto": {
+            "tipo": "QUEMADO",
+            "objetivo": "RIVAL"
+        },
+        "restricciones": [
+            {
+                "tipo": "RETROCESO",
+                "objetivo": "PROPIO",
+                "cantidad": 20
+            }
+        ],
+        "imagen": null,
+        "animacion": null,
+        "activo": true
+    }
+]
