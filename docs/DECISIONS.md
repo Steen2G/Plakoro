@@ -67,4 +67,8 @@ Se aprobó el cierre técnico de 18.7.9 tras las 272 comprobaciones del [informe
 1. **Implementada.** Revalidar estado, nombre y roles en MySQL en cada solicitud protegida tras verificar el JWT. Un cambio confirmado afecta a las siguientes solicitudes. La reactivación admite un JWT todavía válido.
 2. **Aprobada, pendiente de implementación.** Exponer `POST /api/dados/perfil/:id_perfil/restablecer` mediante `restablecerDadosPerfil(idUsuario, idPerfil)`.
 3. **Política oficial de V1.** Aplicar eliminación lógica mediante el estado de cuenta existente para usuarios y mediante `activo` para los recursos que lo poseen. No se implementaron operaciones administrativas.
-4. **Aprobada para 18.7.10-B.** Unificar los bloqueos de ataques y Enekoro antes de implementar nuevas rutas. Bloquear PREPARACION y EN_CURSO, incluida la desconexión. Permitir FINALIZADA, CANCELADA y ausencia de partida activa. Los favoritos pueden modificarse durante partidas.
+4. **Implementada en 18.7.10-B.** Unificar los bloqueos de ataques y Enekoro antes de implementar nuevas rutas. Bloquear PREPARACION y EN_CURSO, incluida la desconexión. Permitir FINALIZADA, CANCELADA y ausencia de partida activa. Los favoritos pueden modificarse durante partidas.
+
+## 18.7.10-B · Implementación y deuda técnica
+
+Se centralizó la regla en ProfileGuard y se conservó FOR UPDATE. No se modificó la consulta de la herramienta masiva, ni se añadieron rutas o cambios de esquema. La coordinación del inicio de partida con modificaciones de perfiles queda pendiente. Se propone un bloqueo común por usuario con orden determinista para ambos jugadores; no es una decisión aprobada ni implementada. Pendientes también la homologación de identificadores, pruebas de carga y fallos físicos de conexión.

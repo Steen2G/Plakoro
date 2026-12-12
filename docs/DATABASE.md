@@ -145,4 +145,17 @@ Desde 18.7.10-A, cada solicitud protegida con JWT válido consulta `usuarios` po
 
 La política oficial de eliminación lógica utiliza el estado existente ACTIVO o SUSPENDIDO de los usuarios y el atributo `activo` donde exista. Se preservan referencias e historial. No se introdujeron migraciones, sesiones persistidas ni operaciones administrativas.
 
-El restablecimiento aprobado para HTTP utilizará el servicio existente y la plantilla vigente. El criterio compartido pendiente en 18.7.10-B debe consultar `partida_jugador` y `partidas.estado` para el usuario completo. PREPARACION y EN_CURSO bloquean modificaciones de ataques y Enekoro aunque haya desconexión. FINALIZADA, CANCELADA o ausencia de partida activa permiten modificarlos. Los favoritos siguen disponibles. El [informe de A](tasks/TASK_REPORT.md) comprueba la conservación de las 26 tablas.
+El restablecimiento aprobado para HTTP utilizará el servicio existente y la plantilla vigente. El criterio compartido implementado en 18.7.10-B consulta `partida_jugador` y `partidas.estado` para el usuario completo. PREPARACION y EN_CURSO bloquean modificaciones de ataques y Enekoro aunque haya desconexión. FINALIZADA, CANCELADA o ausencia de partida activa permiten modificarlos. Los favoritos siguen disponibles. El [informe de A](tasks/history/018_7_10_A.md) comprueba la conservación de las 26 tablas.
+
+## Consulta compartida de bloqueo
+
+```sql
+SELECT j.id_partida
+FROM partida_jugador j
+INNER JOIN partidas p ON p.id_partida = j.id_partida
+WHERE j.id_usuario = ?
+  AND p.estado IN ('PREPARACION', 'EN_CURSO')
+LIMIT 1 FOR UPDATE;
+```
+
+La conexión pertenece al llamador. No se introdujeron migraciones ni índices. Las dos suites específicas compararon 26 tablas y 305 registros antes y después mediante SHA-256, sin diferencias observadas. El alcance es la igualdad de registros en las instantáneas, no una auditoría de todas las escrituras posibles ni de metadatos DDL. Los esquemas temporales se retiraron.

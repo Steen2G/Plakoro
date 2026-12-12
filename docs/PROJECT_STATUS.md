@@ -2,7 +2,7 @@
 
 ## Etapa 18.7 · Sistema de dados
 
-La subetapa 18.7.9 quedó aprobada y cerrada tras [272 comprobaciones](tasks/history/018_7_9_I.md). En [18.7.10-A](tasks/CURRENT_TASK.md) se implementó la revalidación del usuario en cada solicitud protegida. Pasaron 167 casos locales, 25 de integración y cuatro de concurrencia. El [informe](tasks/TASK_REPORT.md) incluye las mediciones y la verificación de las 26 tablas de desarrollo.
+La subetapa 18.7.9 quedó aprobada y cerrada tras [272 comprobaciones](tasks/history/018_7_9_I.md). En [18.7.10-A](tasks/history/018_7_10_A.md) se implementó la revalidación del usuario en cada solicitud protegida. Pasaron 167 casos locales, 25 de integración y cuatro de concurrencia. El [informe de A](tasks/history/018_7_10_A.md) incluye las mediciones y la verificación de las 26 tablas de desarrollo.
 
 En [18.7.9-E](tasks/history/018_7_9_E.md) se importaron las 36 asociaciones y se verificó el importador en MySQL. En [18.7.9-F](tasks/history/018_7_9_F.md) se implementó y probó localmente el servicio.
 
@@ -39,6 +39,10 @@ En 18.7.9-E se comprobó la reversión completa de escrituras previas ante un co
 
 ## Decisiones y trabajo pendiente
 
-La eliminación lógica es la política oficial de V1 mediante el estado de los usuarios y el atributo `activo` de los recursos correspondientes. Se aprobó el endpoint de restablecimiento, todavía sin implementar. La unificación de bloqueos de ataques y Enekoro está reservada para 18.7.10-B antes de crear las rutas. Los favoritos seguirán disponibles durante partidas. Véanse las [cuatro decisiones](DECISIONS.md#18710-a--decisiones-confirmadas).
+La eliminación lógica es la política oficial de V1 mediante el estado de los usuarios y el atributo `activo` de los recursos correspondientes. Se aprobó el endpoint de restablecimiento, todavía sin implementar. La unificación de bloqueos de ataques y Enekoro se implementó en 18.7.10-B antes de crear las rutas. Los favoritos seguirán disponibles durante partidas. Véanse las [cuatro decisiones](DECISIONS.md#18710-a--decisiones-confirmadas).
 
-Se espera autorización para comenzar 18.7.10-B. Quedan pendientes las rutas y el controlador de dados, la copia al desbloquear después del alta, la coordinación con salas y batallas, las pruebas de carga y la evaluación de la contención entre perfiles del mismo personaje.
+Se espera aprobación del cierre documental de 18.7.10-B antes de comenzar 18.8. Quedan pendientes las rutas y el controlador de dados, la copia al desbloquear después del alta, la coordinación con salas y batallas, las pruebas de carga y la evaluación de la contención entre perfiles del mismo personaje.
+
+## Resultados de 18.7.10-B
+
+318 comprobaciones reportadas como aprobadas: 187 locales, 86 de regresión MySQL (incluidas 11 de concurrencia), 30 de integración específica, 10 HTTP y 5 de concurrencia específica. Véase [informe B](tasks/TASK_REPORT.md). Las rutas de Enekoro no están montadas. Siguiente etapa propuesta: 18.8 DiceController.

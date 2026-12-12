@@ -37,7 +37,7 @@ En la implementación actual, `AttackService.js` exige exactamente cuatro ataque
 
 ## Cambios de configuración durante partidas
 
-Criterio aprobado para todo el jugador, incluido el uso de otro perfil. La implementación compartida se reserva para 18.7.10-B. Actualmente DiceService comprueba el estado de la partida y AttackService consulta `estado_participacion = 'ACTIVO'`.
+Criterio implementado en 18.7.10-B mediante `ProfileGuard`, compartido por AttackService y DiceService. Se aplica a todo el usuario, incluso al modificar otro perfil, con independencia de la conexión y del estado de participación. Estar únicamente en una sala no bloquea. Las consultas, los favoritos y los motes conservan su comportamiento existente.
 
 | Situación | Modificar ataques y Enekoro | Modificar favoritos |
 | --- | --- | --- |

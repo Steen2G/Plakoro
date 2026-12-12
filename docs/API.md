@@ -163,4 +163,8 @@ El router se montaría en `/api/dados`. El controlador tomaría los parámetros 
 
 **Aprobado y pendiente de implementación.** Usará `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` para recuperar la plantilla vigente del personaje del perfil propio. Solo existe la función de servicio. Ninguna ruta de dados está montada.
 
-Antes de implementar las nuevas rutas, 18.7.10-B unificará el [criterio de bloqueo](GAME_RULES.md#cambios-de-configuración-durante-partidas) de ataques y Enekoro. Los favoritos se podrán modificar durante partidas. La política de eliminación lógica de V1 no añade rutas de administración.
+18.7.10-B implementó el [criterio de bloqueo](GAME_RULES.md#cambios-de-configuración-durante-partidas) de ataques y Enekoro. Los favoritos se podrán modificar durante partidas. La política de eliminación lógica de V1 no añade rutas de administración.
+
+## Validación HTTP de 18.7.10-B
+
+`PUT /api/ataques/perfil/:id_perfil` devuelve 409 con `codigo: USUARIO_EN_PARTIDA` para PREPARACION y EN_CURSO, incluso con desconexión. Se comprobaron 200 sin partida activa y tras finalizar, 404 para perfil ajeno, 401 sin JWT y 403 para cuenta suspendida. GET del perfil devuelve 200 durante partida y POST de favorito devuelve 201. Las cinco rutas de dados siguen pendientes: su comportamiento HTTP es una propuesta, no una implementación comprobada.

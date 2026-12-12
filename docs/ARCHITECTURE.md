@@ -65,4 +65,10 @@ La [propuesta de cuatro rutas](API.md#propuesta-de-rutas-de-dados) separa el con
 
 La siguiente solicitud protegida observa la suspensión o el cambio de roles ya confirmado. Una cuenta reactivada puede reutilizar el JWT mientras conserve su validez. Este mecanismo no cancela solicitudes que ya superaron el middleware ni gestiona conexiones persistentes.
 
-La política de V1 usa `usuarios.estado` y el atributo `activo` de los recursos correspondientes. Se aprobó `POST /api/dados/perfil/:id_perfil/restablecer` mediante `restablecerDadosPerfil(idUsuario, idPerfil)`. Antes de crear las rutas de dados, 18.7.10-B deberá unificar los [bloqueos de modificaciones](GAME_RULES.md#cambios-de-configuración-durante-partidas). Los favoritos conservan su independencia de la partida.
+La política de V1 usa `usuarios.estado` y el atributo `activo` de los recursos correspondientes. Se aprobó `POST /api/dados/perfil/:id_perfil/restablecer` mediante `restablecerDadosPerfil(idUsuario, idPerfil)`. 18.7.10-B unificó los [bloqueos de modificaciones](GAME_RULES.md#cambios-de-configuración-durante-partidas). Los favoritos conservan su independencia de la partida.
+
+## Bloqueo compartido de perfiles (18.7.10-B)
+
+`server/utils/ProfileGuard.js` exporta `ErrorProfileGuard`, `usuarioEnPartidaActiva(idUsuario, conexion)` y `verificarUsuarioSinPartidaActiva(idUsuario, conexion)`. El primero de los métodos devuelve un booleano; el segundo lanza `USUARIO_EN_PARTIDA` si corresponde. AttackService usa el segundo; DiceService usa el booleano y conserva su error de dominio. El módulo utiliza la conexión recibida y no administra transacciones ni escribe datos. Los servicios mantienen sus propias transacciones. La herramienta masiva conserva su consulta independiente.
+
+La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la lectura anterior de AttackService. No constituye por sí sola una garantía frente al inicio concurrente de partidas. Se propone para etapa 19 coordinar ambos servicios y RoomService/BattleService mediante un recurso común por usuario, adquirido en orden determinista antes de los perfiles; pendiente de diseño y aprobación.
