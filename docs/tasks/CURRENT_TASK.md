@@ -1,292 +1,545 @@
-# PLAKORO — Tarea 18.7.9-E
-
-## Contexto
-
-La tarea 18.7.9-D fue revisada y aprobada por arquitectura.
-
-El importador seedDados.js está actualizado. Las 25 comprobaciones solicitadas y las dos adicionales fueron satisfactorias.
-
-Se autoriza la ejecución controlada del importador contra la base de datos de desarrollo plakoro.
-
-## 1. Objetivo
-
-Importar las 36 asociaciones predeterminadas de Venusaur, Charizard y Blastoise, comprobar su correspondencia con los catálogos JSON y verificar la idempotencia e integridad transaccional del importador en MySQL.
-
-## 2. Recuperación del contexto
-
-Consulta AGENTS.md y la documentación relevante del directorio docs/.
-
-Conserva el informe anterior en:
-
-docs/tasks/history/018_7_9_D.md
-
-Actualiza CURRENT_TASK.md con las instrucciones de esta tarea.
-
-## 3. Comprobaciones previas
-
-Verifica la conexión mediante la configuración existente del proyecto.
-
-No muestres credenciales ni el contenido de .env.
-
-Comprueba:
-
-- Base de datos seleccionada: plakoro.
-- Existencia de las 26 tablas.
-- Existencia de personaje_chip_predeterminado.
-- Existencia de uq_personaje_chip.
-- Integridad de las claves foráneas.
-- Existencia de los tres personajes activos.
-- Existencia de las 18 caras fijas.
-- Existencia de los 54 Custom Chips activos.
-- Existencia de los nueve perfiles.
-- Estado inicial de las configuraciones predeterminadas.
-- Estado inicial de perfil_chip.
-
-Registra los conteos y las huellas SHA-256 del contenido de todas las tablas antes de ejecutar el importador.
-
-Si el estado encontrado difiere del esperado, documenta la discrepancia. Si afecta la seguridad o el alcance de la importación, detén la tarea.
-
-## 4. Respaldo
-
-Genera un nuevo respaldo completo de plakoro antes de importar.
-
-Utiliza mysqldump y guarda el archivo en:
-
-database/backups/
-
-Incluye fecha y hora en el nombre.
-
-Verifica:
-
-- Código de salida exitoso.
-- Archivo no vacío.
-- Presencia de estructura y datos.
-- Correspondencia con las cantidades iniciales.
-- Huella SHA-256.
-
-No publiques el respaldo ni expongas datos sensibles.
-
-Si no puedes generar un respaldo válido, detén la tarea.
-
-## 5. Repetición de pruebas locales
-
-Desde la raíz del proyecto ejecuta:
-
-node --check server/scripts/seedDados.js
-
-node --test --test-reporter=spec server/tests/seedDados.test.js
-
-Las pruebas deben finalizar correctamente antes de continuar.
-
-## 6. Primera importación
-
-Desde el directorio server ejecuta:
-
-npm run seed:dados
-
-Registra la salida completa, excluyendo cualquier información sensible.
-
-Resultados esperados si las plantillas siguen vacías:
-
-- Personajes procesados: 3.
-- Caras fijas insertadas: 0.
-- Caras fijas conservadas: 18.
-- Custom Chips insertados: 0.
-- Custom Chips conservados: 54.
-- Configuraciones predeterminadas procesadas: 3.
-- Asociaciones predeterminadas insertadas: 36.
-- Asociaciones predeterminadas conservadas: 0.
-- Configuraciones predeterminadas validadas: 3.
-
-Si el importador falla, no repitas automáticamente la ejecución. Inspecciona el estado de la base de datos, verifica la reversión y genera el informe correspondiente.
-
-## 7. Validación de las asociaciones
-
-Consulta personaje_chip_predeterminado y relaciona sus registros con personajes, personaje_chip y elementos.
-
-Comprueba que existan:
-
-- 36 asociaciones totales.
-- 12 asociaciones por personaje.
-- 4 asociaciones por dado.
-- 2 chips circulares por dado.
-- 2 chips cuadrados por dado.
-- 12 identificadores distintos por personaje.
-- 6 chips circulares por personaje.
-- 6 chips cuadrados por personaje.
-- 6 chips sin seleccionar por personaje.
-
-Comprueba que todos los chips seleccionados pertenezcan al personaje correspondiente y que los chips y sus elementos estén activos.
-
-Resuelve independientemente las referencias JSON mediante composición y ejemplar para verificar que coincidan con las asociaciones almacenadas.
-
-En la instancia actual se esperan los siguientes identificadores, siempre que el catálogo no haya cambiado:
-
-Venusaur:
-
-- Dado 1: 37, 40, 46, 47.
-- Dado 2: 38, 42, 48, 49.
-- Dado 3: 39, 44, 50, 51.
-
-Charizard:
-
-- Dado 1: 19, 27, 28, 29.
-- Dado 2: 20, 26, 30, 31.
-- Dado 3: 21, 23, 32, 33.
-
-Blastoise:
-
-- Dado 1: 1, 9, 10, 11.
-- Dado 2: 2, 6, 12, 13.
-- Dado 3: 3, 7, 14, 17.
-
-Estos identificadores sirven exclusivamente como referencia de verificación de la instancia actual. La lógica del importador debe permanecer independiente de ellos.
-
-## 8. Segunda importación
-
-Registra las cantidades y huellas de contenido de todas las tablas después de la primera importación.
-
-Ejecuta nuevamente:
-
-npm run seed:dados
-
-Resultados esperados:
-
-- Personajes procesados: 3.
-- Caras fijas insertadas: 0.
-- Caras fijas conservadas: 18.
-- Custom Chips insertados: 0.
-- Custom Chips conservados: 54.
-- Configuraciones predeterminadas procesadas: 3.
-- Asociaciones predeterminadas insertadas: 0.
-- Asociaciones predeterminadas conservadas: 36.
-- Configuraciones predeterminadas validadas: 3.
-
-Comprueba que todas las cantidades y huellas de contenido permanezcan idénticas después de esta segunda ejecución.
-
-No confundas la igualdad de conteos con la igualdad del contenido.
-
-## 9. Pruebas de integración en una base desechable
-
-Realiza las siguientes pruebas utilizando una base de datos aislada, con datos sintéticos o copias exclusivamente de los catálogos necesarios.
-
-No copies usuarios, contraseñas ni datos personales.
-
-Antes de cada prueba, verifica explícitamente que la conexión corresponde al esquema desechable y no a plakoro.
-
-I01. Importación desde catálogos vacíos.
-
-I02. Segunda importación sin modificaciones.
-
-I03. Importación de una plantilla parcial compatible.
-
-I04. Rechazo de un chip asignado a un dado incorrecto.
-
-I05. Rechazo de una asociación adicional.
-
-I06. Rechazo de un chip seleccionado inactivo.
-
-I07. Rechazo de un elemento inactivo.
-
-I08. ROLLBACK completo ante un conflicto en el último personaje, después de que los personajes anteriores hayan generado escrituras.
-
-I09. Resolución correcta con identificadores autoincrementales diferentes a los de plakoro.
-
-I10. Conservación de configuraciones personalizadas existentes al repetir la importación.
-
-Para I10, utiliza perfiles y usuarios exclusivamente sintéticos.
-
-Verifica las cantidades y huellas antes y después de las pruebas que deban provocar ROLLBACK.
-
-La prueba I08 debe demostrar la reversión real de las escrituras, no solamente la invocación del método rollback.
-
-Los posibles saltos en secuencias AUTO_INCREMENT no se consideran pérdida de integridad de registros, pero deben documentarse.
-
-Al finalizar, retira únicamente el esquema desechable creado para estas pruebas, previa comprobación de su identidad.
-
-Si no tienes permisos para crear un esquema aislado, informa de la limitación y deja pendientes las pruebas correspondientes. No las ejecutes sobre plakoro.
-
-## 10. Validación energética
-
-Reconstruye los tres dados de cada personaje utilizando las caras fijas y los chips predeterminados almacenados.
-
-Comprueba:
-
-- 6 caras por dado.
-- 2 caras fijas por dado.
-- 2 chips circulares por dado.
-- 2 chips cuadrados por dado.
-- 17 unidades de energía principal por personaje.
-- 7 unidades de energía complementaria por personaje.
-- 24 unidades energéticas entre las 18 caras de cada personaje.
-- Ausencia de NORMAL como símbolo energético.
-
-## 11. Validación final
-
-Compara el estado inicial de plakoro con el estado final.
-
-La única tabla que deberá cambiar de contenido será personaje_chip_predeterminado.
-
-Si las cantidades iniciales coinciden con la última revisión, se esperan:
-
-- 26 tablas.
-- 197 registros totales.
-- 36 asociaciones predeterminadas.
-- 54 Custom Chips activos.
-- 18 caras fijas.
+# PLAKORO — Tarea 18.7.10-A
+
+## 1. Contexto
+
+La subetapa 18.7.9 fue revisada, aprobada y cerrada técnicamente.
+
+Resultados confirmados:
+
+- 137 comprobaciones locales.
+- 42 validaciones de solo lectura.
+- 80 escenarios de integración.
+- 7 escenarios de concurrencia.
+- 6 escenarios de restablecimiento.
+- 272 comprobaciones satisfactorias.
+- 26 tablas MySQL.
+- 305 registros.
+- 3 usuarios.
 - 9 perfiles.
-- 0 chips equipados.
-- 0 tiradas registradas.
+- 108 asociaciones de Custom Chips equipados.
+- 27 Enekoro completos.
 
-Comprueba que las huellas de contenido de las otras 25 tablas permanezcan intactas.
+El responsable del proyecto ha confirmado las siguientes decisiones:
 
-## 12. Restricciones
+1. Revalidar el estado del usuario en cada solicitud protegida.
+2. Permitir restablecer los Enekoro mediante un endpoint.
+3. Utilizar eliminación lógica mediante activo en los recursos correspondientes.
+4. Unificar los criterios de bloqueo de ataques y Enekoro antes de implementar las nuevas rutas.
+
+Esta tarea se limita a implementar la primera decisión y documentar las cuatro.
+
+## 2. Objetivo
+
+Fortalecer la autenticación del backend para impedir que usuarios suspendidos, inexistentes o con privilegios desactualizados accedan indebidamente a rutas protegidas mediante tokens JWT previamente emitidos.
+
+Conservar la compatibilidad con las funcionalidades existentes.
+
+## 3. Recuperación del contexto
+
+Consulta AGENTS.md y los documentos relevantes de docs/.
+
+Archiva el informe anterior en:
+
+docs/tasks/history/018_7_9_I.md
+
+Actualiza docs/tasks/CURRENT_TASK.md.
+
+Registra el cierre aprobado de 18.7.9.
+
+## 4. Archivos que debes inspeccionar
+
+- server/middleware/authMiddleware.js
+- server/services/AuthService.js
+- server/controllers/authController.js
+- server/routes/authRoutes.js
+- server/routes/characterRoutes.js
+- server/routes/attackRoutes.js
+- server/controllers/characterController.js
+- server/controllers/attackController.js
+- server/database/connection.js
+- server/config/database.js
+- server/server.js
+- server/tests/AuthService.test.js
+- server/tests/integration/registro.mysql.js
+- database/schema.sql
+- server/package.json
+
+Identifica:
+
+- Forma actual de exportar verificarToken.
+- Estructura del JWT.
+- Campos utilizados en req.usuario.
+- Consultas existentes de usuarios y roles.
+- Contratos HTTP vigentes.
+- Rutas que utilizan el middleware.
+- Dependencias entre servicios.
+
+No supongas nombres de columnas sin inspeccionar el esquema.
+
+## 5. Archivos autorizados para modificación
+
+Archivo principal:
+
+server/middleware/authMiddleware.js
+
+Puedes crear un módulo auxiliar de autenticación si resulta necesario para separar la consulta de identidad de la lógica HTTP.
+
+No dupliques innecesariamente consultas existentes.
+
+Si necesitas modificar AuthService.js, authController.js u otro archivo de producción para conservar la compatibilidad, documenta el motivo y solicita autorización antes de hacerlo.
+
+## 6. Validación del token
+
+Conserva el mecanismo Bearer Token existente.
+
+Comprueba:
+
+- Existencia del encabezado Authorization.
+- Formato correcto.
+- Existencia de un único token válido.
+- Firma criptográfica.
+- Algoritmo permitido según la configuración real.
+- Expiración.
+- Estructura esperada del contenido.
+- Identificador de usuario válido.
+
+No utilices jwt.decode como mecanismo de autenticación.
+
+No consultes MySQL cuando el token sea inválido o haya expirado.
+
+No aceptes identificadores booleanos, negativos, fraccionarios, arreglos, objetos ni valores fuera del rango permitido por el esquema.
+
+No registres tokens completos.
+
+## 7. Revalidación de identidad
+
+Después de validar criptográficamente el JWT, consulta MySQL mediante una sentencia parametrizada.
+
+Recupera exclusivamente los datos necesarios:
+
+- Identificador del usuario.
+- Nombre de usuario.
+- Estado actual.
+- Roles actuales.
+
+No recuperes password_hash para esta operación.
+
+Si el usuario no existe, devuelve HTTP 401.
+
+Si el usuario está suspendido, devuelve HTTP 403.
+
+Si existe cualquier estado no reconocido, deniega el acceso de forma segura.
+
+Si el usuario está activo, continúa con la solicitud.
+
+No confíes exclusivamente en los roles incluidos en el JWT.
+
+Los roles efectivos deben corresponder a los registros actuales de usuario_rol y roles.
+
+No asignes automáticamente un rol que no esté presente en MySQL.
+
+## 8. Construcción de req.usuario
+
+Conserva la estructura esperada por los controladores existentes.
+
+Debe incluir como mínimo:
+
+- id_usuario
+- nombre_usuario
+- roles
+
+Utiliza los valores actuales recuperados de MySQL.
+
+No permitas que el cuerpo de la solicitud, los parámetros de URL o los encabezados adicionales sustituyan la identidad autenticada.
+
+No incorpores contraseñas, hashes ni datos personales innecesarios.
+
+Invoca next() exactamente una vez cuando la autenticación sea satisfactoria.
+
+## 9. Tratamiento de errores
+
+Conserva la estructura general de respuestas existente.
+
+Considera los siguientes códigos internos:
+
+TOKEN_REQUERIDO — HTTP 401.
+
+TOKEN_INVALIDO — HTTP 401.
+
+TOKEN_EXPIRADO — HTTP 401.
+
+USUARIO_NO_AUTENTICADO — HTTP 401.
+
+USUARIO_SUSPENDIDO — HTTP 403.
+
+AUTENTICACION_NO_DISPONIBLE — HTTP 503.
+
+ERROR_INTERNO — HTTP 500.
+
+Si ya existen códigos equivalentes, conserva los contratos compatibles y documenta las diferencias.
+
+Distingue los errores de infraestructura de los errores de autenticación.
+
+Si MySQL no está disponible, deniega el acceso.
+
+No permitas continuar utilizando únicamente los datos del JWT como mecanismo alternativo.
+
+No expongas:
+
+- Consultas SQL.
+- Credenciales.
+- Tokens.
+- Hashes.
+- Trazas de ejecución.
+- Mensajes internos de MySQL.
+
+## 10. Vigencia de permisos
+
+Implementa revalidación en cada solicitud protegida.
+
+No implementes todavía:
+
+- Caché de usuarios.
+- Caché de roles.
+- Redis.
+- Refresh tokens.
+- Listas de revocación.
+- Nuevas tablas de sesiones.
+- Cambios en la duración del JWT.
+
+La suspensión debe impedir el acceso en las siguientes solicitudes protegidas, aunque el token no haya expirado.
+
+La retirada de un rol debe reflejarse en la siguiente solicitud protegida.
+
+La reactivación de una cuenta permitirá nuevamente utilizar un token que siga siendo criptográficamente válido y no haya expirado.
+
+Documenta este comportamiento.
+
+## 11. Compatibilidad
+
+Verifica que el middleware actualizado sea compatible con:
+
+- GET /api/auth/verify
+- GET /api/auth/personajes
+- Catálogo de personajes.
+- Modificación de motes.
+- Catálogo de ataques.
+- Consulta de ataques equipados.
+- Configuración de ataques.
+- Consulta de favoritos.
+- Adición y eliminación de favoritos.
+
+Las rutas públicas de registro e inicio de sesión deben conservar su comportamiento.
+
+No implementes todavía rutas de dados.
+
+No modifiques los servicios de negocio para resolver problemas ajenos a esta tarea.
+
+## 12. Pruebas automatizadas
+
+Crea:
+
+server/tests/authMiddleware.test.js
+
+Utiliza node:test y las herramientas existentes.
+
+Comprueba individualmente:
+
+A01. Ausencia del encabezado Authorization.
+
+A02. Encabezado vacío.
+
+A03. Esquema de autenticación incorrecto.
+
+A04. Bearer sin token.
+
+A05. Token malformado.
+
+A06. Firma inválida.
+
+A07. Token expirado.
+
+A08. Algoritmo no permitido.
+
+A09. Identificador de usuario ausente.
+
+A10. Identificador inválido.
+
+A11. Usuario inexistente.
+
+A12. Usuario suspendido.
+
+A13. Usuario activo.
+
+A14. Estado de usuario no reconocido.
+
+A15. Recuperación del nombre de usuario actual.
+
+A16. Recuperación de los roles actuales.
+
+A17. Retirada de un rol después de emitir el JWT.
+
+A18. Asignación de un rol después de emitir el JWT.
+
+A19. Usuario sin roles asignados.
+
+A20. Intento de sustituir la identidad mediante el cuerpo de la solicitud.
+
+A21. Intento de sustituir la identidad mediante parámetros.
+
+A22. Consultas SQL parametrizadas.
+
+A23. Ausencia de consultas para tokens inválidos.
+
+A24. Ausencia de consultas para tokens expirados.
+
+A25. Error de conexión con MySQL.
+
+A26. Error inesperado durante la consulta.
+
+A27. Ausencia de exposición de datos sensibles.
+
+A28. Invocación única de next().
+
+A29. Ausencia de next() ante errores.
+
+A30. Revalidación efectiva en solicitudes consecutivas.
+
+Ejecuta las cuatro suites locales anteriores.
+
+Conserva las pruebas reproducibles.
+
+## 13. Protección de la base de desarrollo
+
+Antes de las pruebas reales:
+
+- Verifica DATABASE().
+- Verifica la identidad de la instancia MySQL.
+- Registra cantidades y huellas SHA-256 de las 26 tablas.
+- Comprueba el estado esperado de 305 registros.
+- Comprueba las 108 asociaciones equipadas.
+
+No realices escrituras sobre plakoro.
+
+No suspendas usuarios reales.
+
+No modifiques roles reales.
+
+No registres usuarios de prueba en la base de desarrollo.
+
+Si existen diferencias externas, documenta el estado real sin intentar corregirlo.
+
+## 14. Integración real con MySQL y Express
+
+Crea:
+
+server/tests/integration/autenticacion.mysql.js
+
+Utiliza un esquema desechable con nombre aleatorio.
+
+Emplea las definiciones reales de las tablas necesarias.
+
+Conserva las claves foráneas.
+
+Utiliza usuarios, contraseñas y secretos JWT sintéticos.
+
+Verifica DATABASE() antes de cada escenario y al obtener conexiones.
+
+Utiliza una instancia HTTP aislada con un puerto disponible.
+
+No dirijas las pruebas al servidor de desarrollo.
+
+Comprueba:
+
+I01. Registro exitoso de un usuario sintético.
+
+I02. Inicio de sesión exitoso.
+
+I03. Acceso a una ruta protegida con JWT válido.
+
+I04. Suspensión del usuario después de emitir el JWT.
+
+I05. Rechazo del mismo JWT después de la suspensión.
+
+I06. Rechazo de acceso a personajes durante la suspensión.
+
+I07. Rechazo de modificación de mote durante la suspensión.
+
+I08. Rechazo de acceso a ataques durante la suspensión.
+
+I09. Rechazo de configuración de ataques durante la suspensión.
+
+I10. Rechazo de operaciones de favoritos durante la suspensión.
+
+I11. Reactivación del usuario.
+
+I12. Acceso mediante el mismo JWT todavía vigente.
+
+I13. Retirada del rol ADMIN después de emitir un JWT que lo contiene.
+
+I14. Confirmación de que req.usuario.roles no conserva ADMIN.
+
+I15. Asignación posterior de un rol y recuperación de los permisos actuales.
+
+I16. Usuario sin roles asignados.
+
+I17. Rechazo de JWT firmado para un usuario inexistente.
+
+I18. Rechazo de JWT alterado.
+
+I19. Rechazo de JWT expirado.
+
+I20. Fallo controlado de acceso a MySQL.
+
+I21. Confirmación de que el controlador no se ejecuta cuando falla la autenticación.
+
+I22. Conservación de los contratos HTTP de registro e inicio de sesión.
+
+I23. Conservación de los contratos HTTP de usuarios activos.
+
+I24. Ausencia de escrituras durante la revalidación de identidad.
+
+I25. Ausencia de información sensible en las respuestas de error.
+
+Para las comprobaciones de roles puedes utilizar una ruta exclusiva del servidor de pruebas que devuelva la identidad autenticada.
+
+No crees una ruta de diagnóstico equivalente en producción.
+
+## 15. Pruebas de concurrencia
+
+C01. Ejecutar múltiples solicitudes protegidas simultáneas de un usuario activo.
+
+C02. Ejecutar solicitudes simultáneas de usuarios diferentes y comprobar que sus identidades no se mezclan.
+
+C03. Suspender un usuario y ejecutar nuevas solicitudes después del COMMIT de la suspensión.
+
+C04. Retirar un rol y ejecutar nuevas solicitudes después del COMMIT del cambio.
+
+Registra tiempos, errores y resultados.
+
+No declares que una suspensión cancela automáticamente solicitudes que ya superaron el middleware.
+
+No declares que estas pruebas resuelven la autenticación de conexiones persistentes Socket.IO.
+
+## 16. Rendimiento
+
+Comprueba cuántas consultas adicionales requiere cada solicitud protegida.
+
+Procura recuperar identidad y roles mediante una consulta parametrizada cuando sea compatible con el esquema y la arquitectura.
+
+No introduzcas caché para reducir las consultas.
+
+Registra tiempos orientativos de autenticación.
+
+No realices pruebas de carga intensivas sobre plakoro.
+
+## 17. Validación final
+
+Comprueba que las 26 tablas de plakoro conservan:
+
+- Cantidades iniciales.
+- Huellas SHA-256 iniciales.
+- Estados de usuarios.
+- Roles.
+- Perfiles.
+- Ataques.
+- Favoritos.
+- Configuraciones de Enekoro.
+
+Retira exclusivamente el esquema desechable creado para esta tarea, previa comprobación de su identidad.
+
+Confirma su ausencia.
+
+Cierra las instancias HTTP y conexiones utilizadas durante las pruebas.
+
+## 18. Documentación de decisiones aprobadas
+
+Actualiza:
+
+- docs/GAME_RULES.md
+- docs/ARCHITECTURE.md
+- docs/DATABASE.md
+- docs/API.md
+- docs/PROJECT_STATUS.md
+- docs/DECISIONS.md
+
+Registra las cuatro decisiones confirmadas por el responsable del proyecto.
+
+Documenta como aprobado, pero todavía pendiente de implementación:
+
+POST /api/dados/perfil/:id_perfil/restablecer
+
+Este endpoint utilizará restablecerDadosPerfil(idUsuario, idPerfil).
+
+Registra la eliminación lógica como política oficial de V1.
+
+Los usuarios utilizarán su estado de cuenta existente. Los recursos con atributo activo utilizarán dicho atributo.
+
+No implementes operaciones administrativas de desactivación.
+
+Documenta el criterio compartido aprobado para modificaciones de ataques y Enekoro:
+
+- PREPARACION: bloquear.
+- EN_CURSO: bloquear.
+- EN_CURSO con desconexión: bloquear.
+- FINALIZADA: permitir.
+- CANCELADA: permitir.
+- Sin partida activa: permitir.
+
+Los favoritos podrán seguir modificándose durante partidas.
+
+La implementación de estos bloqueos compartidos corresponde a 18.7.10-B.
+
+## 19. Restricciones
 
 - No modificar DiceService.js.
-- No modificar AuthService.js.
-- No modificar los catálogos JSON.
-- No modificar seedDados.js sin autorización adicional.
+- No modificar AttackService.js.
+- No modificar CharacterService.js.
+- No modificar BattleService.js.
+- No modificar RoomService.js.
+- No modificar StatusService.js.
+- No implementar diceController.js.
+- No implementar diceRoutes.js.
+- No modificar server.js.
+- No modificar catálogos JSON.
+- No modificar scripts de importación.
 - No modificar schema.sql.
-- No ejecutar nuevamente la migración 018.
-- No inicializar los perfiles reales.
-- No modificar configuraciones de ataques.
-- No alterar credenciales.
+- No crear migraciones.
 - No instalar dependencias.
+- No modificar credenciales.
+- No realizar escrituras en plakoro.
+- No implementar administración de usuarios.
+- No implementar Socket.IO.
+- No implementar tiradas ni costes energéticos.
 - No inicializar Git.
-- No desactivar las comprobaciones de claves foráneas.
-- No realizar pruebas destructivas sobre plakoro.
-- No modificar las reglas del juego.
 
-Si detectas un defecto en el importador, documenta el problema y detén la tarea antes de corregirlo.
+Documenta los defectos encontrados fuera del alcance autorizado sin corregirlos automáticamente.
 
-## 13. Documentación
+## 20. Entregable
 
-Actualiza DATABASE.md, PROJECT_STATUS.md y DECISIONS.md con los resultados realmente comprobados.
-
-Mantén pendiente de ratificación la propuesta de eliminación lógica.
-
-## 14. Entregable
-
-Genera docs/tasks/TASK_REPORT.md incluyendo:
+Genera docs/tasks/TASK_REPORT.md con:
 
 1. Estado de ejecución.
-2. Comprobaciones previas.
-3. Resultado del respaldo.
-4. Resultado de las pruebas locales.
-5. Salida de la primera importación.
-6. Tabla de las 36 asociaciones registradas.
-7. Salida de la segunda importación.
-8. Comprobación de idempotencia.
-9. Resultados individuales de I01 a I10.
-10. Balance energético por personaje.
-11. Comparación de cantidades y huellas.
-12. Archivos creados o modificados.
-13. Errores y limitaciones.
-14. Decisiones técnicas adicionales.
-15. Tareas pendientes.
+2. Archivos inspeccionados.
+3. Archivos creados y modificados.
+4. Cambios realizados en authMiddleware.js.
+5. Flujo definitivo de autenticación.
+6. Estructura de req.usuario.
+7. Consultas utilizadas.
+8. Códigos HTTP y errores internos.
+9. Resultados individuales de A01–A30.
+10. Resultados de regresión.
+11. Resultados individuales de I01–I25.
+12. Resultados individuales de C01–C04.
+13. Evidencias de suspensión y reactivación.
+14. Evidencias de actualización de roles.
+15. Compatibilidad con rutas existentes.
+16. Mediciones orientativas de rendimiento.
+17. Comparación de cantidades y huellas de plakoro.
+18. Decisiones aprobadas documentadas.
+19. Errores, hallazgos y limitaciones.
+20. Tareas pendientes.
 
-Distingue las pruebas unitarias, simuladas y de integración real.
+No declares aprobadas pruebas que no hayas ejecutado.
 
-No declares aprobadas pruebas que no hayan sido ejecutadas.
-
-Finaliza mostrando el resumen y espera autorización antes de implementar DiceService.js.
+Finaliza la tarea y espera autorización antes de comenzar 18.7.10-B.

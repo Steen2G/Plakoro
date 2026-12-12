@@ -35,6 +35,25 @@ La [decisión aprobada](DECISIONS.md) establece que al desbloquear un personaje 
 
 En la implementación actual, `AttackService.js` exige exactamente cuatro ataques distintos, activos y compatibles con el personaje, con elementos activos. El orden elegido fija las posiciones de 1 a 4. El servicio impide cambiar los ataques mientras el usuario tenga una participación activa en una partida.
 
+## Cambios de configuración durante partidas
+
+Criterio aprobado para todo el jugador, incluido el uso de otro perfil. La implementación compartida se reserva para 18.7.10-B. Actualmente DiceService comprueba el estado de la partida y AttackService consulta `estado_participacion = 'ACTIVO'`.
+
+| Situación | Modificar ataques y Enekoro | Modificar favoritos |
+| --- | --- | --- |
+| PREPARACION | Bloquear | Permitir |
+| EN_CURSO | Bloquear | Permitir |
+| EN_CURSO con desconexión | Bloquear | Permitir |
+| FINALIZADA | Permitir | Permitir |
+| CANCELADA | Permitir | Permitir |
+| Sin partida activa | Permitir | Permitir |
+
+Se aprobó restablecer los Enekoro de un perfil propio con la plantilla vigente. La función interna existe y su ruta HTTP está pendiente. El restablecimiento es una modificación y está sujeto al mismo bloqueo.
+
+## Acceso y disponibilidad en V1
+
+Las solicitudes protegidas requieren una cuenta activa y se resuelven con la identidad y los roles vigentes en MySQL. La política de eliminación lógica conserva los registros. Los usuarios se gestionan mediante su estado de cuenta y los recursos que tienen `activo` se retiran mediante ese atributo.
+
 ## Pendiente de definición o confirmación
 
 Quedan pendientes la secuencia completa de una tirada durante el turno, el procedimiento para resolver los costes flexibles y la resolución de daño y efectos en combate. Los catálogos y las tablas de partida por sí solos no especifican el procedimiento completo.

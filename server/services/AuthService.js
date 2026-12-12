@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const pool = require('../database/connection');
+const DiceService = require('./DiceService');
 
 // Registrar un nuevo usuario
 async function registrarUsuario(datos) {
@@ -85,12 +86,14 @@ async function registrarUsuario(datos) {
         );
 
 
-        // Obtener los tres personajes iniciales
+        // Bloquear antes de los desbloqueos para evitar convertir bloqueos
+        // compartidos de las claves foráneas en exclusivos al inicializar.
         const [personajes] = await conexion.execute(
             `SELECT id_pj
             FROM personajes
             WHERE nombre IN (?, ?, ?)
-            AND activo = 1`,
+            AND activo = 1
+            ORDER BY id_pj FOR UPDATE`,
             ['Venusaur', 'Charizard', 'Blastoise']
         );
 
@@ -99,8 +102,8 @@ async function registrarUsuario(datos) {
             throw new Error('PERSONAJES_INICIALES_NO_CONFIGURADOS');
         }
 
-        
         // Desbloquear los personajes y crear sus perfiles
+        const perfiles = [];
         for (const personaje of personajes) {
 
             // Registrar el personaje desbloqueado
@@ -112,12 +115,26 @@ async function registrarUsuario(datos) {
             );
 
             // Crear el perfil inicial del personaje
-            await conexion.execute(
+            const [resultadoPerfil] = await conexion.execute(
                 `INSERT INTO perfil_personaje
                     (id_usuario, id_pj)
                 VALUES (?, ?)`,
                 [idUsuario, personaje.id_pj]
             );
+            perfiles.push(resultadoPerfil.insertId);
+        }
+
+        try {
+            for (const idPerfil of perfiles) {
+                const resultado = await DiceService.inicializarDadosPerfil(
+                    idUsuario, idPerfil, conexion
+                );
+                if (resultado?.configuracion_completa !== true) {
+                    throw new Error('PERFIL_DADOS_INCOMPLETO');
+                }
+            }
+        } catch (cause) {
+            throw new Error('INICIALIZACION_DADOS_FALLIDA', { cause });
         }
 
         // Confirmar transacción

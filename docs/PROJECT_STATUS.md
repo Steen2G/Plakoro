@@ -2,38 +2,43 @@
 
 ## Etapa 18.7 · Sistema de dados
 
-La [tarea 18.7.9-E](tasks/CURRENT_TASK.md) importó en MySQL las 36 asociaciones de Venusaur, Charizard y Blastoise. Cada plantilla usa 12 chips distintos. Los tres dados de cada personaje suman 17 unidades de energía principal y 7 complementarias.
+La subetapa 18.7.9 quedó aprobada y cerrada tras [272 comprobaciones](tasks/history/018_7_9_I.md). En [18.7.10-A](tasks/CURRENT_TASK.md) se implementó la revalidación del usuario en cada solicitud protegida. Pasaron 167 casos locales, 25 de integración y cuatro de concurrencia. El [informe](tasks/TASK_REPORT.md) incluye las mediciones y la verificación de las 26 tablas de desarrollo.
 
-El [informe vigente](tasks/TASK_REPORT.md) recoge las dos ejecuciones, la verificación independiente contra los JSON, las pruebas locales y las diez pruebas de integración en un esquema desechable. El [informe anterior](tasks/history/018_7_9_D.md) describe la implementación del importador.
+En [18.7.9-E](tasks/history/018_7_9_E.md) se importaron las 36 asociaciones y se verificó el importador en MySQL. En [18.7.9-F](tasks/history/018_7_9_F.md) se implementó y probó localmente el servicio.
 
 ## Implementación comprobada en los archivos
 
 - El servidor expone autenticación, personajes, perfiles y motes, catálogo de ataques, ataques equipados y favoritos. Las rutas se detallan en [API.md](API.md).
 - Los importadores de ataques y dados están en `server/scripts/`. El de dados gestiona el catálogo, las caras fijas y las [plantillas administrativas](DATABASE.md#resolución-de-ejemplares). Los perfiles permanecen independientes.
-- `AuthService.js` crea los desbloqueos y perfiles iniciales. La copia de chips al perfil sigue pendiente. `DiceService.js` está vacío.
+- `AuthService.js` crea los tres desbloqueos y perfiles e inicializa sus nueve Enekoro mediante `DiceService` dentro de una sola transacción de 44 filas.
 - El cliente y los servicios de partidas están pendientes de implementación. La [arquitectura](ARCHITECTURE.md) describe los componentes existentes.
 
 ## Última verificación de MySQL
 
-El 12 de diciembre de 2026, en `plakoro` sobre MySQL 26.7.0, el total pasó de 161 a 197 filas. Solo cambió `personaje_chip_predeterminado`. La segunda ejecución conservó los conteos y las huellas SHA-256 de las 26 tablas. Existe un respaldo local anterior a la importación.
+El 12 de diciembre de 2026, `plakoro` pasó de 197 a 305 filas. Se agregaron 108 asociaciones y se actualizaron las fechas de los nueve perfiles. Las otras 24 tablas conservaron sus huellas. DiceService reconstruyó los 27 Enekoro. La segunda ejecución conservó el contenido de las 26 tablas.
 
 | Concepto | Cantidad |
 | --- | ---: |
 | Personajes (Venusaur, Charizard y Blastoise) | 3 |
 | Usuarios | 3 |
-| Perfiles de personaje | 9 |
+| Perfiles de personaje completos | 9 |
+| Enekoro completos | 27 |
 | Ataques | 17 |
 | Caras fijas | 18 |
 | Custom Chips totales | 54 |
 | Custom Chips activos | 54 |
-| Custom Chips equipados | 0 |
+| Asociaciones en `perfil_chip` | 108 |
 | Custom Chips predeterminados | 36 |
 | Tiradas registradas | 0 |
+
+El diagnóstico de I detectó nueve perfiles válidos, cero pendientes y cero nuevas asociaciones proyectadas. Se conservaron los conteos y huellas de las 26 tablas.
 
 ## Pruebas de la plantilla
 
 En 18.7.9-E se comprobó la reversión completa de escrituras previas ante un conflicto en el último personaje y la conservación de una configuración personalizada sintética. Se retiró el esquema de prueba. El bloqueo de borrados observado en [18.7.9-B](tasks/history/018_7_9_B.md) sigue documentado en [DATABASE.md](DATABASE.md).
 
-## Pendiente de autorización
+## Decisiones y trabajo pendiente
 
-La [propuesta de eliminación lógica para V1](DECISIONS.md) está pendiente de ratificación definitiva por el usuario. Quedan pendientes la autorización para implementar `DiceService.js`, la copia al desbloquear y la decisión sobre los nueve perfiles existentes.
+La eliminación lógica es la política oficial de V1 mediante el estado de los usuarios y el atributo `activo` de los recursos correspondientes. Se aprobó el endpoint de restablecimiento, todavía sin implementar. La unificación de bloqueos de ataques y Enekoro está reservada para 18.7.10-B antes de crear las rutas. Los favoritos seguirán disponibles durante partidas. Véanse las [cuatro decisiones](DECISIONS.md#18710-a--decisiones-confirmadas).
+
+Se espera autorización para comenzar 18.7.10-B. Quedan pendientes las rutas y el controlador de dados, la copia al desbloquear después del alta, la coordinación con salas y batallas, las pruebas de carga y la evaluación de la contención entre perfiles del mismo personaje.

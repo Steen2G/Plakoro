@@ -4,7 +4,7 @@
 
 **Aprobada en la consigna de la tarea.** Cada personaje tendrá una plantilla administrativa de chips. Al desbloquearlo, el sistema copiará la selección y los números de dado al perfil del jugador. Modificar posteriormente la plantilla debe conservar tanto las copias iniciales como las configuraciones personalizadas existentes.
 
-La plantilla se guarda en `personaje_chip_predeterminado`. Los perfiles guardan su selección en `perfil_chip`. Ambas tablas identifican chips del catálogo `personaje_chip`. La copia al perfil queda pendiente.
+La plantilla se guarda en `personaje_chip_predeterminado`. Los perfiles guardan su selección en `perfil_chip`. Ambas tablas identifican chips del catálogo `personaje_chip`. La copia está disponible en el servicio desde 18.7.9-F.
 
 ## 18.7.9-C · Identidad de los chips en las plantillas
 
@@ -18,11 +18,11 @@ La plantilla es obligatoria. El importador conserva asociaciones correctas y sol
 
 ## 18.7.9-E · Verificación de la separación entre plantilla y perfil
 
-La importación en MySQL confirmó las 36 asociaciones de la instancia de referencia. La repetición preservó el contenido de las 26 tablas. En un esquema aislado, el importador también conservó una selección personalizada distinta de la plantilla. Los nueve perfiles de desarrollo siguen sin inicializar sus chips. La carga de plantillas no determina cómo tratar esos perfiles.
+La importación en MySQL confirmó las 36 asociaciones de la instancia de referencia. La repetición preservó el contenido de las 26 tablas. En un esquema aislado, el importador también conservó una selección personalizada distinta de la plantilla. En esa etapa los nueve perfiles de desarrollo todavía estaban vacíos. Se inicializaron en H.1.
 
-## 18.7.9-C · Propuesta de eliminación lógica para V1
+## 18.7.9-C · Eliminación lógica de V1 ratificada en 18.7.10-A
 
-**Pendiente de ratificación definitiva por el usuario.** Arquitectura propone usar el campo `activo` de `personajes` y `personaje_chip` para retirar personajes y chips sin eliminarlos físicamente. La propuesta responde al error 1451 observado en las [pruebas de borrado](tasks/history/018_7_9_B.md). Se conservan las claves foráneas y restricciones actuales. Todavía no hay operaciones administrativas de desactivación implementadas.
+**Política oficial de V1.** Se utiliza el campo `activo` de `personajes` y `personaje_chip` para retirar personajes y chips sin eliminarlos físicamente. La decisión responde al error 1451 observado en las [pruebas de borrado](tasks/history/018_7_9_B.md). Se conservan las claves foráneas y restricciones actuales. Todavía no hay operaciones administrativas de desactivación implementadas.
 
 ## Selecciones aprobadas para la instancia actual
 
@@ -38,4 +38,33 @@ Las [reglas de los Enekoro](GAME_RULES.md) determinan las caras a partir del tip
 
 ## Pendiente
 
-La decisión cubre los nuevos desbloqueos. Falta definir el tratamiento de los perfiles que ya existen sin chips equipados y qué hacer si al desbloquear falta una plantilla válida.
+Los desbloqueos posteriores al registro siguen pendientes.
+
+## 18.7.9-F.1 · Inicialización independiente de la plantilla
+
+Consultar un perfil vacío o parcial no cambia sus filas. Al inicializar, el servicio comprueba la selección existente antes de consultar la plantilla. Si hay chips, conserva una selección válida o rechaza una parcial o inválida, incluso si falta la plantilla. Solo consulta la plantilla al inicializar un perfil vacío o al restablecerlo explícitamente. En esos dos casos exige una plantilla válida y copia sus 12 asociaciones. El reparto de 17 unidades principales y 7 complementarias corresponde a las plantillas aprobadas. Las selecciones personalizadas se validan sin imponer ese reparto.
+
+## 18.7.9-G · Registro atómico
+
+`AuthService` dirige la transacción y delega la copia y validación de los tres conjuntos en `DiceService`. La respuesta de éxito requiere la confirmación de las 44 filas. El error interno `INICIALIZACION_DADOS_FALLIDA` conserva la causa y se traduce al error genérico del registro.
+
+Se piden bloqueos exclusivos de los personajes iniciales antes de adquirir las referencias por clave foránea. Esto evita una conversión simultánea de bloqueos compartidos al inicializar y puede serializar altas. Queda como deuda técnica evaluar también la serialización de operaciones sobre perfiles distintos de un mismo personaje observada en F.1. Se mantienen los bloqueos internos de `DiceService`. La política de eliminación lógica se ratificó en 18.7.10-A.
+
+## 18.7.9-H · Inicialización administrativa
+
+Separar el diagnóstico de la escritura. La ejecución real requirió autorización independiente en H.1. El diagnóstico predeterminado no modifica datos y su proyección corresponde a la instantánea consultada. Aplicar requiere nombrar la base y repetir todas las validaciones. Conservar cualquier configuración válida y su fecha, incluso si ya no existe una plantilla para el personaje. Rechazar todo el lote ante un perfil inválido o bloqueado. No reparar ni restablecer configuraciones automáticamente. Se mantiene pendiente la coordinación con el futuro inicio de partidas.
+
+## 18.7.9-H.1 · Aplicación autorizada en desarrollo
+
+Se autorizó el lote sobre los nueve perfiles vacíos de `plakoro` tras verificar el estado aprobado y restaurar el respaldo en una instancia aislada. La primera ejecución confirmó 108 asociaciones y la segunda conservó los nueve perfiles completos con sus fechas. Los identificadores del [informe](tasks/history/018_7_9_H_1.md) pertenecen a esta instancia. La autorización se limita a estas operaciones y no incluye la tarea 18.7.9-I.
+
+## 18.7.9-I · Cierre técnico aprobado
+
+Se aprobó el cierre técnico de 18.7.9 tras las 272 comprobaciones del [informe de I](tasks/history/018_7_9_I.md). Quedan pendientes las pruebas de carga, la evaluación de bloqueos entre perfiles del mismo personaje y la coordinación de salas y partidas.
+
+## 18.7.10-A · Decisiones confirmadas
+
+1. **Implementada.** Revalidar estado, nombre y roles en MySQL en cada solicitud protegida tras verificar el JWT. Un cambio confirmado afecta a las siguientes solicitudes. La reactivación admite un JWT todavía válido.
+2. **Aprobada, pendiente de implementación.** Exponer `POST /api/dados/perfil/:id_perfil/restablecer` mediante `restablecerDadosPerfil(idUsuario, idPerfil)`.
+3. **Política oficial de V1.** Aplicar eliminación lógica mediante el estado de cuenta existente para usuarios y mediante `activo` para los recursos que lo poseen. No se implementaron operaciones administrativas.
+4. **Aprobada para 18.7.10-B.** Unificar los bloqueos de ataques y Enekoro antes de implementar nuevas rutas. Bloquear PREPARACION y EN_CURSO, incluida la desconexión. Permitir FINALIZADA, CANCELADA y ausencia de partida activa. Los favoritos pueden modificarse durante partidas.

@@ -43,11 +43,11 @@ En `schema.sql`, el catálogo declara además un índice simple `fk_chip_persona
 
 La plantilla y el catálogo referencian a `personajes` con `ON DELETE CASCADE`. A su vez, la plantilla referencia el par de `personaje_chip` con `ON DELETE RESTRICT` para proteger un chip en uso.
 
-**Comportamiento de borrado observado en MySQL 26.7.0.** Con un personaje sintético y un chip incluido en su plantilla, MySQL rechazó tanto el borrado del chip como el del personaje. En ambos casos devolvió 1451 (`ER_ROW_IS_REFERENCED_2`) y señaló `fk_chip_predeterminado_chip`. La cascada del personaje no se completó. Las pruebas se realizaron en una base desechable, ya retirada. Cualquier cambio en este comportamiento queda pendiente de decisión de arquitectura.
+**Comportamiento de borrado observado en MySQL 26.7.0.** Con un personaje sintético y un chip incluido en su plantilla, MySQL rechazó tanto el borrado del chip como el del personaje. En ambos casos devolvió 1451 (`ER_ROW_IS_REFERENCED_2`) y señaló `fk_chip_predeterminado_chip`. La cascada del personaje no se completó. Las pruebas se realizaron en una base desechable, ya retirada. La política aprobada de V1 conserva estas restricciones y utiliza eliminación lógica.
 
 La clave primaria impide asignar dos veces el mismo chip al mismo personaje. El campo obligatorio `numero_dado` admite valores del 1 al 3. La posición se deduce del tipo y de `id_chip` según las [reglas](GAME_RULES.md). Las pruebas P01–P08 confirmaron la aceptación de una asociación válida y el rechazo de un chip ajeno, un duplicado, valores de dado 0, 4 o nulo e identificadores inexistentes. Cada prueba terminó con `ROLLBACK` y cero filas en la plantilla.
 
-El importador complementa las restricciones de la plantilla verificando la actividad de los chips, el total de 12 y los dos chips de cada tipo por dado. La copia al perfil sigue pendiente. No hay relación directa entre `perfil_chip` y la plantilla.
+El importador complementa las restricciones de la plantilla verificando la actividad de los chips, el total de 12 y los dos chips de cada tipo por dado. La copia al perfil está implementada en el servicio y se ejecuta al registrar desde G. Los desbloqueos posteriores siguen pendientes. No hay relación directa entre `perfil_chip` y la plantilla.
 
 ## Plantillas en los catálogos JSON
 
@@ -91,6 +91,58 @@ No se actualizan ni eliminan asociaciones. El proceso no accede a `perfil_chip`.
 
 ## Verificación de la carga en 18.7.9-E
 
-En `plakoro` se insertaron 36 asociaciones y la repetición conservó las 36. Se resolvieron por separado los ejemplares de los JSON y se cotejaron con las filas almacenadas. Solo cambió la plantilla administrativa. Los nueve perfiles siguen sin chips equipados. El [informe](tasks/TASK_REPORT.md) incluye conteos, huellas y resultados de las dos ejecuciones.
+En `plakoro` se insertaron 36 asociaciones y la repetición conservó las 36. Se resolvieron por separado los ejemplares de los JSON y se cotejaron con las filas almacenadas. Solo cambió la plantilla administrativa. Los nueve perfiles seguían sin chips equipados. El [informe](tasks/history/018_7_9_E.md) incluye conteos, huellas y resultados de las dos ejecuciones.
 
 En un esquema aislado con nueve tablas se comprobó que una plantilla parcial de 32 asociaciones totales se completó con cuatro inserciones. Un conflicto en el último personaje revirtió 12 caras, 36 chips y 24 asociaciones escritos en la misma transacción. La comparación de contenido excluye los contadores de autoincremento. También se verificó la conservación de 12 chips personalizados de un perfil sintético. Se retiró el esquema tras las pruebas.
+
+## Transacciones de dados del perfil
+
+El servicio valida la entrada antes de pedir conexión. Usa `FOR UPDATE` para comprobar perfil, propietario, desbloqueo, personaje, partidas activas y selección actual. Usa `FOR SHARE` para consultar el catálogo y, cuando corresponde, la plantilla. Los cambios se limitan a las asociaciones del perfil autorizado y a `perfil_personaje.fecha_actualizacion`. Una selección idéntica evita todas las escrituras aunque cambie el orden de entrada.
+
+Si hay cambios, se releen y comparan las filas y se reconstruye la respuesta dentro de la transacción. En una transacción propia se espera a `COMMIT` antes de devolver el resultado. Un fallo solicita `ROLLBACK` y la conexión se libera al terminar. Si la inicialización recibe una conexión transaccional, el llamador conserva la responsabilidad de confirmar, revertir y liberar. El servicio no cierra el grupo.
+
+Para todo el usuario se comprueba `partidas.estado` a través de `partida_jugador`. Bloquean `PREPARACION` y `EN_CURSO` incluso si el jugador se desconectó. Se permiten cambios en `FINALIZADA` y `CANCELADA`. La consulta no garantiza por sí sola exclusión frente al inicio simultáneo de una partida. Los futuros `BattleService` y `RoomService` deberán coordinar los bloqueos.
+
+En [18.7.9-F.1](tasks/history/018_7_9_F_1.md) se verificaron persistencia, reversión, visibilidad y concurrencia con MySQL 26.7.0 en un esquema aislado. La inicialización de un perfil con filas en `perfil_chip` valida esas filas sin leer `personaje_chip_predeterminado`. El caso vacío y el restablecimiento requieren la plantilla. En las pruebas externas con `REPEATABLE READ`, otra conexión solo vio las 12 asociaciones nuevas después de la confirmación del llamador. Los tres fallos inducidos restauraron el contenido de las 17 tablas sintéticas o de catálogo. La base de desarrollo mantuvo intactas sus 26 tablas.
+
+## Registro desde 18.7.9-G
+
+Cada alta confirmada suma 44 filas en una transacción de `AuthService`. Se inserta una en `usuarios`, una en `usuario_rol` para JUGADOR, tres en `usuario_personaje`, tres en `perfil_personaje` y 36 en `perfil_chip`. Venusaur, Charizard y Blastoise reciben 12 asociaciones cada uno, cuatro por Enekoro. Los identificadores provienen de esta instalación y de los resultados de inserción.
+
+`DiceService` lee y valida la plantilla de cada perfil nuevo. Una plantilla ausente, parcial o inválida revierte toda el alta. Los contadores de autoincremento pueden avanzar aun tras una reversión. Las [pruebas aisladas](tasks/history/018_7_9_G.md) comprobaron el incremento, la visibilidad tras la confirmación y la conservación del contenido tras fallos en los tres perfiles.
+
+## Inicialización administrativa de perfiles
+
+Desde `server`, ejecutar `node scripts/inicializarDadosPerfiles.js --dry-run` para obtener el plan sin DML. El diagnóstico usa REPEATABLE READ y una instantánea consistente de solo lectura. Se comprueban tablas InnoDB, claves, restricciones, propiedad, desbloqueo, actividad, partidas y configuraciones. Los perfiles vacíos requieren una plantilla válida. Los completos conservan la selección incluso si falta la plantilla. Cualquier perfil bloqueado, parcial o inválido impide aplicar el lote.
+
+La escritura con `--apply --database=<destino>` requiere coincidencia exacta con DATABASE(). El lote vuelve a validar, bloquea y procesa por id_perfil, con una sola conexión y sin reintentos. Solo se crean asociaciones en `perfil_chip` y se actualiza `perfil_personaje.fecha_actualizacion` de perfiles inicializados. Un fallo antes de confirmar revierte el lote. Repetir sobre perfiles completos no genera DML. En [18.7.9-H.1](tasks/history/018_7_9_H_1.md) se verificó el respaldo mediante restauración aislada y se aplicó el lote autorizado a los nueve perfiles de desarrollo. Se añadieron 108 asociaciones, 12 por perfil. Las nueve fechas de actualización cambiaron y las otras 24 tablas conservaron su contenido. Quedaron 305 filas, con 36 asociaciones de plantilla y 27 Enekoro completos. Una segunda aplicación conservó las huellas de las 26 tablas.
+
+### Respaldo y comprobaciones
+
+1. Tras obtener autorización, reservar una ventana sin registros, cambios de perfiles, partidas ni cambios de esquema. Confirmar la instancia y el destino `plakoro`. Repetir el diagnóstico y los conteos y huellas de contenido. Si hay diferencias, revisar el nuevo plan antes de continuar.
+2. Crear un respaldo completo nuevo en una carpeta privada fuera del proyecto, con espacio suficiente y permisos restringidos. Usar el cliente de la misma instalación con el host, puerto y usuario verificados. En PowerShell, con `$servidor`, `$puerto`, `$usuario` y `$directorioPrivado` definidos, solicitar la contraseña de forma interactiva.
+
+```powershell
+$archivo = Join-Path $directorioPrivado ("plakoro_pre_dados_" + (Get-Date -Format yyyyMMdd_HHmmss) + ".sql")
+if (Test-Path -LiteralPath $archivo) { throw 'El archivo ya existe' }
+mysqldump --host=$servidor --port=$puerto --user=$usuario --password --single-transaction --quick --skip-lock-tables --no-tablespaces --routines --events --triggers --set-gtid-purged=OFF --result-file="$archivo" plakoro
+if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $archivo).Length -eq 0) { throw 'Respaldo fallido' }
+Get-FileHash -LiteralPath $archivo -Algorithm SHA256
+```
+
+3. Registrar fecha, destino, tamaño y SHA-256 del respaldo sin publicar el archivo. Probar la restauración en una instancia aislada sin tareas programadas activas y cotejar estructura, conteos y huellas con la fuente. Detenerse si falla cualquier comprobación.
+4. Después de la aplicación autorizada, verificar el COMMIT, repetir `--dry-run` y cotejar las parejas de dado y chip contra la proyección aprobada. Para la ejecución de H.1 se comprobaron nueve perfiles válidos, cero inicializaciones pendientes, 108 asociaciones, 27 Enekoro y 305 filas. Revisar que solo se agregaron asociaciones y cambiaron las fechas de los perfiles inicializados. Comprobar las otras 24 tablas por huella, incluidas las 36 asociaciones de plantilla. Ante un resultado incierto, mantener la ventana, comprobar el estado persistido y solicitar revisión antes de repetir o restaurar.
+
+## Auditoría 18.7.9-I
+
+El [informe](tasks/history/018_7_9_I.md) coteja las 26 tablas con H.1 y al terminar la validación. Permanecen las 305 filas y las 108 asociaciones. Los nueve perfiles coinciden con las plantillas y tienen 27 Enekoro completos. No se ejecutó la aplicación administrativa en desarrollo.
+
+Al comparar SHOW CREATE TABLE con `schema.sql` sin considerar espacios ni contadores de autoincremento, se observaron dos diferencias de definición textual. En `personaje_chip`, además de la diferencia de índice simple ya indicada, los literales ASCII de tipo del CHECK aparecen con prefijo `_utf8mb4` en la instancia y `_cp850` en el archivo. En `personaje_chip_predeterminado` las dos claves foráneas se muestran en orden inverso. Se conservan sus columnas, destinos, acciones y el intervalo de 1 a 3. La estructura exigida por la migración 018 está presente. La propiedad del chip en `perfil_chip` depende también de la validación del servicio porque sus dos claves foráneas son independientes.
+
+## Identidad y eliminación lógica en V1
+
+Desde 18.7.10-A, cada solicitud protegida con JWT válido consulta `usuarios` por `id_usuario` y hace LEFT JOIN con `usuario_rol` y `roles`. El identificador es INT con signo y se admiten valores positivos hasta 2147483647. Solo se seleccionan identificador, nombre, estado y nombre de rol. Una cuenta activa sin asociaciones se representa con un arreglo de roles vacío.
+
+La política oficial de eliminación lógica utiliza el estado existente ACTIVO o SUSPENDIDO de los usuarios y el atributo `activo` donde exista. Se preservan referencias e historial. No se introdujeron migraciones, sesiones persistidas ni operaciones administrativas.
+
+El restablecimiento aprobado para HTTP utilizará el servicio existente y la plantilla vigente. El criterio compartido pendiente en 18.7.10-B debe consultar `partida_jugador` y `partidas.estado` para el usuario completo. PREPARACION y EN_CURSO bloquean modificaciones de ataques y Enekoro aunque haya desconexión. FINALIZADA, CANCELADA o ausencia de partida activa permiten modificarlos. Los favoritos siguen disponibles. El [informe de A](tasks/TASK_REPORT.md) comprueba la conservación de las 26 tablas.

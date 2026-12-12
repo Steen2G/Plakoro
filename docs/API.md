@@ -2,6 +2,25 @@
 
 Inventario de las rutas montadas por `server/server.js` y definidas en `server/routes/`. Los cuerpos de solicitud usan JSON. Las rutas protegidas esperan el encabezado `Authorization: Bearer <token>`. El middleware devuelve 401 si falta el token, es inválido o ha caducado.
 
+## Autenticación de rutas protegidas
+
+Desde 18.7.10-A se exige una única cabecera Authorization con un único JWT Bearer. Se verifica HS256, la expiración obligatoria, el formato del nombre y los roles del emisor y un identificador numérico entero positivo dentro del rango INT con signo. Un token inválido o vencido se rechaza antes de consultar MySQL. No se modificó la duración configurada por el login.
+
+Tras la verificación, una consulta obtiene el nombre, el estado y los roles actuales. Una cuenta activa puede tener cero roles. Los roles del JWT reflejan su emisión y pueden diferir de los devueltos por `/api/auth/verify`. Los cambios confirmados se observan en la siguiente solicitud. Una suspensión impide el acceso y una reactivación permite reutilizar el mismo JWT vigente. No se interrumpen las peticiones que ya pasaron el control.
+
+Los códigos son internos. El cuerpo de error conserva únicamente `estado` igual a `ERROR` y `mensaje` público.
+
+| HTTP | Código interno | Motivo |
+| --- | --- | --- |
+| 401 | TOKEN_REQUERIDO | Cabecera ausente o vacía |
+| 401 | TOKEN_INVALIDO | Formato, firma, algoritmo o contenido incorrecto |
+| 401 | TOKEN_EXPIRADO | Expiración alcanzada |
+| 401 | USUARIO_NO_AUTENTICADO | Usuario ausente, mismo mensaje público que para token inválido |
+| 403 | USUARIO_SUSPENDIDO | Cuenta suspendida |
+| 403 | ESTADO_NO_PERMITIDO | Estado desconocido |
+| 503 | AUTENTICACION_NO_DISPONIBLE | Fallo de conexión o indisponibilidad reconocida de MySQL |
+| 500 | ERROR_INTERNO | Configuración ausente o fallo inesperado |
+
 ## Acceso público
 
 | Método | Ruta | Solicitud y resultado correcto |
@@ -12,11 +31,15 @@ Inventario de las rutas montadas por `server/server.js` y definidas en `server/r
 
 El registro valida un nombre de 3 a 30 caracteres, un correo con formato válido de hasta 120 caracteres y una contraseña de al menos 8 caracteres. Los duplicados de usuario o correo producen un 409. El inicio de sesión devuelve 401 ante credenciales inválidas y 403 ante una cuenta suspendida con credenciales correctas.
 
+Desde 18.7.9-G, `POST /api/auth/register` devuelve 201 tras confirmar el rol JUGADOR, los tres desbloqueos y perfiles y las 36 asociaciones de dados. Devuelve `estado` igual a `OK`, `mensaje` igual a «Usuario registrado correctamente.» y `usuario` con solo `id_usuario`, `nombre_usuario` y `correo`. Los nueve Enekoro quedan guardados y se omiten del cuerpo.
+
+Si falla la inicialización, incluida una plantilla inválida, se revierte el registro. El controlador devuelve 500 con `estado` igual a `ERROR` y el mensaje «Ocurrió un error interno al registrar el usuario.». El login y la consulta de personajes no inicializan dados.
+
 ## Usuario y personajes con JWT
 
 | Método | Ruta | Solicitud y resultado correcto |
 | --- | --- | --- |
-| GET | `/api/auth/verify` | 200 con identificador, nombre y roles del token. |
+| GET | `/api/auth/verify` | 200 con identificador, nombre y roles actuales de MySQL. |
 | GET | `/api/auth/personajes` | 200 con el total y los personajes activos desbloqueados del usuario, incluidos perfil y mote. |
 | GET | `/api/personajes` | 200 con el catálogo activo y los conteos de personajes bloqueados y desbloqueados. |
 | PUT | `/api/personajes/:id_pj/mote` | Recibe `mote` como texto de 1 a 60 caracteres tras quitar espacios exteriores, o `null` para retirarlo. Devuelve 200 con `perfil`. |
@@ -37,4 +60,107 @@ Al configurar ataques, el controlador responde con 400 por datos inválidos, 404
 
 ## Dados
 
-La aplicación todavía no expone rutas de dados ni de plantillas administrativas. La tarea 18.7.9-A conserva la API actual.
+Los endpoints, el controlador y la autenticación de estas operaciones están pendientes. Este contrato describe únicamente el módulo CommonJS `server/services/DiceService.js`. El catálogo activo puede consultarse sin desbloqueo. En las futuras rutas el usuario procederá de la identidad revalidada por el middleware.
+
+| Función asíncrona | Retorno |
+| --- | --- |
+| `obtenerCarasFijas(idPj)` | Arreglo de seis caras fijas ordenadas con `numero_dado`. |
+| `obtenerCatalogoChips(idPj)` | Arreglo de chips disponibles, ordenados por identificador. |
+| `obtenerDadosPersonaje(idPj)` | `personaje`, `caras_fijas`, `chips`, `configuracion_predeterminada` y totales `total_caras_fijas`, `total_chips`, `total_circulares`, `total_cuadrados`. |
+| `obtenerDadosPredeterminados(idPj)` | Personaje y selección reconstruida de la plantilla vigente. |
+| `obtenerDadosPerfil(idUsuario, idPerfil)` | Perfil autorizado y selección reconstruida, incluso vacía o parcial. |
+| `validarConfiguracionDados(idPj, dados, conexion?)` | Selección validada sin escrituras. Usa la conexión recibida o el grupo del proyecto. |
+| `configurarDadosPerfil(idUsuario, idPerfil, dados)` | Perfil y selección guardada. |
+| `inicializarDadosPerfil(idUsuario, idPerfil, conexion?)` | Copia la plantilla si el perfil está vacío. Si ya tiene chips, valida esa selección sin leer la plantilla. Conserva la selección válida y rechaza la parcial o inválida. Con conexión externa devuelve el resultado provisional dentro de la transacción del llamador. |
+| `restablecerDadosPerfil(idUsuario, idPerfil)` | Perfil con la selección de la plantilla vigente. |
+
+### Entrada y salida
+
+Los identificadores de usuario, personaje y perfil aceptan enteros positivos seguros o cadenas de dígitos decimales que representen esos enteros. El futuro controlador pasará `body.dados` al servicio. Tanto los números de dado como los identificadores de chips deben ser números enteros positivos en JSON. Ejemplo para una instancia concreta.
+
+```json
+{"dados":[
+  {"numero_dado":1,"chips":[37,40,46,47]},
+  {"numero_dado":2,"chips":[38,42,48,49]},
+  {"numero_dado":3,"chips":[39,44,50,51]}
+]}
+```
+
+- `personaje` contiene `id_pj`, `nombre`, `id_elemento` y `elemento_principal`. El perfil autorizado incluye `id_perfil`, `id_usuario`, `id_pj`, `nombre` y `mote`.
+- Cada chip disponible incluye `id_chip`, `tipo_chip`, `energias`, `cantidad_energia` y `disponible`.
+- La selección incluye `dados`, `configuracion_completa`, `total_equipados` (filas registradas), `total_disponibles` (catálogo utilizable), `chips_sin_equipar` y `chips_no_disponibles` (pares de dado y chip registrados que no pueden usarse).
+- Cada dado tiene `numero_dado`, `completo` y seis objetos en `caras`. Un perfil vacío conserva sus dos caras fijas por dado. Las posiciones vacantes y las referencias inutilizables quedan vacías. Los duplicados de energía de un cuadrado se conservan.
+
+Ejemplos de cara fija, cuadrado de energía doble y posición vacía en perfiles distintos.
+
+```json
+[
+  {"numero_cara":1,"tipo":"FIJA","id_chip":null,"energias":["AGUA"]},
+  {"numero_cara":5,"tipo":"CUADRADO","id_chip":10,"energias":["AGUA","AGUA"]},
+  {"numero_cara":6,"tipo":null,"id_chip":null,"energias":null}
+]
+```
+
+### Errores para el futuro controlador
+
+| Error en `error.message` | HTTP recomendado | Condición |
+| --- | ---: | --- |
+| `ID_USUARIO_INVALIDO` | 400 | Identificador de usuario inválido. |
+| `ID_PERSONAJE_INVALIDO` | 400 | Identificador de personaje inválido. |
+| `ID_PERFIL_INVALIDO` | 400 | Identificador de perfil inválido. |
+| `PERSONAJE_NO_DISPONIBLE` | 404 | Personaje ausente, inactivo o con elemento principal inactivo. |
+| `PERFIL_NO_DISPONIBLE` | 404 | Perfil ausente, ajeno, sin desbloqueo o con personaje inactivo. |
+| `CONFIGURACION_DADOS_INVALIDA` | 400 | Entrada sin arreglo, número de dado inválido o identificador de chip de formato inválido. |
+| `CANTIDAD_DADOS_INVALIDA` | 400 | El arreglo debe contener tres dados. |
+| `DADOS_DUPLICADOS` | 400 | Número de dado repetido. |
+| `CANTIDAD_CHIPS_INVALIDA` | 400 | Falta el arreglo de cuatro chips por dado o su longitud es incorrecta. |
+| `DISTRIBUCION_CHIPS_INVALIDA` | 422 | Falta la distribución de dos circulares y dos cuadrados. |
+| `CHIPS_DUPLICADOS` | 400 | Chip repetido dentro del perfil. |
+| `CHIPS_NO_DISPONIBLES` | 422 | Chip inexistente, ajeno, inactivo o con energía inválida o inactiva. |
+| `CARAS_FIJAS_INVALIDAS` | 500 | Caras ausentes, inactivas o incompatibles con el catálogo. |
+| `PLANTILLA_PREDETERMINADA_INVALIDA` | 500 | Plantilla ausente, parcial o inválida al consultarla, inicializar un perfil vacío o restablecerlo. |
+| `PERFIL_DADOS_INCOMPLETO` | 409 | Inicialización sobre selección parcial o inválida, o discrepancia al releer lo guardado. |
+| `USUARIO_EN_PARTIDA` | 409 | Participación en preparación o en curso. |
+| `ERROR_INTERNO` | 500 | Fallo inesperado. El controlador deberá emitir un mensaje genérico. |
+
+Solo se deben traducir los códigos conocidos. Nunca devolver al cliente el objeto de error, su causa, la traza ni los detalles del controlador de MySQL.
+
+## Propuesta de rutas de dados
+
+Pendiente de aprobación. Ninguna de estas rutas está montada. Se propone usar `verificarToken` en las cuatro, como en los catálogos de ataques. El middleware identifica al jugador tras verificar el JWT y revalidar la cuenta en MySQL por `req.usuario.id_usuario`. Las dos lecturas de personaje admitirían a cualquier jugador autenticado, aunque todavía no tenga el personaje. Las dos operaciones de perfil exigirían propietario, desbloqueo y personaje activo.
+
+El router se montaría en `/api/dados`. El controlador tomaría los parámetros de ruta como cadenas decimales que representen enteros positivos seguros. La identidad siempre provendría del JWT. Se propone rechazar en PUT campos adicionales, incluidos identificadores de propietario. Los GET no requieren cuerpo. Para éxito se propone HTTP 200 con `{"estado":"OK","datos":...}`, donde `datos` contiene el retorno del servicio sin volver a calcular caras. Para errores se propone `{"estado":"ERROR","mensaje":"…"}` con texto público controlado. El middleware actual devuelve 401 ante token ausente, inválido o vencido. En las cuatro rutas se probarían estos casos, la exclusión de información sensible y la traducción de fallos inesperados a 500 genérico.
+
+### GET /api/dados/personaje/:id_pj
+
+- Invocar `obtenerDadosPersonaje(req.params.id_pj)` para un personaje activo. No requiere perfil ni desbloqueo.
+- La respuesta incluye `personaje` con id_pj, nombre, id_elemento y elemento_principal, `caras_fijas`, `chips`, `configuracion_predeterminada` y los cuatro totales descritos en la tabla del servicio. Los chips incluyen id_chip, tipo_chip, energias, cantidad_energia y disponible.
+- 400 por `ID_PERSONAJE_INVALIDO`, 404 por `PERSONAJE_NO_DISPONIBLE`, 500 por `CARAS_FIJAS_INVALIDAS`, `PLANTILLA_PREDETERMINADA_INVALIDA` o `ERROR_INTERNO`.
+- Probar personaje sin desbloquear, catálogo activo y filtrado, seis caras fijas, totales, plantilla incluida, parámetro mal formado, baja del personaje o elemento e incoherencia del catálogo.
+
+### GET /api/dados/personaje/:id_pj/predeterminados
+
+- Invocar `obtenerDadosPredeterminados(req.params.id_pj)` con los mismos requisitos de autenticación y actividad del catálogo. No necesita desbloqueo.
+- La respuesta contiene `personaje` y los campos de selección al mismo nivel, sin el inventario completo. La selección contiene `dados`, `configuracion_completa`, `total_equipados`, `total_disponibles`, `chips_sin_equipar` y `chips_no_disponibles`.
+- 400 por `ID_PERSONAJE_INVALIDO`, 404 por `PERSONAJE_NO_DISPONIBLE`, 500 por `CARAS_FIJAS_INVALIDAS`, `PLANTILLA_PREDETERMINADA_INVALIDA` o `ERROR_INTERNO`.
+- Probar distribución aprobada, orden estable, doce chips y seis de reserva, independencia de una personalización, plantilla ausente o parcial, chips inactivos, personaje inexistente y ausencia de escrituras.
+
+### GET /api/dados/perfil/:id_perfil
+
+- Invocar `obtenerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)`. El servicio comprueba propiedad y desbloqueo. Las consultas pueden realizarse durante una partida.
+- La respuesta incluye `perfil` con id_perfil, id_usuario, id_pj, mote y nombre, más los campos de selección. Devuelve 200 también para una selección vacía o parcial con el indicador de completitud correspondiente. No inicializa ni repara.
+- 400 por `ID_PERFIL_INVALIDO` o `ID_USUARIO_INVALIDO`, 404 por `PERFIL_NO_DISPONIBLE` o `PERSONAJE_NO_DISPONIBLE`, 500 por `CARAS_FIJAS_INVALIDAS` o `ERROR_INTERNO`. Usar el mismo mensaje para perfil ajeno e inexistente.
+- Probar propietario y tercero, pérdida de desbloqueo, personaje inactivo, perfil inexistente, selección válida, incompleta o con chip desactivado, lectura en partida y conservación de la fecha.
+
+### PUT /api/dados/perfil/:id_perfil
+
+- Invocar `configurarDadosPerfil(req.usuario.id_usuario, req.params.id_perfil, req.body.dados)`. Mismas comprobaciones de perfil que GET. Sustitución completa mediante el objeto JSON de [entrada y salida](#entrada-y-salida). Tres dados numerados 1 a 3, cuatro identificadores numéricos por dado, doce distintos en total, dos circulares y dos cuadrados por dado, todos disponibles para el personaje.
+- Responder tras COMMIT con `perfil` y la selección reconstruida al mismo nivel. Una selección idéntica conserva la fecha. La distribución de 17 y 7 energías es propia de las plantillas y no se impone a la personalización.
+- 400 por `ID_PERFIL_INVALIDO`, `ID_USUARIO_INVALIDO`, `CONFIGURACION_DADOS_INVALIDA`, `CANTIDAD_DADOS_INVALIDA`, `DADOS_DUPLICADOS`, `CANTIDAD_CHIPS_INVALIDA` o `CHIPS_DUPLICADOS`. 404 por `PERFIL_NO_DISPONIBLE` o `PERSONAJE_NO_DISPONIBLE`. 409 por `USUARIO_EN_PARTIDA` o `PERFIL_DADOS_INCOMPLETO`. 422 por `CHIPS_NO_DISPONIBLES` o `DISTRIBUCION_CHIPS_INVALIDA`. 500 por `CARAS_FIJAS_INVALIDAS` o `ERROR_INTERNO`.
+- Probar persistencia y relectura, repetición en otro orden, cuerpo ausente o incompleto, propiedad, duplicados, tipos y cantidades, chips ajenos o inactivos, perfil sin desbloqueo, PREPARACION y EN_CURSO incluso con otro perfil, FINALIZADA y CANCELADA, reversión tras fallo y dos solicitudes concurrentes.
+
+### POST /api/dados/perfil/:id_perfil/restablecer
+
+**Aprobado y pendiente de implementación.** Usará `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` para recuperar la plantilla vigente del personaje del perfil propio. Solo existe la función de servicio. Ninguna ruta de dados está montada.
+
+Antes de implementar las nuevas rutas, 18.7.10-B unificará el [criterio de bloqueo](GAME_RULES.md#cambios-de-configuración-durante-partidas) de ataques y Enekoro. Los favoritos se podrán modificar durante partidas. La política de eliminación lógica de V1 no añade rutas de administración.
