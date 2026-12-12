@@ -1,5 +1,9 @@
 const pool = require('../database/connection');
 
+const {
+    verificarUsuarioSinPartidaActiva
+} = require('../utils/ProfileGuard');
+
 // ==================================================
 // CAMPOS GENERALES DE LOS ATAQUES
 // ==================================================
@@ -430,19 +434,10 @@ async function configurarAtaquesPerfil(
 
         const datosPerfil = perfiles[0];
 
-        // Comprobar participación activa
-
-        const [partidasActivas] = await conexion.execute(`
-            SELECT id_partida
-            FROM partida_jugador
-            WHERE id_usuario = ?
-                AND estado_participacion = 'ACTIVO'
-            LIMIT 1
-        `, [usuario]);
-
-        if (partidasActivas.length > 0) {
-            throw new Error('USUARIO_EN_PARTIDA');
-        }
+        await verificarUsuarioSinPartidaActiva(
+            usuario,
+            conexion
+        );
 
         // Verificar que los cuatro ataques
         // sean compatibles con el personaje
