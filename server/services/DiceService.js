@@ -1,5 +1,9 @@
 const pool = require('../database/connection');
 
+const {
+    usuarioEnPartidaActiva
+} = require('../utils/ProfileGuard');
+
 const NUMEROS = [1, 2, 3];
 const TIPOS = ['CIRCULAR', 'CUADRADO'];
 
@@ -84,12 +88,12 @@ async function leerPerfil(db, usuario, perfil, bloqueo) {
 }
 
 async function comprobarPartida(db, usuario) {
-    const partidas = await consultar(db, `
-        SELECT j.id_partida FROM partida_jugador j
-        JOIN partidas p ON p.id_partida = j.id_partida
-        WHERE j.id_usuario = ? AND p.estado IN ('PREPARACION', 'EN_CURSO')
-        LIMIT 1 FOR UPDATE`, [usuario]);
-    exigir(!partidas.length, 'USUARIO_EN_PARTIDA');
+    const bloqueado = await usuarioEnPartidaActiva(
+        usuario,
+        db
+    );
+
+    exigir(!bloqueado, 'USUARIO_EN_PARTIDA');
 }
 
 function energiaValida(codigo) {
