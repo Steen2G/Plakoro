@@ -73,7 +73,7 @@ class Conexion {
         if (sql.includes('FROM partida_jugador')) {
             assert.deepEqual(params, [7]);
             assert.match(sql, /JOIN partidas/);
-            assert.match(sql, /p\.estado IN \('PREPARACION', 'EN_CURSO'\)/);
+            assert.match(sql, /p\.estado\s+IN\s*\(\s*'PREPARACION'\s*,\s*'EN_CURSO'\s*\)/i);
             assert.doesNotMatch(sql, /conectado|estado_participacion/);
             return [['PREPARACION', 'EN_CURSO'].includes(this.estado) ? [{ id_partida: 3 }] : []];
         }
