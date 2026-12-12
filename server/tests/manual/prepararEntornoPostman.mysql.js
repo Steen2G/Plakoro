@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const mysql = require('mysql2/promise');
 
 const RAIZ_SERVER = path.resolve(__dirname, '../..');
@@ -232,22 +233,234 @@ async function verificarManifiestoInexistente() {
 
 }
 
-async function guardarManifiesto(manifiesto) {
 
-    await fs.mkdir(DIRECTORIO_LOCAL, {
-        recursive: true,
-        mode: 0o700
-    });
+function ejecutarPowerShellAcl(script, objetivo) {
 
-    await fs.writeFile(
-        ARCHIVO_MANIFIESTO,
-        JSON.stringify(manifiesto, null, 4),
+    try {
+
+        execFileSync(
+            'powershell.exe',
+            [
+                '-NoProfile',
+                '-NonInteractive',
+                '-EncodedCommand',
+                Buffer.from(
+                    script,
+                    'utf16le'
+                ).toString('base64')
+            ],
+            {
+                env: {
+                    ...process.env,
+                    PLAKORO_ACL_TARGET: objetivo
+                },
+                stdio: 'ignore',
+                windowsHide: true,
+                timeout: 30000
+            }
+        );
+
+    } catch (error) {
+
+        throw new Error(
+            'PROTECCION_ACL_WINDOWS_FALLIDA',
+            { cause: error }
+        );
+
+    }
+
+}
+
+
+function protegerDirectorioWindows() {
+
+    const script = `
+$ErrorActionPreference = 'Stop'
+
+$p = $env:PLAKORO_ACL_TARGET
+
+$item = Get-Item -LiteralPath $p -Force
+
+if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+    throw 'REPARSE_POINT'
+}
+
+$sids = @(
+    [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    'S-1-5-18'
+    'S-1-5-32-544'
+) | Select-Object -Unique
+
+$acl = Get-Acl -LiteralPath $p
+
+$acl.SetAccessRuleProtection($true, $false)
+
+foreach ($rule in @($acl.Access)) {
+    $acl.RemoveAccessRuleSpecific($rule)
+}
+
+foreach ($sid in $sids) {
+
+    $identity = New-Object Security.Principal.SecurityIdentifier($sid)
+
+    $rule = New-Object Security.AccessControl.FileSystemAccessRule(
+        $identity,
+        'FullControl',
+        'ContainerInherit,ObjectInherit',
+        'None',
+        'Allow'
+    )
+
+    $acl.AddAccessRule($rule)
+
+}
+
+Set-Acl -LiteralPath $p -AclObject $acl
+
+$actual = Get-Acl -LiteralPath $p
+
+if (-not $actual.AreAccessRulesProtected) {
+    throw 'HERENCIA_ACTIVA'
+}
+
+$rules = @(
+    $actual.GetAccessRules(
+        $true,
+        $true,
+        [Security.Principal.SecurityIdentifier]
+    )
+)
+
+if ($rules.Count -ne $sids.Count) {
+    throw 'ACL_INCORRECTA'
+}
+
+foreach ($rule in $rules) {
+
+    if (
+        $rule.IdentityReference.Value -notin $sids -or
+        $rule.IsInherited -or
+        $rule.AccessControlType -ne 'Allow' -or
+        $rule.FileSystemRights -ne 'FullControl' -or
+        $rule.InheritanceFlags -ne 'ContainerInherit,ObjectInherit' -or
+        $rule.PropagationFlags -ne 'None'
+    ) {
+        throw 'ACL_INCORRECTA'
+    }
+
+}
+`;
+
+    ejecutarPowerShellAcl(
+        script,
+        DIRECTORIO_LOCAL
+    );
+
+}
+
+
+async function prepararDirectorioPrivado() {
+
+    exigir(
+        process.platform === 'win32',
+        'PLATAFORMA_NO_AUTORIZADA'
+    );
+
+    // Creacion exclusiva.
+    // No reutilizar directorios preexistentes.
+
+    await fs.mkdir(
+        DIRECTORIO_LOCAL,
         {
-            encoding: 'utf8',
-            flag: 'wx',
-            mode: 0o600
+            mode: 0o700
         }
     );
+
+    try {
+
+        protegerDirectorioWindows();
+
+    } catch (error) {
+
+        await fs.rmdir(
+            DIRECTORIO_LOCAL
+        ).catch(() => {});
+
+        throw error;
+
+    }
+
+}
+
+
+async function guardarManifiesto(manifiesto) {
+
+    const archivo = await fs.open(
+        ARCHIVO_MANIFIESTO,
+        'wx',
+        0o600
+    );
+
+    try {
+
+        await archivo.writeFile(
+            JSON.stringify(manifiesto, null, 4),
+            'utf8'
+        );
+
+        await archivo.sync();
+
+        await archivo.close();
+
+        ejecutarPowerShellAcl(`
+$ErrorActionPreference = 'Stop'
+
+$p = $env:PLAKORO_ACL_TARGET
+
+$sids = @(
+    [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    'S-1-5-18'
+    'S-1-5-32-544'
+) | Select-Object -Unique
+
+$acl = Get-Acl -LiteralPath $p
+
+$rules = @(
+    $acl.GetAccessRules(
+        $true,
+        $true,
+        [Security.Principal.SecurityIdentifier]
+    )
+)
+
+if ($rules.Count -ne $sids.Count) {
+    throw 'ACL_ARCHIVO_INCORRECTA'
+}
+
+foreach ($rule in $rules) {
+
+    if (
+        $rule.IdentityReference.Value -notin $sids -or
+        $rule.AccessControlType -ne 'Allow' -or
+        $rule.FileSystemRights -ne 'FullControl'
+    ) {
+        throw 'ACL_ARCHIVO_INCORRECTA'
+    }
+
+}
+`, ARCHIVO_MANIFIESTO);
+
+    } catch (error) {
+
+        await archivo.close().catch(() => {});
+
+        await fs.unlink(
+            ARCHIVO_MANIFIESTO
+        );
+
+        throw error;
+
+    }
 
 }
 
@@ -776,13 +989,56 @@ async function crearEstructuras(
 // 8. CUENTA MYSQL RESTRINGIDA
 // ==================================================
 
+
+async function obtenerPartialRevokes(conexion) {
+
+    const [fila] = await query(
+        conexion,
+        'SELECT @@GLOBAL.partial_revokes AS valor'
+    );
+
+    exigir(
+        [0, 1, '0', '1'].includes(fila?.valor),
+        'PARTIAL_REVOKES_INVALIDO'
+    );
+
+    return Number(fila.valor) === 1;
+
+}
+
+
+function ambitoPermisos(
+    esquema,
+    partialRevokes
+) {
+
+    verificarNombreEsquema(esquema);
+
+    exigir(
+        typeof partialRevokes === 'boolean',
+        'PARTIAL_REVOKES_INVALIDO'
+    );
+
+    const nombre = partialRevokes
+        ? esquema
+        : esquema.replace(/_/g, '\\_');
+
+    return '`' + nombre + '`.*';
+
+}
+
+
 async function verificarCuentaRestringida(
     conexion,
     esquema,
-    cuenta
+    cuenta,
+    partialRevokes
 ) {
 
-    await verificarConexion(conexion, esquema);
+    await verificarConexion(
+        conexion,
+        esquema
+    );
 
     const [identidad] = await query(
         conexion,
@@ -803,35 +1059,42 @@ async function verificarCuentaRestringida(
         Object.values(fila)[0]
     );
 
+    verificarNombreCuenta(cuenta);
+
     exigir(
-        grants.length === 2,
+        await obtenerPartialRevokes(conexion) ===
+            partialRevokes,
+        'PARTIAL_REVOKES_MODIFICADO'
+    );
+
+    const destinatario =
+        ' TO `' + cuenta + '`@`localhost`';
+
+    const esperados = [
+
+        'GRANT USAGE ON *.*' +
+            destinatario,
+
+        'GRANT SELECT, INSERT, UPDATE, DELETE ON ' +
+            ambitoPermisos(
+                esquema,
+                partialRevokes
+            ) +
+            destinatario
+
+    ];
+
+    exigir(
+        grants.length === esperados.length &&
+        esperados.every(g =>
+            grants.includes(g)
+        ),
         'PRIVILEGIOS_INESPERADOS'
     );
 
-    exigir(
-        grants.some(g =>
-            /^GRANT USAGE ON \*\.\*/i.test(g)
-        ),
-        'PERMISO_GLOBAL_INESPERADO'
-    );
+    // Comprobar que la cuenta temporal
+    // no puede leer la base principal.
 
-    exigir(
-        grants.some(g =>
-            g.includes(
-                'ON `' + esquema + '`.*'
-            )
-        ),
-        'PERMISOS_TEMPORALES_NO_ENCONTRADOS'
-    );
-
-    exigir(
-        grants.every(g =>
-            !/WITH GRANT OPTION/i.test(g)
-        ),
-        'CUENTA_CON_CAPACIDAD_DE_CONCEDER_PERMISOS'
-    );
-
-    // Comprobar que no puede leer la base principal.
     let accesoDenegado = false;
 
     try {
@@ -858,7 +1121,6 @@ async function verificarCuentaRestringida(
     return grants;
 
 }
-
 
 // ==================================================
 // 9. GENERACION DE USUARIOS SINTETICOS
@@ -1236,6 +1498,7 @@ async function main() {
 
     let esquemaCreado = false;
     let cuentaCreada = false;
+    let directorioCreado = false;
 
     const sufijo = random(12);
 
@@ -1341,6 +1604,12 @@ async function main() {
 
         }
 
+        paso = 'PROTECCION_DIRECTORIO_LOCAL';
+
+        await prepararDirectorioPrivado();
+
+        directorioCreado = true;
+
         paso = 'CONEXION_ADMINISTRATIVA';
 
         // Conexion administrativa sin base predeterminada.
@@ -1391,6 +1660,20 @@ async function main() {
 
         cuentaCreada = true;
 
+        const partialRevokes =
+            await obtenerPartialRevokes(admin);
+
+        await query(
+            admin,
+            'GRANT SELECT, INSERT, UPDATE, DELETE ON ' +
+            ambitoPermisos(
+                esquema,
+                partialRevokes
+            ) +
+            ' TO ' +
+            cuentaSql
+        );
+
         await query(
             admin,
             'GRANT SELECT, INSERT, UPDATE, DELETE ON ' +
@@ -1422,7 +1705,8 @@ async function main() {
         await verificarCuentaRestringida(
             restringida,
             esquema,
-            cuenta
+            cuenta,
+            partialRevokes
         );
 
         pool = mysql.createPool({
@@ -1581,11 +1865,34 @@ async function main() {
 
         }
 
+        
+        if (directorioCreado) {
+
+            try {
+
+                await fs.rmdir(
+                    DIRECTORIO_LOCAL
+                );
+
+            } catch (error) {
+
+                salida.limpiezaLocal = {
+                    resultado: 'REQUIERE_REVISION',
+                    codigo:
+                        error.code ||
+                        'ERROR_INTERNO'
+                };
+
+            }
+
+        }
+
         console.error(
             JSON.stringify(salida, null, 4)
         );
 
         process.exitCode = 1;
+
 
     } finally {
 
