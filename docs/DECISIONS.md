@@ -71,8 +71,26 @@ Se aprobó el cierre técnico de 18.7.9 tras las 272 comprobaciones del [informe
 
 ## 18.7.10-B · Implementación y deuda técnica
 
-Se centralizó la regla en ProfileGuard y se conservó FOR UPDATE. No se modificó la consulta de la herramienta masiva, ni se añadieron rutas o cambios de esquema. La coordinación del inicio de partida con modificaciones de perfiles queda pendiente. Se propone un bloqueo común por usuario con orden determinista para ambos jugadores; no es una decisión aprobada ni implementada. Pendientes también la homologación de identificadores, pruebas de carga y fallos físicos de conexión.
+Se centralizó la regla en ProfileGuard y se conservó FOR UPDATE. No se modificó la consulta de la herramienta masiva, ni se añadieron rutas o cambios de esquema. En 18.7.10-B se propuso un bloqueo común por usuario con orden determinista para ambos jugadores. D19-05 aprobó después el bloqueo común. Siguen pendientes el orden concreto, la implementación, la homologación de identificadores, las pruebas de carga y los fallos físicos de conexión.
 
 ## 18.8 · Aislamiento y transporte HTTP
 
 Limitar las escrituras de prueba a esquemas temporales con credenciales sintéticas. No exponer el servidor aislado fuera de loopback. Rechazar contenido no JSON en las modificaciones de dados. El restablecimiento sin cuerpo sigue permitido. SEC-18.8-01 queda pendiente de una decisión de privilegios mínimos para la conexión principal.
+
+## Etapa 19 · Sistema de salas y partidas
+
+Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.md). La auditoría 19.10 no implementó estas decisiones. D19-07 conserva expresamente una cuestión abierta.
+
+- D19-01: Una sola sala abierta por usuario.
+- D19-02: La salida del host cierra la sala.
+- D19-03: La salida del invitado conserva la sala y reinicia la preparación.
+- D19-04: Los cambios efectivos de configuración invalidan la preparación.
+- D19-05: Bloqueos transaccionales comunes mediante filas de usuarios en MySQL.
+- D19-06: Snapshots mediante JSON versionado en partida_jugador.
+- D19-07: Visibilidad de Enekoro del rival pendiente de definición.
+- D19-08: Conservar partidas durante desconexiones y permitir reconexión.
+- D19-09: Revocar acceso al historial al abandonar el lobby, conservando registros internos.
+- D19-10: Ambos jugadores vuelven a NO_PREPARADO después de finalizar una partida, conservando perfiles.
+- D19-11: HTTP para escrituras y Socket.IO para eventos.
+- D19-12: Crear partida con configuración congelada y diferir el primer turno.
+- D19-13: Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido.

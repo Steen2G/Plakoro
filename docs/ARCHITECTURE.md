@@ -71,7 +71,7 @@ La política de V1 usa `usuarios.estado` y el atributo `activo` de los recursos 
 
 `server/utils/ProfileGuard.js` exporta `ErrorProfileGuard`, `usuarioEnPartidaActiva(idUsuario, conexion)` y `verificarUsuarioSinPartidaActiva(idUsuario, conexion)`. El primero de los métodos devuelve un booleano; el segundo lanza `USUARIO_EN_PARTIDA` si corresponde. AttackService usa el segundo; DiceService usa el booleano y conserva su error de dominio. El módulo utiliza la conexión recibida y no administra transacciones ni escribe datos. Los servicios mantienen sus propias transacciones. La herramienta masiva conserva su consulta independiente.
 
-La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la lectura anterior de AttackService. No constituye por sí sola una garantía frente al inicio concurrente de partidas. Se propone para etapa 19 coordinar ambos servicios y RoomService/BattleService mediante un recurso común por usuario, adquirido en orden determinista antes de los perfiles; pendiente de diseño y aprobación.
+La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la lectura anterior de AttackService. Por sí sola no garantiza exclusión frente al inicio concurrente de partidas. [D19-05](DECISIONS.md) aprueba coordinar los servicios mediante bloqueos transaccionales comunes sobre filas de usuarios en MySQL. Adquirirlas en orden determinista antes de los perfiles sigue siendo una propuesta. El protocolo concreto y su implementación quedan pendientes.
 
 ## Servidor Postman aislado
 

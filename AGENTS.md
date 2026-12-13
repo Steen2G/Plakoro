@@ -12,3 +12,33 @@
 - Sigue las restricciones de la tarea vigente. Protege las credenciales y evita exponer el contenido de `.env`.
 - Distingue los datos de una instancia de los identificadores reutilizables. Los valores de `id_chip` de la instancia de prueba pueden variar en otra instalación.
 - Al informar resultados, separa las comprobaciones locales de las operaciones que realmente se ejecutaron en MySQL.
+
+## Autonomía y continuidad
+
+El repositorio es la referencia permanente. Al abrir una conversación, recupera el contexto desde el seguimiento versionado. En cada tarea revisa este archivo, todos los documentos enlazados arriba, el [historial](docs/tasks/history/) y el plan maestro vigente (actualmente [etapa 19](docs/PLAN_ETAPA_19.md)). Distingue lo implementado, lo aprobado, lo propuesto y lo pendiente. Una consigna histórica no renueva autorizaciones.
+
+Dentro de cada tarea aprobada, el propietario autoriza crear, modificar, actualizar, refactorizar y, con justificación técnica, eliminar los archivos necesarios, incluidos documentación, seguimiento e informes. Procede sin pedir permiso por archivo y explica después los cambios adicionales. Puedes tomar y documentar decisiones técnicas menores compatibles con la arquitectura. Respeta siempre las restricciones específicas de la tarea.
+
+Solicita autorización adicional antes de avanzar a etapas o subetapas sin aprobar, ampliar funcionalidad, cambiar reglas o decisiones arquitectónicas aprobadas, introducir arquitectura incompatible, modificar datos o estructuras de la base principal, realizar acciones destructivas no previstas, cambiar credenciales o privilegios, exponer servicios públicamente o eliminar informes históricos. Ejecuta pruebas mutables exclusivamente en entornos aislados autorizados.
+
+## Protocolo de ejecución
+
+1. Antes de comenzar, revisa el estado de Git, identifica componentes, dependencias e impactos y actualiza CURRENT_TASK.md con identificador, objetivo, alcance, restricciones, decisiones, criterios de aceptación y estado inicial.
+2. Durante la ejecución, mantén la coherencia entre componentes, corrige los errores derivados del trabajo autorizado y ejecuta las pruebas pertinentes permitidas. Registra hallazgos, decisiones, cambios, pruebas y resultados.
+3. Antes de sustituir un informe que corresponda archivar, consérvalo íntegro en docs/tasks/history/. Verifica mediante SHA-256 el origen y destino de cada copia o archivado. Conserva los históricos y evita sobrescribirlos.
+4. Al finalizar, actualiza TASK_REPORT.md, PROJECT_STATUS.md y CURRENT_TASK.md, el plan maestro cuando corresponda y toda documentación afectada. Refleja el estado efectivo del código, las pruebas y la base. Evita cambios documentales innecesarios. Una tarea con inconsistencias entre implementación y documentación sigue pendiente.
+5. Revisa el estado final, el diff completo y los archivos nuevos. Entrega a ChatGPT y al propietario un informe verificable y coherente con TASK_REPORT.md, suficiente para supervisar el trabajo desde GitHub una vez registrado.
+
+## Contenido del informe
+
+Incluye, según corresponda, los siguientes datos.
+
+- Identificador, objetivo, alcance autorizado y estado inicial del repositorio.
+- Archivos creados, modificados y eliminados, justificación, implementación, cambios estructurales de base de datos y decisiones técnicas.
+- Pruebas ejecutadas, resultados esperados y obtenidos, errores detectados y corregidos, seguridad e integridad de datos. No inventes evidencias ni contabilices pruebas omitidas o históricas como actuales.
+- Documentación actualizada, informes preservados, deuda técnica, limitaciones y actividades no ejecutadas.
+- Criterios satisfechos y pendientes, estado final del repositorio, dictamen y próxima actividad prevista sin iniciarla automáticamente.
+
+## Control de versiones
+
+El propietario gestiona las versiones con GitHub Desktop. No ejecutes automáticamente commits, push ni cambios de rama. Tras revisar los resultados, ChatGPT proporcionará el Summary y la Description.

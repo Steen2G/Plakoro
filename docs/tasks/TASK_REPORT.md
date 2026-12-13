@@ -1,163 +1,129 @@
-# PLAKORO — Cierre técnico de 18.8
+# PLAKORO — 19.10 · Auditoría de línea base y cierre documental
 
-## 1. Resumen ejecutivo
+12 de diciembre de 2026 · Pendiente de revisión de ChatGPT.
 
-La API de dados superó las pruebas de lectura, configuración y restablecimiento en aislamiento. Se corrigieron cuatro hallazgos. Se conserva la deuda de la conexión administrativa. La huella de la base principal permaneció idéntica.
+## Objetivo, alcance y resultado
 
-## 2. Secuencia
+Verificar la línea base de 18.8 antes de implementar salas y partidas. La auditoría inicial fue de solo lectura. El propietario amplió después el alcance para formalizar el resultado y actualizar la metodología. El cierre documental reutiliza las evidencias de la auditoría de esta tarea. No se repitieron consultas MySQL durante la edición.
 
-- 18.8.7.8.122 aceptado. Se comprobó la coincidencia inicial de main y origin/main en 24fd9f4, la exclusión del manifiesto y la retirada efectiva del esquema, cuenta y manifiesto anteriores. La revisión posterior detectó un segundo GRANT en el blob Git 94260267cd0ec672a4ac78b3cfc30b1e7346d761.
-- .123. Revisión integral del preparador, eliminación de la segunda concesión y comprobación de que no quedaban otras operaciones DDL duplicadas. Tras las pruebas locales con datos sintéticos y el diagnóstico se ejecutó una vez la creación con credenciales nuevas.
-- .124 y .125. Auditoría separada de los permisos, ACL y datos reales. Cierre de SEC-18.8-03 y 04.
-- 18.8.7 a 18.8.10. Colección Postman, integración HTTP, regresiones, concurrencia, diagnóstico final y documentación.
+Se esperaba coincidencia del repositorio, del contenido de desarrollo y de las condiciones de aislamiento. Se cumplieron esos criterios. Hay dos diferencias menores de DDL y trabajo de coordinación pendiente. No se reprodujeron fallos de concurrencia.
 
-## 3. Archivos del cambio acumulado
+## Repositorio y comprobaciones locales
 
-- Modificados en server/ — server.js, routes/diceRoutes.js, tests/manual/prepararEntornoPostman.mysql.js y tests/manual/retirarEntornoPostman.mysql.js.
-- Nuevos en server/tests/ — manual/seguridadPostman.js, manual/auditarPostman.js, manual/servidorPostman.js, manual/coleccionPostman.js e integration/dadosHTTP.mysql.js.
-- Actualizados en docs/ — API.md, ARCHITECTURE.md, DATABASE.md, DECISIONS.md, GAME_RULES.md (estado de implementación), PROJECT_STATUS.md, tasks/CURRENT_TASK.md y tasks/TASK_REPORT.md. El archivo histórico tasks/history/018_7_10_B.md proviene de la transición anterior.
+En D:/Games/Proyects/Plakoro, rama main de Steen2G/Plakoro, el árbol inicial estaba limpio. HEAD, origin/main y la consulta directa de main mediante git ls-remote coincidieron con 09f4228f0d5f6431d459a49a2a51ba28c0322232. Git ignora server/.env, node_modules del servidor y el directorio privado de Postman. El archivo .env de la raíz está versionado y vacío (0 bytes). Mantenerlo libre de secretos.
 
-## 4. Evidencia de pruebas
+Node.js v24.20.0, npm 11.19.0, CommonJS, package-lock versión 3. Las declaraciones raíz de package.json y del lockfile coincidieron. npm ls --depth=0 mostró las ocho dependencias directas declaradas con rango ^ y versiones instaladas bcrypt 6.0.0, cors 2.8.6, dotenv 18.0.10, express 5.3.0, jsonwebtoken 9.0.3, mysql2 3.26.6, socket.io 4.8.4 y nodemon 3.1.14 (desarrollo).
 
-Desde server/ se ejecutaron los siguientes comandos. Cada fila registra el resultado final sin sumar repeticiones ni solapamientos. Cero fallidas y cero omitidas en las series indicadas.
+La [API](../API.md) monta controladores y rutas de salud, autenticación, personajes, ataques y dados. authMiddleware revalida JWT HS256, usuario y roles. El pool de mysql2 admite diez conexiones. AuthService, CharacterService, ModerationService, AttackService, DiceService y ProfileGuard están implementados. RoomService, BattleService, DamageService y StatusService están vacíos. Socket.IO está instalado y sin integrar. server/sockets/ está vacío. Hay persistencia parcial para salas y partidas, sin rutas activas. Véase la [arquitectura](../ARCHITECTURE.md).
 
-| Comando | Resultado |
-|---|---|
-| node --test --test-reporter=spec tests/manual/seguridadPostman.js | 46/46 |
-| node tests/manual/auditarPostman.js | 14/14 |
-| node tests/manual/coleccionPostman.js | 9/9 solicitudes |
-| node --test --test-reporter=spec tests/*.test.js | 527/527, incluidas 340 de DiceController |
-| node tests/integration/dadosHTTP.mysql.js --mysql-aislado | 40/40 |
-| node tests/integration/bloqueoPerfiles.mysql.js --mysql-aislado | 30/30 |
-| node tests/integration/bloqueoPerfilesHTTP.mysql.js --mysql-aislado | 15/15, cinco concurrentes |
-| node tests/integration/integralDados.mysql.js --mysql-aislado | 36/36, seis concurrentes |
+## Evidencia histórica y pruebas actuales
 
-### Matriz A–G · 60/60
+Se revisaron los 13 informes previos de 18.7. Los de 18.7.9-A a E cubren diseño e importación, F y F.1 DiceService, G registro, H y H.1 inicialización, I integración aislada, 18.7.10-A autenticación y B coordinación de ataques y dados con ProfileGuard.
 
-Se concretaron los criterios individuales según la distribución aprobada de 6, 10, 8, 6, 8, 10 y 12. Las dos primeras filas de comandos forman esta matriz. F prueba los controles del retirador. El retiro histórico y las ejecuciones preliminares no añaden casos.
+El [cierre de 18.8](history/018_8.md) registra 527 unitarias, 60 de seguridad y aislamiento, 40 HTTP de dados, 36 integrales, 30 de bloqueo MySQL, 15 de bloqueo HTTP y 9 solicitudes Postman CLI. Total histórico de 717. SEC-18.8-02 a 05 resueltos dentro de ese alcance.
 
-| ID | Comprobación | Entorno | Resultado |
-|---|---|---|---|
-| A01 | gitignore | Local | Aprobada |
-| A02 | esquema válido | Local | Aprobada |
-| A03 | cuenta válida | Local | Aprobada |
-| A04 | cuenta inválida | Local | Aprobada |
-| A05 | destino distinto | Simulación | Aprobada |
-| A06 | claves desactivadas | Simulación | Aprobada |
-| B01 | OFF | Simulación | Aprobada |
-| B02 | ON | Simulación | Aprobada |
-| B03 | esquemas inválidos | Simulación | Aprobada |
-| B04 | indicador inválido | Simulación | Aprobada |
-| B05 | concesión única | Simulación | Aprobada |
-| B06 | sin comodines | Simulación | Aprobada |
-| B07 | grants exactos | Simulación | Aprobada |
-| B08 | privilegio adicional | Simulación | Aprobada |
-| B09 | lectura denegada en plakoro.usuarios | MySQL real | Aprobada |
-| B10 | lectura denegada en mysql.user | MySQL real | Aprobada |
-| C01 | creación Windows | Windows desechable | Aprobada |
-| C02 | tres SID únicos | Windows desechable | Aprobada |
-| C03 | permisos completos | Windows desechable | Aprobada |
-| C04 | herencia protegida | Windows desechable | Aprobada |
-| C05 | directorio exclusivo | Windows desechable | Aprobada |
-| C06 | archivo heredado | Windows desechable | Aprobada |
-| C07 | SID de archivo | Windows desechable | Aprobada |
-| C08 | permisos de archivo | Windows desechable | Aprobada |
-| D01 | archivo regular | Windows desechable | Aprobada |
-| D02 | enlace único | Windows desechable | Aprobada |
-| D03 | contenido persistido | Windows desechable | Aprobada |
-| D04 | sobrescritura rechazada | Windows desechable | Aprobada |
-| D05 | original conservado | Windows desechable | Aprobada |
-| D06 | sin residuos | Windows desechable | Aprobada |
-| E01 | fallo de ACL de archivo | Windows desechable | Aprobada |
-| E02 | fallo de ACL de directorio | Windows desechable | Aprobada |
-| E03 | sin recursos | Simulación | Aprobada |
-| E04 | solo cuenta | Simulación | Aprobada |
-| E05 | solo esquema | Simulación | Aprobada |
-| E06 | ambos recursos | Simulación | Aprobada |
-| E07 | fallo al retirar cuenta | Simulación | Aprobada |
-| E08 | fallo al retirar esquema | Simulación | Aprobada |
-| F01 | diagnóstico | Local | Aprobada |
-| F02 | sin opciones | Local | Aprobada |
-| F03 | sin confirmación | Local | Aprobada |
-| F04 | confirmación exacta | Local | Aprobada |
-| F05 | origen prohibido | Local | Aprobada |
-| F06 | sufijos distintos | Local | Aprobada |
-| F07 | cuenta ajena | Local | Aprobada |
-| F08 | identificador inválido | Local | Aprobada |
-| F09 | ámbito compatible | Local | Aprobada |
-| F10 | error saneado | Local | Aprobada |
-| G01 | nombre del esquema | MySQL real | Aprobada |
-| G02 | cuenta efectiva correspondiente | MySQL real | Aprobada |
-| G03 | SHOW GRANTS exacto | MySQL real | Aprobada |
-| G04 | 26 tablas | MySQL real | Aprobada |
-| G05 | 4 usuarios | MySQL real | Aprobada |
-| G06 | 12 perfiles | MySQL real | Aprobada |
-| G07 | 144 asociaciones | MySQL real | Aprobada |
-| G08 | 36 Enekoro reconstruidos por DiceService | MySQL real | Aprobada |
-| G09 | jugador C en PREPARACION | MySQL real | Aprobada |
-| G10 | jugador D en EN_CURSO | MySQL real | Aprobada |
-| G11 | propiedad y ACL efectivas | Windows real | Aprobada |
-| G12 | plantilla de 36 y correspondencia de 144 asociaciones | MySQL real | Aprobada |
+En 19.10 se inspeccionó y ejecutó desde server únicamente el programa de auditoría de lectura `node tests/manual/auditarPostman.js`. Se esperaban 14 éxitos y se obtuvieron 14 (B09, B10 y G01–G12). No sumar al histórico. Las comprobaciones locales y consultas auxiliares se describen por separado.
 
-### Postman e integración
+Inventario de comandos no ejecutados en esta tarea, desde server, sin script npm test.
 
-Se ejecutó la colección v2.1 con Postman CLI local. Pasaron acceso sin autenticar (401), catálogo, plantilla y lectura propia (200), lectura ajena (404), PUT incompleto (400), PUT válido (200), POST inválido (400) y POST válido (200).
+- `node --test --test-reporter=spec tests/*.test.js` cubre AuthService, DiceController, DiceService, ProfileGuard, authMiddleware, inicialización y seedDados. Seguridad adicional mediante `node --test tests/manual/seguridadPostman.js`.
+- `node tests/integration/auditoriaDados.mysql.js --solo-lectura` requiere la instancia de desarrollo y sus antecedentes.
+- `node tests/integration/<nombre>.mysql.js --mysql-aislado` para autenticacion, registro, inicializarDadosPerfiles, integralDados, dadosHTTP, bloqueoPerfiles y bloqueoPerfilesHTTP. Requieren recursos temporales autorizados. Integral y bloqueo HTTP incluyen concurrencia.
+- La colección tests/manual/coleccionPostman.js requiere entorno y servidor aislados. Preparación, retirada, arranque, colección y pruebas mutables quedaron fuera del alcance.
 
-| Escenarios aprobados | Comprobación HTTP y MySQL |
-|---|---|
-| T01–05 | Interfaz y PID, cuatro accesos, 401, catálogo y plantilla |
-| T06–08 | PUT persistente, relectura e idempotencia |
-| T09–11 | PUT, POST y GET ajenos devuelven 404 |
-| T12–16 | Duplicado, incompleto y booleano dan 400. Chip ajeno y distribución inválida dan 422 |
-| T17–20 | Texto, formulario, cuerpo sin tipo y binario dan 415 sin cambios |
-| T21–26 | JSON roto, campos extra y arreglo dan 400. Exceso de tamaño da 413. Transferencia fragmentada no JSON y PUT de texto dan 415 |
-| T27–28 | Fallo inducido tras insertar doce asociaciones en configuración y restablecimiento. Respuesta 500 saneada y recuperación de filas y fechas |
-| T29–30 | Restablecimiento sin cuerpo y con objeto vacío |
-| T31–36 | En PREPARACION y EN_CURSO, PUT y POST dan 409 y GET sigue permitido |
-| T37–40 | Escrituras independientes, PUT frente a restablecimiento con resultado íntegro, bloqueo concurrente con acceso ajeno y retorno a las 144 asociaciones iniciales |
+## MySQL efectivo e integridad
 
-## 5. MySQL efectivo
+DATABASE() devolvió plakoro, MySQL 26.7.0, REPEATABLE-READ. SHA-256 del UUID de instancia ca0396ffea7b0ae63ffc40fd2d650af8d37199ab511550708e3c4724198e69fb, coincidente con 18.7.9-I. Dos instantáneas WITH CONSISTENT SNAPSHOT, READ ONLY, cerradas mediante ROLLBACK, dieron 26 tablas InnoDB con PK y 305 filas.
 
-Se ejecutó node tests/manual/prepararEntornoPostman.mysql.js --mysql-aislado tras el diagnóstico. La instancia tenía partial_revokes desactivado. Se escaparon los guiones bajos. SHOW GRANTS devolvió únicamente USAGE global y SELECT, INSERT, UPDATE, DELETE en el esquema previsto. Se denegaron ambas lecturas externas de la matriz. Se verificaron cuatro usuarios sintéticos, dos libres y dos con partida, doce perfiles y 36 Enekoro. Las escrituras se limitaron a recursos temporales. No se cambiaron variables globales ni privilegios administrativos.
+Se reprodujo huellaEnTransaccion de prepararEntornoPostman.mysql.js con mysql2. Para cada tabla en orden alfabético, SELECT * y JSON.stringify de cada objeto fila, ordenación de cadenas, JSON.stringify del arreglo y SHA-256 hexadecimal. Se serializó con JSON.stringify el objeto por tabla con campos filas y sha256 en ese orden y se calculó SHA-256. Ambas lecturas coincidieron con 18.8.
 
-## 6. Integridad de plakoro
+- Agregada histórica y actual en las dos lecturas — `df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd`.
+- perfil_chip, 108 filas — `1d6e287bf66c0e779966ff73e2074039df39e44e0f99c207af871b9dae172eb1`.
 
-La huella SHA-256 agregada de las 26 tablas fue idéntica al preparar y al terminar, y coincidió con la comprobación de la retirada anterior. Se usaron recuentos y huellas de filas serializadas ordenadas en lectura.
+La huella excluye DDL, privilegios y contadores AUTO_INCREMENT. Los id_chip pertenecen a la instancia.
 
-`df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd`
+### Inventario de SHOW CREATE TABLE
 
-La regresión verificó 305 filas en total. Para perfil_chip se registraron 108 filas y SHA-256 `1d6e287bf66c0e779966ff73e2074039df39e44e0f99c207af871b9dae172eb1`. Los id_chip son propios de la instancia.
+FK indica claves foráneas, UQ índices únicos adicionales, IDX secundarios no únicos, CHK restricciones CHECK, GEN columnas generadas y ENUM columnas enumeradas.
 
-## 7. Seguridad
+| Tabla | Filas | FK | UQ | IDX | CHK | GEN | ENUM |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ataques | 17 | 1 | 1 | 1 | 2 | 0 | 1 |
+| elementos | 11 | 0 | 2 | 0 | 0 | 0 | 0 |
+| partida_ataque | 0 | 3 | 0 | 3 | 1 | 0 | 1 |
+| partida_efecto_temporal | 0 | 4 | 0 | 3 | 1 | 0 | 1 |
+| partida_estado | 0 | 3 | 2 | 1 | 1 | 2 | 1 |
+| partida_evento | 0 | 3 | 0 | 3 | 0 | 0 | 1 |
+| partida_jugador | 0 | 3 | 1 | 2 | 2 | 0 | 1 |
+| partida_tirada_dado | 0 | 1 | 0 | 1 | 1 | 0 | 1 |
+| partida_turno | 0 | 2 | 1 | 1 | 1 | 0 | 2 |
+| partidas | 0 | 3 | 1 | 2 | 0 | 0 | 2 |
+| perfil_ataque | 4 | 2 | 1 | 1 | 1 | 0 | 0 |
+| perfil_chip | 108 | 2 | 0 | 1 | 1 | 0 | 0 |
+| perfil_personaje | 9 | 1 | 2 | 0 | 0 | 0 | 0 |
+| personaje_ataque | 21 | 2 | 0 | 1 | 0 | 0 | 0 |
+| personaje_chip | 54 | 3 | 1 | 2 | 1 | 0 | 1 |
+| personaje_chip_predeterminado | 36 | 2 | 0 | 0 | 1 | 0 | 0 |
+| personaje_dado_cara_fija | 18 | 2 | 0 | 1 | 2 | 0 | 0 |
+| personaje_debilidad | 3 | 2 | 1 | 1 | 0 | 0 | 0 |
+| personajes | 3 | 1 | 1 | 1 | 0 | 0 | 0 |
+| roles | 2 | 0 | 1 | 0 | 0 | 0 | 0 |
+| sala_participante | 0 | 3 | 0 | 2 | 0 | 0 | 1 |
+| salas | 0 | 1 | 1 | 1 | 0 | 0 | 1 |
+| usuario_ataque_favorito | 4 | 2 | 0 | 1 | 0 | 0 | 0 |
+| usuario_personaje | 9 | 2 | 0 | 1 | 0 | 0 | 0 |
+| usuario_rol | 3 | 2 | 0 | 1 | 0 | 0 | 0 |
+| usuarios | 3 | 0 | 2 | 0 | 0 | 0 | 1 |
 
-- SEC-18.8-01 pendiente. La aplicación principal conserva la conexión administrativa.
-- SEC-18.8-02 resuelto. Tras autenticar, PUT y POST de dados rechazan con 415 cuerpos presentes sin JSON procesable por el analizador de tipo. Se conserva el tratamiento de JSON malformado con 400.
-- SEC-18.8-03 resuelto. Una sola concesión mediante ambitoPermisos. Se verifican tipos, coincidencia de sufijos y privilegios exactos.
-- SEC-18.8-04 resuelto. PowerShell protege el directorio contra herencia y exige una entrada por SID del usuario local, SYSTEM y Administradores. El archivo hereda esas tres entradas. Se comprobó creación exclusiva, rechazo de sobrescritura y limpieza tras fallos inducidos antes de usar credenciales reales.
-- SEC-18.8-05 resuelto. Se comprobó que el proceso aislado escucha exclusivamente en 127.0.0.1:3001.
+Se contrastó [schema.sql](../../database/schema.sql) con la única [migración 018](../../database/migrations/018_configuracion_predeterminada_dados.sql) y MySQL. Tras normalizar espacios y AUTO_INCREMENT coincidieron 24 definiciones. En personaje_chip falta el índice simple redundante fk_chip_personaje, pero la FK sigue presente y uq_personaje_chip empieza por id_pj. Los literales ASCII del CHECK usan _utf8mb4 en lugar de _cp850. En personaje_chip_predeterminado cambia el orden textual de las FK. Sin pérdida de integridad identificada.
 
-## 8. Límites y deuda
+### Garantías y estados
 
-La rama ON se simuló. Se comprobó el número de concesiones por revisión y ejecución simulada, y el resultado efectivo mediante SHOW GRANTS, sin activar registro general. Las denegaciones reales cubren dos destinos concretos. La colección se ejecutó por CLI sin repetir la interfaz gráfica. La concurrencia cubre intercalaciones observadas y no constituye una prueba de carga. La reducción de privilegios de la conexión principal requiere trabajo posterior autorizado.
+Salas admite ESPERANDO, PREPARANDO, EN_PARTIDA y CERRADA. Participantes admite NO_PREPARADO y PREPARADO. Partidas admite PREPARACION, EN_CURSO, FINALIZADA y CANCELADA. La desconexión del jugador no elimina el bloqueo. partida_estado usa estado_activo_unico y principal_activo generadas para limitar estados simultáneos.
 
-## 9. Recursos al cierre
+La PK sala/usuario permite pertenecer a varias salas y no limita cada sala a dos participantes. id_host referencia un usuario sin exigir coherencia con es_host. El orden único 1–2 limita jugadores de la partida. El número único por sala no impide partidas activas simultáneas y la PK partida/usuario tampoco las impide por usuario. Las FK compuestas sí aseguran propiedad del perfil elegido en sala y partida. Falta el JSON versionado independiente de los perfiles editables.
 
-Servidor detenido. El diagnóstico final con node tests/manual/retirarEntornoPostman.mysql.js --dry-run verificó el entorno nuevo sin sesiones activas. Se conserva para reutilización el esquema, la cuenta restringida y el manifiesto privado ignorado por Git. Se retiraron los archivos transitorios de Postman y los tres esquemas de regresión. No volver a crear el entorno sobre el existente.
+## Transacciones y bloqueos observados en el código
 
-## 10. Decisiones técnicas
+X indica FOR UPDATE, S FOR SHARE, L lectura ordinaria y G la consulta de ProfileGuard sobre partida_jugador y partidas con LIMIT 1 y FOR UPDATE para PREPARACION o EN_CURSO. El orden de sentencias no determina el orden físico dentro de cada JOIN.
 
-Express permite importar la aplicación sin abrir el puerto ordinario. El lanzador valida el manifiesto, la cuenta, el esquema, las claves foráneas y los permisos antes de cargar la aplicación con el pool aislado. Usa un secreto JWT propio del proceso. La colección utiliza un archivo exclusivo de corta duración en el directorio protegido y desactiva redirecciones y envío de eventos de informe.
+| Archivo y operación | Propietario y secuencia | Escrituras y referencias FK previsibles |
+|---|---|---|
+| AuthService.js · registrarUsuario | Transacción propia, L rol, alta y rol, X personajes por ID, desbloqueos, perfiles y dados con conexión compartida y G | usuarios, usuario_rol, usuario_personaje, perfil_personaje y perfil_chip. Referencias a rol, usuario, personaje, desbloqueo, perfil y chip |
+| AttackService.js · configurarAtaquesPerfil | Propia, X perfil/personaje/desbloqueo, G, L elegibilidad | Sustituye perfil_ataque y actualiza fecha. Referencias a perfil y ataque |
+| AttackService.js · agregarAtaqueFavorito y eliminarAtaqueFavorito | Autocommit, L ataque al agregar, sin G | INSERT o DELETE en usuario_ataque_favorito. El alta referencia usuario y ataque |
+| CharacterService.js · actualizarMote | Autocommit, L disponibilidad, moderación y UPDATE con JOIN, sin G | Mote en perfil_personaje, sin cambio de FK |
+| DiceService.js · configurarDadosPerfil, restablecerDadosPerfil e inicializarDadosPerfil | cambiarPerfil propia o delegada. X perfil y relaciones, G, S catálogo, X equipo, S plantilla si procede | Conserva equipo válido al inicializar. Si cambia, sustituye perfil_chip, actualiza perfil y relee con X. Referencias a perfil y chip |
+| inicializarDadosPerfiles.js · ejecutar/aplicar | Propia, X perfiles y relaciones, comprobación propia de partidas, X equipos y plantillas necesarias, DiceService delegado con G, verificación final | Inicializa vacíos. Mismas FK de dados. Diagnóstico con instantánea de lectura y rollback |
+| seedAtaques.js · importarAtaques | Propia, L elementos/personajes, X ataque por nombre, L asociaciones, sin G | Inserta o actualiza ataques e inserta asociaciones. Referencias a elemento, personaje y ataque |
+| seedDados.js · importarDados | Propia, S elementos, X personaje, caras, chips, resolución y plantilla, sin G | Inserta caras, chips y plantillas. Referencias a personaje, elementos y par personaje/chip |
 
-## 11. Preparación para la etapa 19
+Las transacciones propias de escritura confirman en éxito, revierten ante error y liberan la conexión. Con conexión recibida decide el llamador. ProfileGuard no abre ni cierra transacciones. El pool gestiona autocommit. La revalidación del middleware no mantiene la fila del usuario bloqueada. Las FK pueden introducir esperas sobre filas padre. No se instrumentaron bloqueos físicos.
 
-18.8 queda técnicamente completa para revisión. No se inició la etapa 19 ni se cambiaron mecánicas. Sin commit ni push.
+## Entorno aislado y seguridad
 
-## 12. GitHub Desktop
+El manifiesto privado existe y Git lo excluye mediante la regla del directorio local. Propietario local y tres entradas de control total para usuario actual, SYSTEM y Administradores. Directorio protegido contra herencia y archivo con las tres entradas heredadas. No se detectó proceso servidorPostman ni escucha TCP local o externa en 3001. No se probó reservar el puerto.
 
-**Summary**
+Se confirmó la identidad del esquema y de la cuenta local restringida con sufijo coincidente, comprobaciones FK activas, partial_revokes desactivado, USAGE global y solo SELECT, INSERT, UPDATE y DELETE en el esquema temporal. Se denegaron lecturas de plakoro.usuarios y mysql.user. Esas dos denegaciones tienen alcance concreto.
 
-Cierra 18.8 con aislamiento de Postman y regresión HTTP de dados
+26 tablas, cuatro usuarios activos con tres desbloqueos y tres perfiles cada uno, 144 asociaciones coincidentes con 36 de plantilla, 36 Enekoro completos. Dos libres, uno en PREPARACION y otro EN_CURSO. Dos salas sin participantes y dos partidas con un jugador cada una. Sirve para los controles verificados. La prueba integral de dos jugadores requerirá datos aislados autorizados.
 
-**Description**
+## Hallazgos, deuda y limitaciones
 
-Corrige la concesión duplicada, protege el manifiesto de Windows y limita el servidor de prueba a la interfaz local. Rechaza cuerpos no JSON en las escrituras de dados. Añade auditoría, colección Postman y pruebas de integridad, reversión y concurrencia. Documenta la matriz A–G y la deuda SEC-18.8-01.
+- Alta antes de exposición pública — SEC-18.8-01 confirmada por la identidad administrativa de la conexión principal. D19-13 permite desarrollo aislado.
+- Alta para la integración futura — AUD-19.10-01 a 03. Faltan bloqueo común por usuario, garantías de sala y partida activa y snapshots. Los servicios actuales bloquean primero el perfil. La ausencia de una participación no aporta una fila común explícita.
+- Media — AUD-19.10-04 a 07. Posible inversión del orden con servicios futuros, invalidación innecesaria si se considera cambio toda sustitución de ataques, contención por registro o inicialización masiva y datos sintéticos insuficientes para dos jugadores. Lecturas previas de catálogo, favoritos y motes podrían quedar obsoletas. Son hipótesis de concurrencia sin reproducción. Motes y favoritos conservan su tratamiento aprobado.
+- Baja — AUD-19.10-08 y 09. Diferencias menores de DDL documentadas y seguimiento desactualizado corregido en este cierre. El orden determinista continúa como propuesta. D19-07 sigue abierta.
+
+No se cambió código, esquema, datos, reglas, permisos ni credenciales. No se instalaron paquetes, ejecutaron migraciones, iniciaron servidores ni prepararon o retiraron entornos. Cualquier validación mutable posterior requiere autorización y aislamiento.
+
+## Cierre documental y estado de Git
+
+- AGENTS.md incorpora la autonomía por tarea, límites, seguimiento, conservación, informe y control de versiones del propietario.
+- docs/tasks/CURRENT_TASK.md y este TASK_REPORT.md sustituyen el seguimiento de 18.8. Antes de reemplazar el informe se copió íntegro a docs/tasks/history/018_8.md. SHA-256 de origen y copia — `B36DCBEFDC1C1A5C918E4CCC2D10C9F4E15A712B964C166AFD5E7111902552F7`.
+- docs/PROJECT_STATUS.md registra el cierre de 18.8 y resultados de 19.10. docs/DECISIONS.md recoge D19-01 a 13. docs/ARCHITECTURE.md corrige la referencia desactualizada a D19-05. Se creó docs/PLAN_ETAPA_19.md al no existir un plan versionado, limitado a las decisiones conocidas.
+- Se revisaron reglas, API y documentación de la base. Sus contratos y mecánicas permanecen vigentes. Se revisaron estado, diff, archivos nuevos, enlaces y huellas. Seis archivos modificados y dos nuevos, todos documentales. Ninguno eliminado ni preparado para commit. Sin commit, push ni cambio de rama.
+
+Criterios técnicos y documentales satisfechos. Pendiente revisión de ChatGPT. El propietario conserva el control en GitHub Desktop. No se inició 19.11.
+
+**19.10 — Auditoría satisfactoria con observaciones, pendiente de revisión.**

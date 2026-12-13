@@ -13,7 +13,7 @@ En [18.7.9-E](tasks/history/018_7_9_E.md) se importaron las 36 asociaciones y se
 - `AuthService.js` crea los tres desbloqueos y perfiles e inicializa sus nueve Enekoro mediante `DiceService` dentro de una sola transacción de 44 filas.
 - El cliente y los servicios de partidas están pendientes de implementación. La [arquitectura](ARCHITECTURE.md) describe los componentes existentes.
 
-## Última verificación de MySQL
+## Inicialización de perfiles en 18.7.9
 
 El 12 de diciembre de 2026, `plakoro` pasó de 197 a 305 filas. Se agregaron 108 asociaciones y se actualizaron las fechas de los nueve perfiles. Las otras 24 tablas conservaron sus huellas. DiceService reconstruyó los 27 Enekoro. La segunda ejecución conservó el contenido de las 26 tablas.
 
@@ -47,10 +47,16 @@ Quedan pendientes la copia al desbloquear después del alta, la coordinación co
 
 318 comprobaciones reportadas como aprobadas: 187 locales, 86 de regresión MySQL (incluidas 11 de concurrencia), 30 de integración específica, 10 HTTP y 5 de concurrencia específica. Véase el [informe B](tasks/history/018_7_10_B.md). El responsable confirmó la finalización de B.
 
-## Etapa 18.8 · Cierre técnico para revisión
+## Etapa 18.8 · Aprobada y cerrada
 
 Se retiró el entorno anterior y se creó y auditó su reemplazo. El servidor aislado está detenido. El esquema y la cuenta restringida permanecen disponibles con manifiesto privado excluido de Git.
 
-La matriz A–G pasó 60/60 entre pruebas locales, simulaciones y comprobaciones efectivas. Pasaron las nueve solicitudes de Postman CLI, los 40 escenarios HTTP con MySQL y las 527 pruebas unitarias. [Informe y regresiones](tasks/TASK_REPORT.md).
+El [informe histórico de 18.8](tasks/history/018_8.md) registra 717 resultados satisfactorios, incluidas las regresiones de integración y bloqueo de perfiles.
 
-SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente por el uso administrativo de la conexión principal. Etapa 19 sin iniciar.
+SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente por el uso administrativo de la conexión principal.
+
+## Etapa 19 · Planificación aprobada
+
+El 12 de diciembre de 2026 se documentó la [auditoría 19.10](tasks/TASK_REPORT.md), satisfactoria con observaciones y pendiente de revisión de ChatGPT. Dos lecturas de las 26 tablas InnoDB de desarrollo reprodujeron la huella de 18.8 con 305 filas. Pasaron las 14 comprobaciones de lectura del entorno aislado, con cuatro usuarios, doce perfiles y 36 Enekoro. El servidor seguía detenido.
+
+Se actualizó la [metodología permanente](../AGENTS.md). El [plan maestro](PLAN_ETAPA_19.md) recoge el estado de las decisiones aprobadas. Quedan pendientes las garantías de salas y partidas, la coordinación de ProfileGuard, los snapshots y la definición de D19-07. No se inició 19.11.
