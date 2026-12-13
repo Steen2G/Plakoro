@@ -62,6 +62,8 @@ const TABLAS = [
     'partida_evento'
 ];
 
+const ORIGEN = [...TABLAS, 'partida_jugador_activo', 'servidor_estado', 'schema_migrations'];
+
 const sha256 = valor =>
     crypto.createHash('sha256')
         .update(valor)
@@ -529,10 +531,10 @@ async function leerManifiesto() {
         'HUELLA_MANIFIESTO_INVALIDA'
     );
 
+    const esperadas = Object.keys(manifiesto.huellaOrigen).length === TABLAS.length ? TABLAS : ORIGEN;
     exigir(
-        Object.keys(manifiesto.huellaOrigen).length ===
-            TABLAS.length &&
-        TABLAS.every(tabla => {
+        Object.keys(manifiesto.huellaOrigen).length === esperadas.length &&
+        esperadas.every(tabla => {
 
             const dato = manifiesto.huellaOrigen[tabla];
 
@@ -663,9 +665,9 @@ async function verificarOrigen(conexion) {
     );
 
     exigir(
-        tablas.length === TABLAS.length &&
+        tablas.length === ORIGEN.length &&
         tablas.every(fila =>
-            TABLAS.includes(fila.tabla) &&
+            ORIGEN.includes(fila.tabla) &&
             fila.motor === 'InnoDB'
         ),
         'ESTRUCTURA_ORIGEN_INCORRECTA'
@@ -684,7 +686,7 @@ async function obtenerHuella(conexion) {
 
         const resultado = {};
 
-        for (const tabla of [...TABLAS].sort()) {
+        for (const tabla of [...ORIGEN].sort()) {
 
             const filas = await query(
                 conexion,

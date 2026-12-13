@@ -63,6 +63,9 @@ const TABLAS = [
     'partida_evento'
 ];
 
+// El entorno Postman de dados conserva su contrato de 26 tablas.
+const ORIGEN = [...TABLAS, 'partida_jugador_activo', 'servidor_estado', 'schema_migrations'];
+
 const CATALOGOS = [
     'elementos',
     'roles',
@@ -629,7 +632,7 @@ async function verificarTablasOrigen(origen) {
 
     assert.deepEqual(
         filas.map(f => f.tabla).sort(),
-        [...TABLAS].sort(),
+        [...ORIGEN].sort(),
         'ESTRUCTURA_ORIGEN_NO_COINCIDE'
     );
 
@@ -655,7 +658,9 @@ async function verificarTablasOrigen(origen) {
     );
 
     exigir(
-        triggers.length === 0,
+        triggers.length === 2 && ['proteger_host','proteger_snapshot'].every(
+            nombre => triggers.some(t => t.TRIGGER_NAME === nombre)
+        ),
         'TRIGGERS_NO_CONTEMPLADOS'
     );
 
@@ -684,7 +689,7 @@ async function huellaEnTransaccion(conexion) {
 
     const resultado = {};
 
-    for (const tabla of [...TABLAS].sort()) {
+    for (const tabla of [...ORIGEN].sort()) {
 
         const filas = await query(
             conexion,
@@ -1280,12 +1285,12 @@ async function crearPartidas(
             {
                 letra: 'c',
                 estado: 'PREPARACION',
-                codigo: 'PMTESTC'
+                codigo: 'PMTESTCABCDE'
             },
             {
                 letra: 'd',
                 estado: 'EN_CURSO',
-                codigo: 'PMTESTD'
+                codigo: 'PMTESTDABCDE'
             }
         ]) {
 
@@ -1334,16 +1339,17 @@ async function crearPartidas(
                         id_perfil,
                         orden_jugador,
                         ps_actual,
-                        ps_maximos
+                        ps_maximos, snapshot_version, snapshot_json
                     )
-                 VALUES (?, ?, ?, ?, ?, ?)`,
+                 VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
                 [
                     partida.insertId,
                     usuario.id_usuario,
                     perfil.id_perfil,
                     1,
                     10,
-                    10
+                    10,
+                    require('../integration/snapshotSintetico')(usuario.id_usuario, perfil.id_perfil)
                 ]
             );
 

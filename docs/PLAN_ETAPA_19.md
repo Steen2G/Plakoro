@@ -2,11 +2,11 @@
 
 La planificación está aprobada. Este registro recoge el alcance conocido al 12 de diciembre de 2026 y remite a las [decisiones D19-01 a D19-13](DECISIONS.md). La planificación y la autorización de ejecución se gestionan por separado.
 
-| Área | Decisiones | Estado tras el diseño de 19.11 |
+| Área | Decisiones | Estado tras la migración 19.12 |
 | --- | --- | --- |
-| Salas, salida y preparación | D19-01 a 04, D19-10 | Tablas existentes. Faltan coordinación, límites y transiciones. |
+| Salas, salida y preparación | D19-01 a 04, D19-10 | Dos plazas y membresía única protegidas. Faltan coordinación y transiciones. |
 | Concurrencia | D19-05 | ProfileGuard existente. Bloqueo común aprobado, pendiente de implementación. |
-| Creación e historial | D19-06, 08, 09 y 12 | Pendientes configuración congelada, primer turno diferido, reconexión y control de acceso al historial. |
+| Creación e historial | D19-06, 08, 09 y 12 | Snapshot V1 disponible. Pendientes integración, primer turno diferido, reconexión y control de acceso al historial. |
 | Información del rival | D19-07 | Configuración privada y resultados compartidos. |
 | Transporte | D19-11 | HTTP existente para otros recursos. Socket.IO instalado, sin eventos de salas. |
 | Seguridad | D19-13 | Desarrollo aislado permitido. SEC-18.8-01 bloquea la exposición pública. |
@@ -15,7 +15,7 @@ La planificación está aprobada. Este registro recoge el alcance conocido al 12
 
 - 18.8 aprobada y cerrada. [Informe conservado](tasks/history/018_8.md).
 - 19.10 cerrada por el propietario el 12 de diciembre de 2026. [Informe](tasks/history/019_10.md).
-- Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
+- 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
 
 ## A. Objetivo general
 
@@ -149,14 +149,14 @@ Estados de sala:
 - ESPERANDO.
 - PREPARANDO.
 - EN_PARTIDA.
-- CERRADA.
+- ELIMINADA (conceptual).
 
 Interpretación preliminar:
 
 - ESPERANDO: sala abierta con un participante.
 - PREPARANDO: sala con dos participantes y preparación pendiente o completa.
 - EN_PARTIDA: sala vinculada a una partida activa.
-- CERRADA figura en SQL. El diseño usa ELIMINADA como terminal conceptual sin registro persistente.
+- 19.12 retiró CERRADA de SQL. El diseño usa ELIMINADA como terminal conceptual sin registro persistente.
 
 Estados de preparación:
 
@@ -178,7 +178,7 @@ FINALIZADA y CANCELADA permiten liberar el bloqueo conforme al protocolo transac
 
 La desconexión no debe liberar por sí sola el bloqueo.
 
-Las transiciones definitivas y excepciones se formalizarán en 19.11.
+Las transiciones definitivas y excepciones se formalizaron en 19.11.
 
 ## F. Snapshot preliminar
 
@@ -282,9 +282,11 @@ Estado: 19.10 cerrada formalmente.
 - Reconexión y partidas sucesivas definidas.
 - Decisiones pendientes identificadas.
 
-Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar.
+19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar.
 
 ## 19.12 — Diseño y adecuación MySQL
+
+19.12.1 a 19.12.6 ejecutadas. [Evidencias](tasks/history/019_12.md). PS base 120 configurables, con máximo efectivo independiente.
 
 Alcance adicional aprobado para diseño futuro. Restricciones, clasificación, eliminación dependiente y temporizadores persistentes.
 
@@ -790,7 +792,7 @@ Los criterios deberán concretarse y verificarse en las subetapas correspondient
 
 La etapa 19 es técnicamente viable conforme a la planificación aprobada.
 
-19.10 cerrada. Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar.
+19.10 cerrada. 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar.
 
 La aprobación de la planificación no implica autorización anticipada de implementación.
 
@@ -849,7 +851,7 @@ Conservar SEC-18.8-01 como deuda pendiente y bloqueo previo a exposición públi
 
 SEC-18.8-02 a SEC-18.8-05 permanecen resueltos dentro del alcance histórico probado.
 
-## K. Garantías estructurales pendientes
+## K. Garantías estructurales pendientes en la línea base
 
 La auditoría de línea base identificó:
 
@@ -862,6 +864,6 @@ La auditoría de línea base identificó:
 - Snapshots independientes inexistentes.
 - Orden de jugadores de partida limitado estructuralmente a dos posiciones.
 
-Estas condiciones deberán resolverse en las subetapas correspondientes.
+19.12 protege capacidad, membresías, identidad del host, partida activa por sala, reservas únicas y snapshots. El servicio deberá garantizar presencia del host y reservar a ambos participantes en la misma transacción.
 
 No modificar el esquema durante el cierre documental.

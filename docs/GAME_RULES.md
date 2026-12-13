@@ -58,7 +58,7 @@ Las solicitudes protegidas requieren una cuenta activa y se resuelven con la ide
 
 Quedan pendientes la secuencia completa de una tirada durante el turno, el procedimiento para resolver los costes flexibles y la resolución de daño y efectos en combate. Los catálogos y las tablas de partida por sí solos no especifican el procedimiento completo.
 
-## Salas y partidas · Diseño aprobado, sin implementar
+## Salas y partidas · Diseño aprobado, persistencia en 19.12
 
 ### 19.11.1 · Modalidades
 
@@ -266,3 +266,7 @@ La representación persistente y la recuperación exacta de temporizadores deber
 ### 19.11.6 · Estados
 
 La [arquitectura](ARCHITECTURE.md) recoge las cinco máquinas, los vencimientos y los invariantes. Véase el [registro funcional](DECISIONS.md).
+
+## PS autorizados en 19.12
+
+Venusaur, Charizard y Blastoise tienen 120 PS máximos base. Nuevos personajes reciben 120 por defecto y admiten otros valores positivos, incluidos superiores. El snapshot conserva la base capturada. Los PS actuales permanecen entre cero y el máximo efectivo de la partida, inclusive. Los futuros efectos sobre el máximo efectivo no modificarán catálogo, perfil ni captura. No se determina aún el incremento ni el ajuste de PS actuales por evolución o pasivas.

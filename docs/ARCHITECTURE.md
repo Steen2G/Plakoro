@@ -111,7 +111,7 @@ En partida, TS-06 y TS-09 por expiración requieren rival conectado. Si ambos es
 
 ELIMINADA es terminal.
 
-CERRADA existe actualmente en el esquema SQL. Evaluar su adecuación en 19.12, sin modificarlo durante esta tarea.
+19.12 eliminó CERRADA. ELIMINADA representa la ausencia de la sala y sus dependencias. Véanse las [garantías de persistencia](DATABASE.md).
 
 ### ME-02 — Membresía
 
@@ -252,3 +252,7 @@ Estos invariantes son requisitos de diseño, no garantías estructurales ya impl
 ### Alta y recuperación de membresía
 
 Bajo D19-05, crear e ingresar requieren revalidar exclusividad, capacidad y compatibilidad con partidas activas en la misma transacción. Recuperar una membresía existente es idempotente y no reinicia su preparación. Solo una nueva empieza en NO_PREPARADO. Las conexiones no multiplican membresías. El servidor deberá generar la invitación criptográficamente con 60 bits uniformes según [DF19-09 y DF19-10](GAME_RULES.md), sin regeneración manual ni historial permanente de códigos eliminados.
+
+## Componentes internos de 19.12
+
+SnapshotV1 valida la captura antes de persistirla. CursorPartida limita y ordena las lecturas de historial y eventos con comprobación de pertenencia y participación en historial. El llamador debe autorizar el acceso a eventos. TiempoPartida resuelve plazos usando instantes efectivos y versiones. Son utilidades de servidor sin rutas nuevas. La coordinación futura bloqueará usuarios en orden ascendente y revalidará membresía, preparación, conectividad y reservas. Al borrar la sala deberá invalidar también permisos, cachés y temporizadores.

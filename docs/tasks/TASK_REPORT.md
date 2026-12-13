@@ -1,86 +1,75 @@
-# Plakoro · 19.11 — Cierre documental del diseño funcional
+# 19.12 · Implementación y validación de MySQL
 
-12 de diciembre de 2026. Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar.
+## Dictamen
 
-## Corrección definitiva
+Se completaron 19.12.1 a 19.12.6 en desarrollo. El propietario cerró 19.11 y autorizó tanto los PS oficiales como la migración de plakoro después de validar los entornos aislados y la restauración. Inicio limpio en main, HEAD y remoto 5d56f8dff07ff1e6549627b878121187fa327d72. Resultado local pendiente de revisión, publicación por el propietario, auditoría y cierre. 19.13 requiere autorización independiente.
 
-ChatGPT verificó directamente la publicación de 05f8b006813bcbdcfc50cd29a1cb8a04ea70ca04 en GitHub. La intervención empezó en main limpia con HEAD, origin/main y main remota coincidentes. El informe y su histórico abierto provenían de esa publicación (SHA-256 311e1d13a96c61e54ccfa41f3dadf5de67a5e0bda2ef701bf26b3a222228f276). El propietario autorizó esta corrección documental sin implementación.
+## Cambios y criterios comprobados
 
-- REV-19.11-01 atendida. Se cotejaron las doce filas recibidas de 19.11.3, DF19-19 a 28 y 30 a 31. Se conservó DF19-29. Preparación individual e idempotente, persistencia e invalidación atómica, privacidad multicanal y revalidación integral al inicio.
-- REV-19.11-02 atendida. La resolución expresa del propietario extiende la cancelación antes limitada a vencimientos simultáneos. Se armonizaron D19-08, DF19-51, 52 y 65, TS-10, TM-11 y C19-30/31. Se evalúa la conectividad al primer vencimiento, independientemente del orden de callbacks. La reconexión en ese instante llega tarde. Sin registro intermedio obligatorio.
-- REV-19.11-03 atendida. AGENTS.md conserva la autonomía y establece la política permanente de comunicación. Los informes y propuestas quedan en el repositorio para auditoría directa de ChatGPT.
+1. database/schema.sql instala 29 tablas InnoDB y dos triggers sin GTID global. Se verificaron CHECK, UNIQUE, FK, límite de plazas, propiedad del perfil, preparación, invitación e inmutabilidad del host. La eliminación explícita de reservas seguida de cascadas elimina dependencias, incluidos estados y efectos con aplicador. Fallo inducido con restauración transaccional completa.
+2. server/utils/SnapshotV1.js valida contrato, relaciones y cardinalidades. MySQL restringe versión, origen y forma básica y protege la captura contra cambios. Venusaur, Charizard y Blastoise quedaron en 120 por ADD COLUMN con DEFAULT 120. En aislamiento se admitieron base 160 y máximo efectivo 200. Los PS actuales se limitan al intervalo entre cero y el máximo efectivo. Catálogo, perfil y captura quedan independientes del estado mutable.
+3. Membresía única, sala activa virtual única y reserva por usuario con FK compuestas. Se rechazaron duplicados y referencias cruzadas. Dos conexiones independientes comprobaron contención con error esperado 1205. Las simulaciones liberaron reservas. La coordinación futura debe exigir host presente, transiciones compatibles y reservas completas bloqueando usuarios en orden ascendente.
+4. Numeración desde 1 por sala bajo bloqueo, rollback sin salto, cancelación confirmada y siguiente número 2 tras reconectar, cambio de invitado y secuencias independientes. server/utils/CursorPartida.js limita páginas y desempata eventos por ID. El llamador debe autorizar eventos.
+5. database/migrations/019_12_salas.sql y 019_12_checksums.json con server/scripts/migrar1912.js controlan identidad, permisos, exclusión, puntos de control, estados UTC y diagnóstico. Instalación, actualización, recuperación y principal coinciden estructuralmente. server/utils/TiempoPartida.js simula reloj, vencimiento estricto, desconexión doble, pausas, versiones obsoletas y reinicios sin renovar recuperación. Persistencia real de tiempos y heartbeat. Sin integración de sockets ni reinicio real del servicio.
+6. Pruebas de instalación, actualización, interrupción y carga en esquemas separados. Se mantuvieron los entornos anteriores. Los scripts manuales prepararEntornoPostman y retirarEntornoPostman admiten la huella nueva y el manifiesto histórico de 26 tablas. Diagnóstico de retirada en seco correcto. Sin retirar ese entorno.
 
-Se modificaron exclusivamente once documentos existentes: AGENTS.md, GAME_RULES.md, DECISIONS.md, ARCHITECTURE.md, API.md, DATABASE.md, PLAN_ETAPA_19.md, PROJECT_STATUS.md, CURRENT_TASK.md, TASK_REPORT.md y history/019_11.md. Sin altas ni bajas. Las secciones siguientes distinguen los antecedentes de la evaluación vigente.
+AGENTS.md prioriza implementación y pruebas autónomas. Se actualizaron CURRENT_TASK, TASK_REPORT, PROJECT_STATUS, PLAN_ETAPA_19, DATABASE, ARCHITECTURE, GAME_RULES y DECISIONS. Sin archivos eliminados. Informe 019_11 idéntico al informe sustituido, SHA-256 3de35e723e79f6e1f1e5813043f15696aaa1f5386ce3c11225e6d8217011a026. Copia íntegra de este informe en 019_12.md.
 
-## Antecedentes de la primera intervención
+## Evidencia de la instancia principal
 
-El propietario autorizó exclusivamente documentar el diseño aprobado. En Steen2G/Plakoro, main limpia, HEAD, origin/main y main consultada directamente en GitHub coincidieron en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. Sin diferencias ni cambios ajenos.
+MySQL 26.7.0. SHA-256 de identidad ca0396ffea7b0ae63ffc40fd2d650af8d37199ab511550708e3c4724198e69fb. Antes de migrar se comprobó ausencia de actividad incompatible y de eventos programados en la base. Se repitió el control de sesiones durante la ejecución. El bloqueo nombrado solo excluye ejecutores cooperativos.
 
-ChatGPT auditó ese commit y el propietario confirmó el cierre de 19.10 el 12 de diciembre de 2026. Antecedentes de 19.10 y 18.8: 15/15 criterios, 8/8 observaciones, nueve hallazgos AUD, 717 resultados históricos y dos ejecuciones separadas de 14/14 controles de lectura. MySQL histórico con 26 tablas, 305 filas y 108 asociaciones perfil_chip. SHA-256 agregado histórico df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd. No se revalidó la base en 19.11.
+Respaldo completo con mysqldump mediante SSL, transacción consistente, triggers, rutinas, eventos, hex-blob, sin GTID global ni tablespaces. Archivo privado bajo %LOCALAPPDATA%/Plakoro-1912-*/plakoro.sql, 49055 bytes, acceso limitado al propietario, SYSTEM y administradores. Se restauró antes de aplicar DDL en un esquema aislado vacío. Coincidieron las 26 tablas, datos y contadores AUTO_INCREMENT. Se retiró únicamente ese clon de recuperación.
 
-Se consultaron AGENTS.md, todos los documentos indicados abajo, TASK_REPORT anterior, los históricos de 18.8 y 19.10, el resto del historial y database/schema.sql. Antes de sustituir el informe se verificó su identidad con 019_10.md, SHA-256 915b4b0e5cd159373263b6ab996ee9b6801274ad2f2f82ef7390352dca2cb504.
+| SHA-256 | Valor |
+| --- | --- |
+| Respaldo verificado | 4f3c099faf999224a6180d9135bb4e9f5c55ddc8d54a1a1c6af48374eb32c69c |
+| SQL de migración LF | 80ff32e023ddba3225d209d84705518e7f693f7c0285483e1627bb636300bbc1 |
+| Estructura previa | 3d2e8d267ab48a64362575001b346213f1447ef8fcdcb5296ac15df3d57c39df |
+| Estructura final normalizada | b0f11d931ce39b9aa0c4c3983a1cda999ae39f2238c1b16dcbd736e20a04ca83 |
+| Datos originales antes y después | df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd |
+| perfil_chip | 1d6e287bf66c0e779966ff73e2074039df39e44e0f99c207af871b9dae172eb1 |
+| Datos completos al cierre, incluidas fechas del registro | 6c68497e48df8be8a18a57578d105ae53aa67f302dfa945cfccdf9a177767dfe |
 
-## Antecedentes de formalización y alcance consolidado
+Lectura consistente con mysql2, filas serializadas en JSON y ordenadas, SHA-256 del arreglo por tabla y agregado del objeto de conteos y huellas por nombre ordenado. La proyección excluye solo las tres tablas nuevas y ps_maximos_base. Se conservaron las 305 filas de las 26 tablas y las 108 asociaciones perfil_chip. Final de 321 filas con 16 pasos APLICADA. Se verificaron 54 FK mediante antiuniones, cero huérfanos. Sin fixtures en principal.
 
-La corrección partió de diez archivos locales de 19.11, con nueve modificados y un histórico nuevo, y de 23 criterios satisfechos y uno parcial. El informe y su copia abierta tenían SHA-256 ba5f2502017338b71e70a100d33d07aee8cc7f0c178ab3e2ca3b20123607b3a8. Se preservó el trabajo local y se regeneró el histórico de esta tarea abierta con autorización expresa. Total de aquella revisión de diez documentos modificados y uno nuevo, sin eliminaciones.
+### Incidencias resueltas
 
-- AGENTS.md formaliza la autonomía permanente sobre todos los componentes necesarios en tareas autorizadas, incluida la corrección y repetición de verificaciones. Mantiene los límites de seguridad, la preservación de históricos cerrados y el control de versiones del propietario.
+En aislamiento se sustituyó la columna generada almacenada incompatible con cascada por una virtual indexada. En principal el ejecutor se detuvo tras los pasos 4, 9 y 10 por diferencias entre índices FK implícitos y explícitos del esquema de ensayo. Se contrastó DDL y conservación de datos. Se normalizaron la redundancia de fk_participante_usuario cubierta por uq_miembro, nombres equivalentes de índices de origen de estados y efectos y orden de índices. Se reanudó desde puntos comprobados sin cambiar el SQL ni su checksum. Se sincronizó schema.sql y repitió la comparación. No se presupuso rollback de DDL.
 
-- GAME_RULES.md desarrolla 19.11.1 a 19.11.6. Solo PRIVADA_1V1, máximo dos miembros y host único. La rendición conserva membresías. Al abandonar el invitado gana el host y conserva la sala. Si abandona el host gana el invitado de forma transitoria y se elimina la sala.
-- DECISIONS.md consolida los identificadores DF19 y actualiza D19-07 a 10 sin alterar D19-05. El lobby protege personaje, ataques y Enekoro. Durante la partida se ven los cuatro ataques y los resultados de tiradas, nunca la configuración interna rival. Se conservan los perfiles y se reinicia la preparación de los miembros restantes.
-- API.md exige autorización en el servidor. El historial propio requiere membresía vigente y participación. Se recupera al reingresar mientras exista la sala. No se definieron rutas activas nuevas.
-- DATABASE.md distingue CERRADA y las FK actuales de ELIMINADA conceptual. La conservación anterior de registros no se aplica tras eliminar la sala. La eliminación funcional atómica incluye dependencias sin tocar perfiles ni exigir purga de respaldos.
-- ARCHITECTURE.md registra ME-01 sala, ME-02 membresía, ME-03 preparación, ME-04 partida y ME-05 conectividad, reglas temporales y 20 invariantes. Pausa sin liberar ProfileGuard, snapshots independientes, notificaciones tras COMMIT y recuperación desde MySQL.
-- PLAN_ETAPA_19.md conserva 93 subpasos y amplía 19.12–19.24 sin ejecutarlas. Se preservaron C19-01 a 20 y se incorporaron C19-21 a 36. Son escenarios futuros de concurrencia.
-- PROJECT_STATUS.md y tasks/CURRENT_TASK.md registran aprobación anterior, alcance y estado. tasks/TASK_REPORT.md consolida la revisión. Se creó tasks/history/019_11.md como copia íntegra.
+## Reproducción y pruebas actuales
 
-La invitación dura lo que la sala, sin regeneración manual ni historial permanente. Alfabeto `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` de 32 símbolos distintos. Doce selecciones independientes y uniformes aportan 12 × 5 = 60 bits. Es un requisito de generación criptográfica futura. Se precisaron alta e ingreso atómicos, recuperación idempotente, prohibición de expulsión unilateral, eliminación física de salas vacías y retorno al menú del invitado cuando el host sale del lobby.
+Desde server ejecutar node --test --test-reporter=spec tests/*.test.js. Para los cuatro destinos usar node tests/integration/preparar1912.js --mysql-aislado y las suites estructura1912.js y carga1912.js con el mismo indicador en ese directorio. base1912.sql reproduce la estructura previa vacía y snapshotSintetico.js aporta capturas de prueba. Persistencia1912.test.js cubre utilidades. Conservar destinos para inspección y usar sufijos libres en repeticiones.
 
-## Límites y excepciones
+- plakoro_test_1912_fresh y variante _a52b956f instalaron la estructura objetivo.
+- plakoro_test_1912_upgrade conserva un ensayo inicial parcial sin datos personales. Las variantes _eaed74e9 y _4f6c4be8 completaron la actualización.
+- plakoro_test_1912_failure y variante _be549a3b comprobaron interrupción tras seis pasos, reanudación y rechazo de checksum modificado y duplicación.
+- plakoro_test_1912_load midió diez partidas terminadas por sala y un evento por partida. El host sintético repetido sirve para medir consultas, sin simular usuarios concurrentes reales.
 
-Lobby 120 segundos, partida 60 acumulados por jugador y recuperación del servidor 60 sin consumo individual. Solo la última conexión perdida activa la desconexión. Reconectar antes del vencimiento permite continuar sin reponer el presupuesto. Decide el vencimiento efectivo. Al agotar el presupuesto pierde el desconectado y vence el rival conectado. PEND-19.11-01 — RESUELTA Y APROBADA. Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento. Si solo expira el invitado con host conectado, sale el invitado y permanece la sala. Si expira el host con invitado conectado, la victoria es transitoria y se elimina la sala.
+Mediciones puntuales con EXPLAIN ANALYZE y performance_schema. Orden de consultas historial, eventos e invitación. Índices en bytes de salas, partidas y eventos respectivamente.
 
-72 correspondencias individuales verificadas semánticamente, sin atribuir literalidad a conversaciones originales. La limitación previa de doce identificadores quedó resuelta.
+| Salas / partidas | ms | Filas examinadas | Esperas LOCK_TIME µs | Bytes de índices |
+| --- | --- | --- | --- | --- |
+| 10 / 100 | 1.27 / 0.79 / 1.42 | 10 / 1 / 1 | 2 / 3 / 2 | 49152 / 81920 / 49152 |
+| 100 / 1000 | 0.49 / 0.64 / 0.64 | 10 / 1 / 1 | 1 / 2 / 3 | 49152 / 114688 / 98304 |
+| 1000 / 10000 | 1.24 / 0.73 / 0.51 | 10 / 1 / 1 | 6 / 3 / 3 | 81920 / 770048 / 655360 |
 
-Persisten los riesgos ARQ, SEC y DT del plan, especialmente coordinación transaccional, privacidad, eliminación y recuperación temporal. SEC-18.8-01 debe resolverse antes de exposición pública.
+Rango inverso cubierto por uq_partida_numero, consulta cubierta por idx_evento_partida_fecha y búsqueda constante por invitación. Sin extrapolar a carga HTTP.
 
-## Verificación documental
+### Regresión
 
-| ID | Criterio | Estado | Evidencia |
-|---|---|---|---|
-| CD19.11-01 | Línea base y estado inicial registrados. | SATISFECHO | main y tres referencias coincidentes |
-| CD19.11-02 | Cierre formal de 19.10 registrado. | SATISFECHO | Confirmación del propietario en PROJECT_STATUS |
-| CD19.11-03 | Seis subpasos funcionales documentados. | SATISFECHO | 19.11.1 a 19.11.6 en reglas y arquitectura |
-| CD19.11-04 | Decisiones funcionales consolidadas con trazabilidad verificable. | SATISFECHO | 72 filas únicas en DECISIONS y cotejo de las doce incorporaciones |
-| CD19.11-05 | D19-07 resuelta correctamente. | SATISFECHO | Alternativa B en DECISIONS y plan |
-| CD19.11-06 | D19-08 actualizada correctamente. | SATISFECHO | Pausa, pérdida y excepción en D19-08 |
-| CD19.11-07 | D19-09 actualizada correctamente. | SATISFECHO | Membresía y participación en D19-09 |
-| CD19.11-08 | Eliminación definitiva de salas documentada. | SATISFECHO | GAME_RULES 19.11.2 y DATABASE |
-| CD19.11-09 | Privacidad de personajes, ataques y Enekoro documentada. | SATISFECHO | GAME_RULES 19.11.3 y API |
-| CD19.11-10 | Rendición y abandono diferenciados. | SATISFECHO | DF19-32 a 43 |
-| CD19.11-11 | Derrota por desconexión y victoria del rival conectado documentadas. | SATISFECHO | DF19-51 y reglas de expiración |
-| CD19.11-12 | Parámetros definitivos 120/60/60 registrados. | SATISFECHO | Tabla de plazos en GAME_RULES |
-| CD19.11-13 | Resolución de PEND-19.11-01 documentada. | SATISFECHO | TS-10 y TM-11 cubren ambos tipos de vencimiento |
-| CD19.11-14 | Cinco máquinas de estados documentadas. | SATISFECHO | ME-01 a ME-05 en ARCHITECTURE |
-| CD19.11-15 | Veinte invariantes globales documentados. | SATISFECHO | INV-19-01 a 20 en ARCHITECTURE |
-| CD19.11-16 | Treinta y seis escenarios de concurrencia documentados. | SATISFECHO | C19-01 a 36 en 19.25 |
-| CD19.11-17 | Plan maestro actualizado sin renumeración. | SATISFECHO | 93 subpasos originales cotejados |
-| CD19.11-18 | Documentación existente y futura claramente diferenciadas. | SATISFECHO | Secciones futuras en API, DATABASE y ARCHITECTURE |
-| CD19.11-19 | Informes históricos anteriores conservados. | SATISFECHO | 15 históricos cotejados por SHA-256 |
-| CD19.11-20 | Informe histórico de 19.11 generado. | SATISFECHO | Copia binaria comprobada |
-| CD19.11-21 | Ausencia de modificaciones funcionales. | SATISFECHO | Diff solo Markdown |
-| CD19.11-22 | Ausencia de migraciones y escrituras MySQL. | SATISFECHO | Sin SQL ni conexiones MySQL |
-| CD19.11-23 | 19.12 permanece sin iniciar. | SATISFECHO | Plan y tarea sin inicio técnico |
-| CD19.11-24 | Informe final y notas de GitHub Desktop disponibles. | SATISFECHO | Informe y propuesta al final |
+- Locales aprobadas 548 (21 nuevas), seguridadPostman 46 y auditarPostman 14. Se corrigió un resultado indefinido en PE19 para devolver booleano.
+- MySQL aislado con --mysql-aislado, todas aprobadas. integralDados 36, bloqueoPerfiles 30, bloqueoPerfilesHTTP 15, dadosHTTP 40, registro 29, inicializarDadosPerfiles 28 y autenticacion 29. Se adaptaron fixtures de dados y bloqueo a plazas y tiempos obligatorios tras fallos I04 y H04. HTTP local transitorio, puerto 3001 sin escucha al finalizar.
+- Principal por lectura tras migrar. auditoriaDados.mysql.js --solo-lectura superó V01 a V42 con comparación DDL sin diferencias y cambio previsto del catálogo en H.1. inicializarDadosPerfiles --dry-run --database=plakoro terminó en LECTURA_FINALIZADA. migrar1912.js --verificar-plakoro confirmó integridad.
 
-Revisión local de diff, referencias, identificadores, conservación de los 15 históricos cerrados contra HEAD y comparación binaria y SHA-256 del histórico abierto regenerado. Igualdad de bytes y de huellas verificada localmente. Rama y HEAD sin cambios. Sin código funcional, migraciones, dependencias, configuración, credenciales ni archivos privados modificados. No hubo consultas ni escrituras MySQL, servidores, pruebas funcionales, operaciones sobre el entorno aislado, commit o push.
+Se mantienen VS19, VE19, PE19, IN19, PI19, PM19 y VA19 como familias de validación. C19-01 a C19-36 siguen en el plan para integración. No se atribuye cobertura integral de esos escenarios ni se suman los 717 resultados históricos. Sin ejecución de la colección completa por CLI Postman. Las BD19-01 a BD19-105 están aprobadas sin texto individual disponible para asignar correspondencias. SEC-18.8-01 impide exposición pública. No se cambiaron privilegios, credenciales ni mecánicas. Sin pasivas, evolución, rutas nuevas, commit ni push.
 
 ## Propuesta para GitHub Desktop
 
-**Summary** — Completar las 72 decisiones de 19.11 y resolver la desconexión doble
+**Summary**
 
-**Description** — Consolidar la preparación y privacidad, cancelar sin ganador al primer vencimiento con ambos desconectados y eliminar la sala de forma atómica. Actualizar transiciones, escenarios, política de comunicación e informes. Sin implementación ni inicio de 19.12.
+19.12 · Migrar y validar la persistencia de salas y partidas 1v1
 
-## Veredicto de Codex
+**Description**
 
-24/24 criterios documentales satisfechos. Entrega documental para revisión de ChatGPT y posterior aprobación del propietario. Sin cierre formal unilateral. La siguiente subetapa exige autorización independiente.
+Incorporar instalación y migración verificable de 29 tablas, reservas exclusivas, snapshots V1, PS base configurables y recuperación temporal. Validar restricciones, numeración, cascadas, interrupciones, carga y regresiones. Registrar la restauración previa y la conservación de datos en plakoro. Mantener la coordinación de 19.13 pendiente de autorización.

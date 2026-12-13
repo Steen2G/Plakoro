@@ -57,10 +57,10 @@ SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente po
 
 ## Etapa 19 · Sistema de salas y partidas
 
-El propietario cerró 19.10 el 12 de diciembre de 2026 tras la auditoría técnica y documental de ChatGPT en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. [Informe preservado](tasks/history/019_10.md). 15/15 criterios, 8/8 observaciones, nueve hallazgos y trece decisiones. Avance formal de 1/15.
+El propietario cerró 19.10 el 12 de diciembre de 2026 tras la auditoría técnica y documental de ChatGPT en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. [Informe preservado](tasks/history/019_10.md). 15/15 criterios, 8/8 observaciones, nueve hallazgos y trece decisiones. Avance tras 19.10 de 1/15. Actualmente hay 2/15 cierres formales.
 
-Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar. Se actualizaron el [plan](PLAN_ETAPA_19.md) y las [decisiones](DECISIONS.md). D19-07 resuelta con configuración privada y resultados compartidos. Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento. La aprobación definitiva de 19.11 sigue pendiente. SEC-18.8-01 bloquea la exposición pública.
+19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar. D19-07 y CD19.11-04 resueltos. [Cierre documental anterior](tasks/history/019_11.md) publicado en 5d56f8dff07ff1e6549627b878121187fa327d72 tras verificar las 72 decisiones. La evidencia de 19.10 no se contabiliza de nuevo.
 
-Las dos ejecuciones anteriores de 14/14 controles y la integridad de las 26 tablas con 305 filas y 108 asociaciones son evidencia de 19.10. No se consultó MySQL en el cierre documental de 19.11.
+## 19.12 · Persistencia
 
-La [autonomía permanente](../AGENTS.md) se aplica dentro del alcance aprobado. La corrección de 19.11 precisa invitaciones, membresías y eliminación. 72 decisiones con correspondencia semántica individual verificada. CD19.11-04 satisfecho. ChatGPT verificó directamente en GitHub la publicación de 05f8b006813bcbdcfc50cd29a1cb8a04ea70ca04. La corrección definitiva sigue pendiente de auditoría.
+MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 29 tablas, 16 pasos registrados y dos triggers. Las [pruebas y limitaciones](tasks/history/019_12.md) distinguen la persistencia validada de la coordinación futura. Sigue vigente la [autonomía permanente](../AGENTS.md). SEC-18.8-01 bloquea la exposición pública.

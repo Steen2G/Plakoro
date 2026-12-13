@@ -583,7 +583,7 @@ async function escenarios(db, obs, acceso) {
     const sala = (
         await sql(
             'INSERT INTO salas(codigo_invitacion,id_host) VALUES(?,?)',
-            ['TEST', u]
+            ['TESTABCDEFGH', u]
         )
     ).insertId;
 
@@ -600,9 +600,9 @@ async function escenarios(db, obs, acceso) {
 
         await sql(
             'INSERT INTO partida_jugador' +
-            '(id_partida,id_usuario,id_perfil,orden_jugador,ps_actual,ps_maximos) ' +
-            'VALUES(?,?,?,1,10,10)',
-            [id, uid, perfil.id_perfil]
+            '(id_partida,id_usuario,id_perfil,orden_jugador,ps_actual,ps_maximos,snapshot_version,snapshot_json) ' +
+            'VALUES(?,?,?,1,10,10,1,?)',
+            [id, uid, perfil.id_perfil,require('./snapshotSintetico')(uid,perfil.id_perfil,perfil.id_pj)]
         );
 
         return id;
@@ -617,9 +617,9 @@ async function escenarios(db, obs, acceso) {
 
     const participacion = (e, c) => sql(
         'UPDATE partida_jugador ' +
-        'SET estado_participacion=?,conectado=? ' +
+        'SET estado_participacion=?,conectado=?,desconexion_desde=IF(?=0,UTC_TIMESTAMP(6),NULL) ' +
         'WHERE id_partida=? AND id_usuario=?',
-        [e, c, id, u]
+        [e, c, c, id, u]
     );
 
     // ==================================================
@@ -755,8 +755,8 @@ async function escenarios(db, obs, acceso) {
 
         await sql(
             'INSERT INTO sala_participante' +
-            '(id_sala,id_usuario,es_host,id_perfil) VALUES(?,?,1,?)',
-            [sala, u, p.id_perfil]
+            '(id_sala,id_usuario,es_host,id_perfil,id_host,posicion) VALUES(?,?,1,?,?,1)',
+            [sala, u, p.id_perfil, u]
         );
 
         await permitir();

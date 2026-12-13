@@ -293,10 +293,10 @@ async function escenarios(db, pool, observador) {
         await activo(1);
     });
     await caso('I17', async () => {
-        const sala = await sql("INSERT INTO salas(codigo_invitacion,id_host) VALUES('TEST',?)", [usuario]);
+        const sala = await sql("INSERT INTO salas(codigo_invitacion,id_host) VALUES('TESTABCDEFGH',?)", [usuario]);
         const juego = await sql('INSERT INTO partidas(id_sala,numero_partida) VALUES(?,1)', [sala.insertId]);
-        await sql('INSERT INTO partida_jugador(id_partida,id_usuario,id_perfil,orden_jugador,ps_actual,ps_maximos) ' +
-            'VALUES(?,?,?,1,10,10)', [juego.insertId, usuario, perfil]);
+        await sql('INSERT INTO partida_jugador(id_partida,id_usuario,id_perfil,orden_jugador,ps_actual,ps_maximos,snapshot_version,snapshot_json) ' +
+            'VALUES(?,?,?,1,10,10,1,?)', [juego.insertId, usuario, perfil,require('./snapshotSintetico')(usuario,perfil)]);
         await rechazar('USUARIO_EN_PARTIDA');
         await sql("UPDATE partidas SET estado='EN_CURSO'");
         await rechazar('USUARIO_EN_PARTIDA');

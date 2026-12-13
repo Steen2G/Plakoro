@@ -181,3 +181,7 @@ La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas 
 | DF19-70 | Adoptar los 20 invariantes globales. |
 | DF19-71 | Incorporar C19-21 a C19-36 sin renumerar los escenarios anteriores. |
 | DF19-72 | Ampliar el plan maestro sin modificar la numeración original. |
+
+## Aplicación en 19.12
+
+DF19-05 se concreta con PRIVADA_1V1 como única modalidad persistente. El propietario autorizó la migración principal después del ensayo aislado y la recuperación del respaldo, y fijó los [PS base](GAME_RULES.md) de los tres personajes en 120 configurables para nuevas altas. El máximo efectivo pertenece al jugador de partida. Se conserva la separación entre datos personales, captura y estado mutable. [Detalle técnico](DATABASE.md).

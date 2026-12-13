@@ -62,3 +62,7 @@ Si hay un bloqueo real, comunícalo brevemente y registra los detalles en el inf
 3. El propietario realiza el commit y el push mediante GitHub Desktop. Codex no ejecuta automáticamente commits, push ni cambios de rama.
 4. ChatGPT audita directamente el repositorio publicado en GitHub.
 5. La siguiente subetapa requiere aprobación independiente. La publicación y la auditoría no autorizan su inicio.
+
+## Prioridad de ejecución
+
+Prioriza implementación funcional, correcciones y pruebas sobre documentación extensa. Avanza al máximo en el alcance autorizado y resuelve autónomamente las decisiones técnicas ordinarias compatibles. Si un componente queda bloqueado, continúa los independientes. No interrumpas por detalles documentales menores. Solicita intervención solo por decisiones funcionales sin definir, incompatibilidades arquitectónicas, operaciones sensibles sin autorización o impedimentos reales. Al terminar actualiza la documentación afectada sin duplicaciones y conserva la trazabilidad indispensable.

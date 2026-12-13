@@ -732,7 +732,7 @@ async function escenarios(db, obs, acceso) {
             await sql(
                 'INSERT INTO salas' +
                 '(codigo_invitacion,id_host) VALUES(?,?)',
-                ['TESTHTTP', u]
+                ['TESTABCDEFGH', u]
             )
         ).insertId;
 
@@ -752,9 +752,9 @@ async function escenarios(db, obs, acceso) {
             await sql(
                 'INSERT INTO partida_jugador' +
                 '(id_partida,id_usuario,id_perfil,' +
-                'orden_jugador,ps_actual,ps_maximos) ' +
-                'VALUES(?,?,?,1,10,10)',
-                [idPartida, u, p.id_perfil]
+                'orden_jugador,ps_actual,ps_maximos,snapshot_version,snapshot_json) ' +
+                'VALUES(?,?,?,1,10,10,1,?)',
+                [idPartida, u, p.id_perfil,require('./snapshotSintetico')(u,p.id_perfil,p.id_pj)]
             );
         }
 
@@ -841,7 +841,7 @@ async function escenarios(db, obs, acceso) {
 
             await sql(
                 'UPDATE partida_jugador ' +
-                "SET conectado=0," +
+                "SET conectado=0,desconexion_desde=UTC_TIMESTAMP(6)," +
                 "estado_participacion='DESCONEXION' " +
                 'WHERE id_partida=? AND id_usuario=?',
                 [idPartida, u]

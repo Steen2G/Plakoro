@@ -33,9 +33,11 @@ async function main() {
         const columnas = await query('SELECT TABLE_NAME t,COLUMN_NAME col FROM information_schema.COLUMNS ' +
             'WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,ORDINAL_POSITION');
         const tablas = Object.groupBy(columnas, x => x.t);
-        eq(Object.keys(tablas).length, 26);
+        eq(Object.keys(tablas).length, 29);
         const ddl = archivo('database/schema.sql');
-        const normalizar = s => s.replace(/ AUTO_INCREMENT=\d+/g, '').replace(/\s+/g, ' ').trim();
+        const normalizar = s => s.replace(/ AUTO_INCREMENT=\d+/g, '')
+            .replaceAll(' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', ' COLLATE utf8mb4_unicode_ci')
+            .replace(/\s+/g, ' ').trim();
         salida.diferenciasDDL = [];
         const huellas = {};
         for (const [t, cols] of Object.entries(tablas)) {
@@ -45,6 +47,7 @@ async function main() {
             const hashes = await query('SELECT SHA2(CAST(JSON_ARRAY(' + cols.map(x => '`' + x.col + '`').join(',') +
                 ') AS CHAR CHARACTER SET utf8mb4),256) h FROM ' + t);
             const linea = historial.split('\n').find(x => x.startsWith('| ' + t + ' | `'));
+            if (!linea && ['partida_jugador_activo','schema_migrations','servidor_estado'].includes(t)) continue;
             const previa = linea.match(/[A-F0-9]{64}/g).at(-1);
             huellas[t] = { n: hashes.length, igual: previa === sha(hashes.map(x => x.h).sort().join('')) };
         }

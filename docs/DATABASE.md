@@ -6,7 +6,7 @@ El esquema de MySQL usa la base `plakoro`, tablas InnoDB, juego de caracteres `u
 
 | Situación | Archivo | Alcance |
 | --- | --- | --- |
-| Instalación nueva | [schema.sql](../database/schema.sql) | Define las tablas e incluye la clave única y la plantilla de la migración 018. El volcado contiene ajustes de sesión y una sentencia global de GTID. |
+| Instalación nueva | [schema.sql](../database/schema.sql) | Define las tablas e incluye la clave única y la plantilla de la migración 018. Ejecutar en un esquema vacío seleccionado. Incluye 19.12 sin ajustes globales de GTID ni cambios de sesión. |
 | Datos iniciales | [seed.sql](../database/seed.sql) | Después del esquema, aporta roles, elementos, personajes y debilidades. Los importadores de Node.js gestionan ataques y dados por separado. |
 | Instalación existente anterior a 018 | [018_configuracion_predeterminada_dados.sql](../database/migrations/018_configuracion_predeterminada_dados.sql) | Cambio estructural de una sola aplicación con la base de destino seleccionada. En la instancia de desarrollo ya se verificaron ambos objetos. |
 
@@ -39,7 +39,7 @@ El respaldo local de `mysqldump` se creó antes de las pruebas y ya incluye la e
 
 La clave `uq_personaje_chip (id_pj, id_chip)` permite que la clave foránea compuesta compruebe que cada chip pertenece al personaje de la plantilla. El identificador `id_chip` conserva su clave primaria autoincremental. Los campos de ambas referencias son `INT` con signo, como en las tablas de origen.
 
-En `schema.sql`, el catálogo declara además un índice simple `fk_chip_personaje (id_pj)`. En la instancia verificada, `SHOW INDEX` muestra la clave compuesta que empieza por `id_pj` sin un índice simple adicional. `SHOW CREATE TABLE` confirma que se conserva la clave foránea `fk_chip_personaje`.
+En el esquema histórico, el catálogo declara además un índice simple `fk_chip_personaje (id_pj)`. En la instancia verificada, `SHOW INDEX` muestra la clave compuesta que empieza por `id_pj` sin un índice simple adicional. `SHOW CREATE TABLE` confirma que se conserva la clave foránea `fk_chip_personaje`.
 
 La plantilla y el catálogo referencian a `personajes` con `ON DELETE CASCADE`. A su vez, la plantilla referencia el par de `personaje_chip` con `ON DELETE RESTRICT` para proteger un chip en uso.
 
@@ -166,14 +166,24 @@ El preparador solo lee el origen en instantáneas consistentes. Genera un esquem
 
 El manifiesto se crea en exclusiva dentro de un directorio Windows con ACL protegida para el usuario ejecutor, SYSTEM y Administradores. El archivo hereda esas tres reglas. El entorno contiene cuatro usuarios sintéticos y doce perfiles. Dos usuarios tienen partidas de prueba. Antes de retirar el entorno debe detenerse su servidor y cerrarse cualquier sesión temporal. El diagnóstico del retirador no elimina recursos. La retirada efectiva requiere confirmar exactamente el esquema autorizado.
 
-## 19.11 · Requisitos futuros de persistencia
+## Persistencia desde 19.12
 
-El esquema actual conserva CERRADA y la FK fk_partida_sala con ON DELETE RESTRICT. No garantiza por sí solo exclusividad de membresía abierta, dos plazas por sala, coherencia del host ni exclusividad de partidas activas por usuario y sala. La propiedad del perfil usa referencias compuestas. ELIMINADA es ausencia de registros funcionales. La eliminación lógica de cuentas y catálogo no se extiende a la sala.
+La instalación limpia deja schema_migrations vacía. Para actualizar la línea base se usan [16 pasos](../database/migrations/019_12_salas.sql), [huellas](../database/migrations/019_12_checksums.json) y el [ejecutor](../server/scripts/migrar1912.js). No ejecutar el SQL de actualización manualmente ni repetirlo tras instalar schema.sql.
 
-En una futura revisión, evaluar modalidad inmutable, restricciones y orden de eliminación compatible con las FK. Eliminar atómicamente dependencias y sala según [19.11.2](GAME_RULES.md), sin huérfanos ni cambios de perfiles. Invalidar también cachés, permisos y temporizadores. La política no prescribe borrar binlogs o respaldos. Conservar snapshots independientes por partida mientras exista la sala.
+### Integridad y transacciones
 
-Prever persistencia de plazos y presupuesto consumido para recuperar desde MySQL con autoridad temporal del servidor. Lobby 120 s, presupuesto individual acumulado por partida 60 s y recuperación especial de servidor 60 s sin consumo personal. Revalidar el vencimiento efectivo, la identidad de la partida y los [20 invariantes](ARCHITECTURE.md). Representación pendiente de diseño. Sin cambios de esquema.
+- salas admite PRIVADA_1V1 en ESPERANDO, PREPARANDO o EN_PARTIDA. Host e invitación son inmutables. UNIQUE y validación del alfabeto de 32 símbolos protegen los 12 caracteres. La generación uniforme de 60 bits corresponde al servicio futuro.
+- Una membresía por usuario y plazas únicas 1 y 2 por sala. El indicador de host debe concordar con la sala. El perfil seleccionado debe ser propio y PREPARADO requiere perfil. SQL no exige presencia del host, mínimo de jugadores ni todas las transiciones. El servicio deberá invalidar la preparación al cambiar la configuración estratégica en la misma transacción.
+- Una columna virtual única impide dos partidas en PREPARACION o EN_CURSO en la misma sala. partida_jugador_activo reserva por usuario con referencias compuestas a partida, participante y membresía. La FK no obliga a crear reservas ni verifica por sí sola que la partida siga activa. Insertar ambas al iniciar y liberar al terminar dentro de la transacción correspondiente.
+- Bloquear la sala mediante SELECT ... FOR UPDATE, incrementar ultimo_numero_partida y crear partida con número único por sala en la misma transacción. Un rollback conserva el número disponible. Cancelar después de confirmar no lo reutiliza.
+- Borrar explícitamente reservas y eliminar la sala dentro de la transacción. fk_partida_sala y dependencias de jugadores, estados y efectos permiten la cascada completa con FK activas. ELIMINADA no conserva historial funcional. No implica borrar respaldos o binlogs.
+- partida_jugador guarda JSON V1 inmutable y versión. SQL comprueba datos básicos de origen y cardinalidad. [SnapshotV1](../server/utils/SnapshotV1.js) valida identidad, mote, elemento, debilidad, captura UTC, PS base, cuatro ataques ordenados con costes, daño, condiciones y efectos, y tres Enekoro de seis caras con chips y posiciones. Revalidar el origen al capturar. Nunca reconstruir desde el perfil actual ni enviar la configuración rival. Solo se comparten los resultados de tiradas y la información pública aprobada.
+- personajes.ps_maximos_base positivo por defecto 120, copia base congelada y ps_maximos efectivo separado. CHECK limita ps_actual al intervalo cerrado entre cero y el efectivo.
+- Fechas de juego en UTC con DATETIME(6). Versiones invalidan temporizadores antiguos. Se persisten desconexión, plazos, presupuesto consumido, estado operativo, turno pausado y recuperación. servidor_estado registra ejecución, inicio, heartbeat y apagado controlado. Lobby 120000 ms, partida 60000 ms acumulados por usuario, recuperación especial 60000 ms sin renovación por reinicio. Considerar la última transición persistida y el heartbeat más reciente. Su cadencia de 10000 ms no acota la incertidumbre. Reconectar estrictamente antes del plazo. Si ambos siguen desconectados al primer vencimiento efectivo, cancelar sin ganador y borrar toda la sala.
+- Cursores de historial por número (20, máximo 50) y eventos por fecha_evento e id_evento (100, máximo 200).
 
-El esquema versionado declara salas.codigo_invitacion VARCHAR(12) NOT NULL con índice UNIQUE. Esto limita la longitud máxima y protege la unicidad entre filas existentes. La longitud exacta, el alfabeto de 32 símbolos y la generación uniforme de 60 bits requieren además validación y generación segura. El código dura mientras exista la sala. Eliminar físicamente las salas vacías sin reservar sus códigos en un historial permanente. Crear e ingresar de forma atómica y recuperar membresías sin duplicarlas conforme a [DF19-07 a DF19-18](DECISIONS.md).
+### Operación y recuperación
 
-Guardar en una misma transacción el cambio estratégico efectivo del perfil seleccionado y la invalidación de preparación. Revalidar todas las condiciones al crear la partida y congelar también el mote. Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento. TM-11 no requiere una fila intermedia de cancelación persistente. No conservar historial, logs ni snapshots de la sala eliminada.
+Desde server, scripts/migrar1912.js se invoca explícitamente con Node. La vía principal requiere --aplicar-plakoro-1912 y ruta absoluta del respaldo verificado de esta instancia. Ya se aplicó. --verificar-plakoro comprueba por lectura la línea base migrada y presupone que los datos siguen siendo los de este cierre. El ejecutor valida destino local, identidad, privilegios, actividad, checksum y estructura. Mantener ventana sin otros escritores. GET_LOCK coordina ejecutores cooperativos y no bloquea clientes arbitrarios.
+
+MySQL confirma DDL implícitamente. Tras una interrupción conservar el respaldo, revisar diagnóstico y último paso, comprobar la huella antes y después del primer paso incompleto y usar --reanudar-plakoro-1912 con el mismo respaldo solo si concuerdan. No repetir DDL ya aplicado. Ante divergencia detener la actualización y restaurar el dump en otro esquema vacío aislado. Comparar estructura, datos y contadores antes de evaluar una sustitución con autorización independiente. [Evidencias](tasks/history/019_12.md).
