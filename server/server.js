@@ -1,5 +1,5 @@
 
-require('dotenv').config();
+if (require.main === module) require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
@@ -146,7 +146,9 @@ app.use('/api/dados', diceRoutes);
 // INICIAR SERVIDOR
 // ==================================================
 
-app.listen(PORT, () => {
+module.exports = app;
+
+if (require.main === module) app.listen(PORT, () => {
 
     console.log(
         `Servidor Plakoro activo en http://localhost:${PORT}`

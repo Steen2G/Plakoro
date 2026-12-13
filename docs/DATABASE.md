@@ -159,3 +159,9 @@ LIMIT 1 FOR UPDATE;
 ```
 
 La conexión pertenece al llamador. No se introdujeron migraciones ni índices. Las dos suites específicas compararon 26 tablas y 305 registros antes y después mediante SHA-256, sin diferencias observadas. El alcance es la igualdad de registros en las instantáneas, no una auditoría de todas las escrituras posibles ni de metadatos DDL. Los esquemas temporales se retiraron.
+
+## Entorno temporal de Postman en 18.8
+
+El preparador solo lee el origen en instantáneas consistentes. Genera un esquema y una cuenta localhost con sufijo aleatorio común. Aplica una única concesión de SELECT, INSERT, UPDATE y DELETE sobre ese esquema. Con partial_revokes desactivado escapa los guiones bajos del ámbito. Con la opción activada usa el nombre literal. Se mantienen intactas las variables globales.
+
+El manifiesto se crea en exclusiva dentro de un directorio Windows con ACL protegida para el usuario ejecutor, SYSTEM y Administradores. El archivo hereda esas tres reglas. El entorno contiene cuatro usuarios sintéticos y doce perfiles. Dos usuarios tienen partidas de prueba. Antes de retirar el entorno debe detenerse su servidor y cerrarse cualquier sesión temporal. El diagnóstico del retirador no elimina recursos. La retirada efectiva requiere confirmar exactamente el esquema autorizado.

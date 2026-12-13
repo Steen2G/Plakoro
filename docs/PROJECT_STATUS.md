@@ -39,10 +39,18 @@ En 18.7.9-E se comprobó la reversión completa de escrituras previas ante un co
 
 ## Decisiones y trabajo pendiente
 
-La eliminación lógica es la política oficial de V1 mediante el estado de los usuarios y el atributo `activo` de los recursos correspondientes. Se aprobó el endpoint de restablecimiento, todavía sin implementar. La unificación de bloqueos de ataques y Enekoro se implementó en 18.7.10-B antes de crear las rutas. Los favoritos seguirán disponibles durante partidas. Véanse las [cuatro decisiones](DECISIONS.md#18710-a--decisiones-confirmadas).
+La eliminación lógica es la política oficial de V1 mediante el estado de los usuarios y el atributo `activo` de los recursos correspondientes. El endpoint de restablecimiento está montado en Express. La unificación de bloqueos de ataques y Enekoro se implementó en 18.7.10-B antes de crear las rutas. Los favoritos seguirán disponibles durante partidas. Véanse las [cuatro decisiones](DECISIONS.md#18710-a--decisiones-confirmadas).
 
-Se espera aprobación del cierre documental de 18.7.10-B antes de comenzar 18.8. Quedan pendientes las rutas y el controlador de dados, la copia al desbloquear después del alta, la coordinación con salas y batallas, las pruebas de carga y la evaluación de la contención entre perfiles del mismo personaje.
+Quedan pendientes la copia al desbloquear después del alta, la coordinación con salas y batallas, las pruebas de carga y la evaluación de la contención.
 
 ## Resultados de 18.7.10-B
 
-318 comprobaciones reportadas como aprobadas: 187 locales, 86 de regresión MySQL (incluidas 11 de concurrencia), 30 de integración específica, 10 HTTP y 5 de concurrencia específica. Véase [informe B](tasks/TASK_REPORT.md). Las rutas de Enekoro no están montadas. Siguiente etapa propuesta: 18.8 DiceController.
+318 comprobaciones reportadas como aprobadas: 187 locales, 86 de regresión MySQL (incluidas 11 de concurrencia), 30 de integración específica, 10 HTTP y 5 de concurrencia específica. Véase el [informe B](tasks/history/018_7_10_B.md). El responsable confirmó la finalización de B.
+
+## Etapa 18.8 · Cierre técnico para revisión
+
+Se retiró el entorno anterior y se creó y auditó su reemplazo. El servidor aislado está detenido. El esquema y la cuenta restringida permanecen disponibles con manifiesto privado excluido de Git.
+
+La matriz A–G pasó 60/60 entre pruebas locales, simulaciones y comprobaciones efectivas. Pasaron las nueve solicitudes de Postman CLI, los 40 escenarios HTTP con MySQL y las 527 pruebas unitarias. [Informe y regresiones](tasks/TASK_REPORT.md).
+
+SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente por el uso administrativo de la conexión principal. Etapa 19 sin iniciar.

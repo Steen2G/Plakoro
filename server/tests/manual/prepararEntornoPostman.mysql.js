@@ -16,7 +16,7 @@ const mysql = require('mysql2/promise');
 
 const RAIZ_SERVER = path.resolve(__dirname, '../..');
 
-require('dotenv').config({
+if (require.main === module) require('dotenv').config({
     path: path.join(RAIZ_SERVER, '.env'),
     quiet: true
 });
@@ -117,6 +117,7 @@ function identificador(valor) {
 function verificarNombreEsquema(esquema) {
 
     exigir(
+        typeof esquema === 'string' &&
         /^test_postman_[a-f0-9]{24}$/.test(esquema) &&
         esquema !== BASE_ORIGEN,
         'ESQUEMA_TEMPORAL_INVALIDO'
@@ -127,6 +128,7 @@ function verificarNombreEsquema(esquema) {
 function verificarNombreCuenta(cuenta) {
 
     exigir(
+        typeof cuenta === 'string' &&
         /^pm_[a-f0-9]{24}$/.test(cuenta),
         'CUENTA_TEMPORAL_INVALIDA'
     );
@@ -251,7 +253,10 @@ function ejecutarPowerShellAcl(script, objetivo) {
             ],
             {
                 env: {
-                    ...process.env,
+                    SystemRoot: process.env.SystemRoot,
+                    WINDIR: process.env.WINDIR,
+                    PATH: process.env.PATH,
+                    TEMP: process.env.TEMP,
                     PLAKORO_ACL_TARGET: objetivo
                 },
                 stdio: 'ignore',
@@ -333,6 +338,12 @@ $rules = @(
 
 if ($rules.Count -ne $sids.Count) {
     throw 'ACL_INCORRECTA'
+}
+
+foreach ($sid in $sids) {
+    if (@($rules | Where-Object { $_.IdentityReference.Value -eq $sid }).Count -ne 1) {
+        throw 'ACL_IDENTIDAD_INCORRECTA'
+    }
 }
 
 foreach ($rule in $rules) {
@@ -423,6 +434,9 @@ $sids = @(
     'S-1-5-32-544'
 ) | Select-Object -Unique
 
+if ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+    throw 'REPARSE_POINT'
+}
 $acl = Get-Acl -LiteralPath $p
 
 $rules = @(
@@ -437,10 +451,17 @@ if ($rules.Count -ne $sids.Count) {
     throw 'ACL_ARCHIVO_INCORRECTA'
 }
 
+foreach ($sid in $sids) {
+    if (@($rules | Where-Object { $_.IdentityReference.Value -eq $sid }).Count -ne 1) {
+        throw 'ACL_IDENTIDAD_INCORRECTA'
+    }
+}
+
 foreach ($rule in $rules) {
 
     if (
         $rule.IdentityReference.Value -notin $sids -or
+        -not $rule.IsInherited -or
         $rule.AccessControlType -ne 'Allow' -or
         $rule.FileSystemRights -ne 'FullControl'
     ) {
@@ -1028,6 +1049,23 @@ function ambitoPermisos(
 }
 
 
+async function concederPermisos(admin, esquema, cuenta, partialRevokes) {
+    verificarNombreEsquema(esquema);
+    verificarNombreCuenta(cuenta);
+    exigir(cuenta.slice(3) === esquema.slice(13), 'CUENTA_NO_CORRESPONDE');
+    const cuentaSql = mysql.escape(cuenta) + "@'localhost'";
+    await query(
+        admin,
+        'GRANT SELECT, INSERT, UPDATE, DELETE ON ' +
+        ambitoPermisos(
+            esquema,
+            partialRevokes
+        ) +
+        ' TO ' +
+        cuentaSql
+    );
+}
+
 async function verificarCuentaRestringida(
     conexion,
     esquema,
@@ -1432,6 +1470,7 @@ async function limpiarRecursos(
     verificarNombreEsquema(esquema);
     verificarNombreCuenta(cuenta);
 
+    exigir(cuenta.slice(3) === esquema.slice(13), 'CUENTA_NO_CORRESPONDE');
     const errores = [];
 
     if (cuentaCreada) {
@@ -1663,24 +1702,7 @@ async function main() {
         const partialRevokes =
             await obtenerPartialRevokes(admin);
 
-        await query(
-            admin,
-            'GRANT SELECT, INSERT, UPDATE, DELETE ON ' +
-            ambitoPermisos(
-                esquema,
-                partialRevokes
-            ) +
-            ' TO ' +
-            cuentaSql
-        );
-
-        await query(
-            admin,
-            'GRANT SELECT, INSERT, UPDATE, DELETE ON ' +
-            identificador(esquema) +
-            '.* TO ' +
-            cuentaSql
-        );
+        await concederPermisos(admin, esquema, cuenta, partialRevokes);
 
         const configAislada = {
             host: config.host,
@@ -1916,7 +1938,11 @@ async function main() {
 
 }
 
-main().catch(() => {
+module.exports = { ambitoPermisos, verificarCuentaRestringida, verificarInventario,
+    verificarConexion, verificarNombreEsquema, verificarNombreCuenta, verificarGitignore,
+    prepararDirectorioPrivado, guardarManifiesto, limpiarRecursos, concederPermisos };
+
+if (require.main === module) main().catch(() => {
 
     console.error(JSON.stringify({
         resultado: 'ERROR',

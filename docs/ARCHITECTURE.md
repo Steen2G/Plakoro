@@ -2,11 +2,11 @@
 
 ## Servidor
 
-El backend usa Node.js y CommonJS. `server/server.js` carga la configuración con dotenv, configura CORS y JSON, monta cuatro grupos de [rutas HTTP](API.md) en Express y abre el puerto configurado, con 3000 como valor por defecto.
+El backend usa Node.js y CommonJS. `server/server.js` carga la configuración con dotenv, configura CORS y JSON, monta cinco grupos de [rutas HTTP](API.md) en Express y abre el puerto configurado, con 3000 como valor por defecto.
 
 | Componente | Responsabilidad actual |
 | --- | --- |
-| `server/routes/` | Vincula rutas de salud, autenticación, personajes y ataques con sus controladores. |
+| `server/routes/` | Vincula rutas de salud, autenticación, personajes, ataques y dados con sus controladores. |
 | `server/middleware/authMiddleware.js` | Verifica el JWT y consulta el estado, nombre y roles actuales en MySQL antes de construir `req.usuario`. |
 | `server/controllers/` | Lee parámetros y cuerpos, llama a los servicios y construye las respuestas. El controlador de autenticación firma el JWT y el de salud consulta directamente MySQL. |
 | `server/services/AuthService.js` | Registro, contraseñas con bcrypt, inicio de sesión y consulta de personajes desbloqueados. |
@@ -43,7 +43,7 @@ Los dos importadores escriben en MySQL. El de dados conserva las coincidencias, 
 
 ## Componentes pendientes
 
-Socket.IO figura como dependencia. El punto de entrada actual solo inicia Express y `server/sockets/` está vacío. Siguen pendientes las rutas y el controlador de dados y los servicios de salas, batallas, daño y estados. El cliente previsto usa HTML, CSS, JavaScript y Phaser. Los archivos HTML, CSS y JavaScript de `client/` son todavía archivos vacíos.
+Socket.IO figura como dependencia. El punto de entrada actual solo inicia Express y `server/sockets/` está vacío. Siguen pendientes los servicios de salas, batallas, daño y estados. El cliente previsto usa HTML, CSS, JavaScript y Phaser. Los archivos HTML, CSS y JavaScript de `client/` son todavía archivos vacíos.
 
 ## Herramienta administrativa de perfiles existentes
 
@@ -57,7 +57,7 @@ En [18.7.9-H.1](tasks/history/018_7_9_H_1.md) se utilizó la herramienta existen
 
 El [flujo integral](../server/tests/integration/integralDados.mysql.js) ejercita el importador, el registro, la autenticación, la personalización, la herramienta administrativa y el restablecimiento en un esquema desechable. La [auditoría de lectura](../server/tests/integration/auditoriaDados.mysql.js) compara la instalación de referencia con H.1 y vincula las consultas del servicio a una única conexión de solo lectura durante la prueba.
 
-La [propuesta de cuatro rutas](API.md#propuesta-de-rutas-de-dados) separa el control HTTP del servicio. Está pendiente de autorización. La exposición del restablecimiento se aprobó en 18.7.10-A y está pendiente de implementación. Quedan por medir la contención entre perfiles de un mismo personaje y el comportamiento bajo carga. El inicio futuro de partidas deberá coordinar sus transacciones con salas y modificaciones de perfiles.
+Las [cinco rutas de dados](API.md#rutas-de-dados) separan el control HTTP del servicio. Quedan pendientes las pruebas de carga y la coordinación transaccional con el futuro inicio de partidas.
 
 ## Revalidación HTTP desde 18.7.10-A
 
@@ -72,3 +72,9 @@ La política de V1 usa `usuarios.estado` y el atributo `activo` de los recursos 
 `server/utils/ProfileGuard.js` exporta `ErrorProfileGuard`, `usuarioEnPartidaActiva(idUsuario, conexion)` y `verificarUsuarioSinPartidaActiva(idUsuario, conexion)`. El primero de los métodos devuelve un booleano; el segundo lanza `USUARIO_EN_PARTIDA` si corresponde. AttackService usa el segundo; DiceService usa el booleano y conserva su error de dominio. El módulo utiliza la conexión recibida y no administra transacciones ni escribe datos. Los servicios mantienen sus propias transacciones. La herramienta masiva conserva su consulta independiente.
 
 La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la lectura anterior de AttackService. No constituye por sí sola una garantía frente al inicio concurrente de partidas. Se propone para etapa 19 coordinar ambos servicios y RoomService/BattleService mediante un recurso común por usuario, adquirido en orden determinista antes de los perfiles; pendiente de diseño y aprobación.
+
+## Servidor Postman aislado
+
+Cuando se ejecuta directamente, server.js conserva el arranque del servidor de desarrollo. Al importarlo exporta la app sin abrir puertos. El [lanzador local](../server/tests/manual/servidorPostman.js) valida la ruta privada, las ACL, el manifiesto, la identidad MySQL y las dos entradas exactas de SHOW GRANTS. Antes de cargar la aplicación sustituye el módulo de conexión en su proceso por el pool restringido, fija el secreto efímero y escucha solo en `127.0.0.1:3001`. Una instancia adicional debe fallar si el puerto está ocupado.
+
+Desde `server`, ejecutar `node tests/manual/auditarPostman.js` con el entorno preparado y las plantillas iniciales. Para una sesión interactiva usar `node tests/manual/servidorPostman.js` y detener con Ctrl+C. Para ejecutar la colección local o la suite automatizada, detener primero ese servidor. Cada programa inicia y cierra su propia instancia. La colección usa un entorno local de corta duración en el directorio privado. No importar el manifiesto en Postman ni subirlo al repositorio.

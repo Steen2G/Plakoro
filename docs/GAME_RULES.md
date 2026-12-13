@@ -48,7 +48,7 @@ Criterio implementado en 18.7.10-B mediante `ProfileGuard`, compartido por Attac
 | CANCELADA | Permitir | Permitir |
 | Sin partida activa | Permitir | Permitir |
 
-Se aprobó restablecer los Enekoro de un perfil propio con la plantilla vigente. La función interna existe y su ruta HTTP está pendiente. El restablecimiento es una modificación y está sujeto al mismo bloqueo.
+Se aprobó restablecer los Enekoro de un perfil propio con la plantilla vigente. La función y su ruta HTTP están implementadas en 18.8. El restablecimiento es una modificación y está sujeto al mismo bloqueo.
 
 ## Acceso y disponibilidad en V1
 

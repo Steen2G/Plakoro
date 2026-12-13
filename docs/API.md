@@ -60,7 +60,7 @@ Al configurar ataques, el controlador responde con 400 por datos inválidos, 404
 
 ## Dados
 
-Los endpoints, el controlador y la autenticación de estas operaciones están pendientes. Este contrato describe únicamente el módulo CommonJS `server/services/DiceService.js`. El catálogo activo puede consultarse sin desbloqueo. En las futuras rutas el usuario procederá de la identidad revalidada por el middleware.
+Express monta cinco rutas de dados con JWT revalidado. El catálogo activo puede consultarse sin desbloqueo. Estas son las funciones internas de `server/services/DiceService.js`.
 
 | Función asíncrona | Retorno |
 | --- | --- |
@@ -76,7 +76,7 @@ Los endpoints, el controlador y la autenticación de estas operaciones están pe
 
 ### Entrada y salida
 
-Los identificadores de usuario, personaje y perfil aceptan enteros positivos seguros o cadenas de dígitos decimales que representen esos enteros. El futuro controlador pasará `body.dados` al servicio. Tanto los números de dado como los identificadores de chips deben ser números enteros positivos en JSON. Ejemplo para una instancia concreta.
+Los identificadores de usuario, personaje y perfil aceptan enteros positivos seguros o cadenas de dígitos decimales que representen esos enteros. El controlador pasa `body.dados` al servicio. Tanto los números de dado como los identificadores de chips deben ser números enteros positivos en JSON. Ejemplo para una instancia concreta.
 
 ```json
 {"dados":[
@@ -101,9 +101,9 @@ Ejemplos de cara fija, cuadrado de energía doble y posición vacía en perfiles
 ]
 ```
 
-### Errores para el futuro controlador
+### Errores del servicio y del controlador
 
-| Error en `error.message` | HTTP recomendado | Condición |
+| Error en `error.message` | HTTP | Condición |
 | --- | ---: | --- |
 | `ID_USUARIO_INVALIDO` | 400 | Identificador de usuario inválido. |
 | `ID_PERSONAJE_INVALIDO` | 400 | Identificador de personaje inválido. |
@@ -123,13 +123,13 @@ Ejemplos de cara fija, cuadrado de energía doble y posición vacía en perfiles
 | `USUARIO_EN_PARTIDA` | 409 | Participación en preparación o en curso. |
 | `ERROR_INTERNO` | 500 | Fallo inesperado. El controlador deberá emitir un mensaje genérico. |
 
-Solo se deben traducir los códigos conocidos. Nunca devolver al cliente el objeto de error, su causa, la traza ni los detalles del controlador de MySQL.
+Solo se traducen los códigos conocidos. Nunca devolver al cliente el objeto de error, su causa, la traza ni los detalles del controlador de MySQL.
 
-## Propuesta de rutas de dados
+## Rutas de dados
 
-Pendiente de aprobación. Ninguna de estas rutas está montada. Se propone usar `verificarToken` en las cuatro, como en los catálogos de ataques. El middleware identifica al jugador tras verificar el JWT y revalidar la cuenta en MySQL por `req.usuario.id_usuario`. Las dos lecturas de personaje admitirían a cualquier jugador autenticado, aunque todavía no tenga el personaje. Las dos operaciones de perfil exigirían propietario, desbloqueo y personaje activo.
+Las cinco rutas usan `verificarToken`. La identidad se obtiene de `req.usuario.id_usuario`. Los identificadores de la URL son cadenas de dígitos cuyo valor debe estar entre 1 y 2147483647. Los GET no requieren cuerpo. Se responde 200 con `estado` igual a OK y `datos` con el resultado del servicio. Los errores del controlador devuelven `estado`, `codigo` y `mensaje`. Los fallos 500 se reducen a ERROR_INTERNO. Los errores del middleware de autenticación conservan su propio contrato.
 
-El router se montaría en `/api/dados`. El controlador tomaría los parámetros de ruta como cadenas decimales que representen enteros positivos seguros. La identidad siempre provendría del JWT. Se propone rechazar en PUT campos adicionales, incluidos identificadores de propietario. Los GET no requieren cuerpo. Para éxito se propone HTTP 200 con `{"estado":"OK","datos":...}`, donde `datos` contiene el retorno del servicio sin volver a calcular caras. Para errores se propone `{"estado":"ERROR","mensaje":"…"}` con texto público controlado. El middleware actual devuelve 401 ante token ausente, inválido o vencido. En las cuatro rutas se probarían estos casos, la exclusión de información sensible y la traducción de fallos inesperados a 500 genérico.
+En PUT y POST con contenido bajo `/api/dados` se requiere `application/json`. Tipo ausente o incompatible con contenido produce 415, incluido el transporte por bloques. JSON mal formado produce 400, exceso de tamaño 413 y codificación o charset no admitidos 415. El manejador del parser actúa antes de la autenticación. El control de tipo del router actúa después de ella.
 
 ### GET /api/dados/personaje/:id_pj
 
@@ -161,10 +161,10 @@ El router se montaría en `/api/dados`. El controlador tomaría los parámetros 
 
 ### POST /api/dados/perfil/:id_perfil/restablecer
 
-**Aprobado y pendiente de implementación.** Usará `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` para recuperar la plantilla vigente del personaje del perfil propio. Solo existe la función de servicio. Ninguna ruta de dados está montada.
+Invoca `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` y devuelve el perfil y la selección vigente. Acepta solicitud sin cuerpo o un objeto JSON vacío. Rechaza campos adicionales con 400, perfil ajeno con 404, partida activa con 409 y fallos internos con 500.
 
 18.7.10-B implementó el [criterio de bloqueo](GAME_RULES.md#cambios-de-configuración-durante-partidas) de ataques y Enekoro. Los favoritos se podrán modificar durante partidas. La política de eliminación lógica de V1 no añade rutas de administración.
 
 ## Validación HTTP de 18.7.10-B
 
-`PUT /api/ataques/perfil/:id_perfil` devuelve 409 con `codigo: USUARIO_EN_PARTIDA` para PREPARACION y EN_CURSO, incluso con desconexión. Se comprobaron 200 sin partida activa y tras finalizar, 404 para perfil ajeno, 401 sin JWT y 403 para cuenta suspendida. GET del perfil devuelve 200 durante partida y POST de favorito devuelve 201. Las cinco rutas de dados siguen pendientes: su comportamiento HTTP es una propuesta, no una implementación comprobada.
+`PUT /api/ataques/perfil/:id_perfil` devuelve 409 con `codigo: USUARIO_EN_PARTIDA` para PREPARACION y EN_CURSO, incluso con desconexión. Se comprobaron 200 sin partida activa y tras finalizar, 404 para perfil ajeno, 401 sin JWT y 403 para cuenta suspendida. GET del perfil devuelve 200 durante partida y POST de favorito devuelve 201.

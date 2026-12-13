@@ -29,6 +29,21 @@ const router = express.Router();
 
 router.use(verificarToken);
 
+// express.json omite tipos no JSON. No confundir un cuerpo omitido con un POST vacío.
+router.use((req, res, next) => {
+    const conCuerpo = req.headers['transfer-encoding'] !== undefined ||
+        Number(req.headers['content-length']) > 0;
+    if (conCuerpo && (req.method === 'POST' || req.method === 'PUT') &&
+        (!req.is('application/json') || req.body === undefined)) {
+        return res.status(415).json({
+            estado: 'ERROR',
+            codigo: 'CONFIGURACION_DADOS_INVALIDA',
+            mensaje: 'El cuerpo debe utilizar application/json.'
+        });
+    }
+    return next();
+});
+
 
 // ==================================================
 // DADOS POR PERSONAJE

@@ -15,7 +15,7 @@ const mysql = require('mysql2/promise');
 
 const RAIZ_SERVER = path.resolve(__dirname, '../..');
 
-require('dotenv').config({
+if (require.main === module) require('dotenv').config({
     path: path.join(RAIZ_SERVER, '.env'),
     quiet: true
 });
@@ -1538,6 +1538,10 @@ async function main() {
 // ==================================================
 
 module.exports = {
+    verificarArchivosLocales,
+    verificarAclWindows,
+    leerManifiesto,
+    verificarPrivilegios,
     obtenerModo,
     verificarNombreEsquema,
     verificarNombreCuenta,
