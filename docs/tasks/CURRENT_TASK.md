@@ -1,37 +1,44 @@
-# 19.10 — Cierre documental definitivo
+# 19.11 — Diseño funcional · Cierre documental
 
-**12 de diciembre de 2026 · Cierre documental completado, pendiente de auditoría final de ChatGPT y aprobación del propietario.** Auditoría técnica aprobada.
-
-## Autorización y punto de partida
-
-El propietario autoriza exclusivamente completar la documentación de 19.10 conforme a la consigna autocontenida y a [AGENTS.md](../../AGENTS.md). Inicio en main limpia, HEAD y origin/main en a0679ddb38b516f1d15cb05711b04ece2281c282. Sin cambios ajenos. La planificación está aprobada. Rigen [D19-01 a D19-13](../DECISIONS.md).
+Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar. El propietario autorizó formalizar el diseño aprobado sin iniciar 19.12. Inicio en main limpia, HEAD, origin/main y GitHub en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. El cierre de 19.10 fue confirmado el 12 de diciembre de 2026.
 
 ## Alcance y restricciones
 
-Completar el [plan único](../PLAN_ETAPA_19.md), conciliar AUD y REV, actualizar el estado y conservar el [informe](TASK_REPORT.md) con copia binaria verificada. Usar las evidencias aceptadas de MySQL y aislamiento. Separar cada fase histórica del trabajo actual.
+Consolidar los seis subpasos del [plan maestro](../PLAN_ETAPA_19.md), las [decisiones](../DECISIONS.md), reglas, estados, invariantes y escenarios. Actualizar documentación técnica, seguimiento y archivo del informe. Respetar D19-05 y las excepciones abiertas. Sin implementación, SQL, MySQL, cambios operativos, pruebas mutables, servidores, dependencias, archivos privados, commit ni push.
 
-Sin cambios de código, reglas, decisiones, SQL, datos, credenciales, permisos, dependencias o configuración. Sin servidores, reconstrucción del entorno, pruebas mutables, preparación de archivos, commit ni push. No iniciar 19.11. El cierre formal requiere revisión final de ChatGPT y aprobación del propietario.
+## Corrección documental autorizada
 
-## Criterios de aceptación
+Se parte de diez archivos locales de 19.11, 23 criterios satisfechos y CD19.11-04 parcial. El propietario autoriza formalizar la autonomía permanente en AGENTS.md, consolidar las atribuciones confirmadas de DF19-07 a DF19-18 y DF19-29, cotejar invitaciones y regenerar solo el histórico abierto de 19.11. Conservar todos los cambios previos compatibles y los históricos cerrados. 60 de 72 decisiones con correspondencia individual verificable. DF19-19 a DF19-28 y DF19-30 a DF19-31 conservan sus reglas agrupadas en 19.11.3 sin asignaciones individuales inferidas.
+
+## Criterios
 
 | ID | Criterio |
 |---|---|
-| CD19-01 | Identificadores AUD y REV consolidados. |
-| CD19-02 | Versión efectiva de MySQL documentada. |
-| CD19-03 | Observaciones de control de versiones documentadas. |
-| CD19-04 | Plan maestro completo y versionado. |
-| CD19-05 | Trece decisiones formalizadas. |
-| CD19-06 | Quince subetapas de ejecución con sus subpasos. |
-| CD19-07 | Veinte escenarios de concurrencia documentados. |
-| CD19-08 | Informe histórico de 18.8 intacto. |
-| CD19-09 | Informe histórico de 19.10 creado y verificado. |
-| CD19-10 | PROJECT_STATUS.md actualizado. |
-| CD19-11 | CURRENT_TASK.md actualizado. |
-| CD19-12 | Evidencias de integridad de plakoro conservadas. |
-| CD19-13 | Evidencias del entorno aislado conservadas. |
-| CD19-14 | Ausencia de modificaciones fuera del alcance autorizado. |
-| CD19-15 | 19.11 permanece sin iniciar. |
+| CD19.11-01 | Línea base y estado inicial registrados. |
+| CD19.11-02 | Cierre formal de 19.10 registrado. |
+| CD19.11-03 | Seis subpasos funcionales documentados. |
+| CD19.11-04 | Decisiones funcionales consolidadas con trazabilidad verificable. |
+| CD19.11-05 | D19-07 resuelta correctamente. |
+| CD19.11-06 | D19-08 actualizada correctamente. |
+| CD19.11-07 | D19-09 actualizada correctamente. |
+| CD19.11-08 | Eliminación definitiva de salas documentada. |
+| CD19.11-09 | Privacidad de personajes, ataques y Enekoro documentada. |
+| CD19.11-10 | Rendición y abandono diferenciados. |
+| CD19.11-11 | Derrota por desconexión y victoria del rival conectado documentadas. |
+| CD19.11-12 | Parámetros definitivos 120/60/60 registrados. |
+| CD19.11-13 | Excepción PEND-19.11-01 identificada. |
+| CD19.11-14 | Cinco máquinas de estados documentadas. |
+| CD19.11-15 | Veinte invariantes globales documentados. |
+| CD19.11-16 | Treinta y seis escenarios de concurrencia documentados. |
+| CD19.11-17 | Plan maestro actualizado sin renumeración. |
+| CD19.11-18 | Documentación existente y futura claramente diferenciadas. |
+| CD19.11-19 | Informes históricos anteriores conservados. |
+| CD19.11-20 | Informe histórico de 19.11 generado. |
+| CD19.11-21 | Ausencia de modificaciones funcionales. |
+| CD19.11-22 | Ausencia de migraciones y escrituras MySQL. |
+| CD19.11-23 | 19.12 permanece sin iniciar. |
+| CD19.11-24 | Informe final y notas de GitHub Desktop disponibles. |
 
-## Correcciones y resultado
+## Resultado
 
-La fuente autocontenida permitió incorporar el plan íntegro, cotejar las trece decisiones, separar los nueve hallazgos AUD de las ocho observaciones REV y preservar el [consolidado](history/019_10.md) mediante copia verificada. Se actualizaron el estado y el seguimiento. Los quince criterios documentales se evalúan en el informe. Sin consultas MySQL ni pruebas nuevas. Cierre documental completado, pendiente de auditoría final de ChatGPT y aprobación del propietario.
+Se documentaron las reglas, cinco máquinas, veinte invariantes y 36 escenarios previstos. Las decisiones agrupadas tienen trazabilidad parcial según el [informe](TASK_REPORT.md). Se preservó el histórico de 19.10 y se creó el [archivo de 19.11](history/019_11.md).

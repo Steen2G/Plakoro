@@ -55,10 +55,12 @@ El [informe histórico de 18.8](tasks/history/018_8.md) registra 717 resultados 
 
 SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente por el uso administrativo de la conexión principal.
 
-## Etapa 19 · Planificación aprobada
+## Etapa 19 · Sistema de salas y partidas
 
-ChatGPT aprobó la [auditoría técnica 19.10](tasks/TASK_REPORT.md) y detectó omisiones documentales al revisar el commit 4467480f83a7bbe4a69596b975fe8cbd1e4a2c86. Las dos lecturas originales y una nueva lectura durante la corrección del 12 de diciembre de 2026 reprodujeron la huella de 18.8 con 26 tablas, 305 filas y 108 asociaciones en perfil_chip. En la corrección, SELECT VERSION() devolvió `26.7.0`. Se repitieron satisfactoriamente los 14 controles de lectura del entorno aislado. El servidor seguía detenido.
+El propietario cerró 19.10 el 12 de diciembre de 2026 tras la auditoría técnica y documental de ChatGPT en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. [Informe preservado](tasks/history/019_10.md). 15/15 criterios, 8/8 observaciones, nueve hallazgos y trece decisiones. Avance formal de 1/15.
 
-La [metodología permanente](../AGENTS.md) está aprobada. El [plan maestro completo](PLAN_ETAPA_19.md) y [las trece decisiones](DECISIONS.md) distinguen planificación e implementación. El [informe consolidado de 19.10](tasks/history/019_10.md) registra nueve hallazgos técnicos y ocho observaciones de supervisión resueltas documentalmente. El cierre definitivo reutilizó los controles de la corrección anterior sin repetir consultas ni pruebas.
+Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar. Se actualizaron el [plan](PLAN_ETAPA_19.md) y las [decisiones](DECISIONS.md). D19-07 resuelta con configuración privada y resultados compartidos. Falta ratificar el caso de ambos desconectados con vencimientos diferentes. La aprobación definitiva de 19.11 sigue pendiente. SEC-18.8-01 bloquea la exposición pública.
 
-Cierre documental completado, pendiente de auditoría final de ChatGPT y aprobación del propietario. Véase la [tarea vigente](tasks/CURRENT_TASK.md). 19.11 sigue sin iniciar y requiere autorización independiente. Continúan pendientes la coordinación de ProfileGuard, las garantías de salas y partidas y los snapshots. D19-07 sigue diferida.
+Las dos ejecuciones anteriores de 14/14 controles y la integridad de las 26 tablas con 305 filas y 108 asociaciones son evidencia de 19.10. No se consultó MySQL en el cierre documental de 19.11.
+
+La [autonomía permanente](../AGENTS.md) se aplica dentro del alcance aprobado. La corrección de 19.11 precisa invitaciones, membresías y eliminación. 60 de 72 decisiones con correspondencia individual verificable. DF19-19 a DF19-28 y DF19-30 a DF19-31 conservan sus reglas agrupadas en 19.11.3 sin asignaciones individuales inferidas. CD19.11-04 permanece parcial.

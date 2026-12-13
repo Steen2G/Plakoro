@@ -2,20 +2,20 @@
 
 La planificación está aprobada. Este registro recoge el alcance conocido al 12 de diciembre de 2026 y remite a las [decisiones D19-01 a D19-13](DECISIONS.md). La planificación y la autorización de ejecución se gestionan por separado.
 
-| Área | Decisiones | Estado observado en 19.10 |
+| Área | Decisiones | Estado tras el diseño de 19.11 |
 | --- | --- | --- |
 | Salas, salida y preparación | D19-01 a 04, D19-10 | Tablas existentes. Faltan coordinación, límites y transiciones. |
 | Concurrencia | D19-05 | ProfileGuard existente. Bloqueo común aprobado, pendiente de implementación. |
 | Creación e historial | D19-06, 08, 09 y 12 | Pendientes configuración congelada, primer turno diferido, reconexión y control de acceso al historial. |
-| Información del rival | D19-07 | Visibilidad de Enekoro sin definir. |
+| Información del rival | D19-07 | Configuración privada y resultados compartidos. |
 | Transporte | D19-11 | HTTP existente para otros recursos. Socket.IO instalado, sin eventos de salas. |
 | Seguridad | D19-13 | Desarrollo aislado permitido. SEC-18.8-01 bloquea la exposición pública. |
 
 ## Seguimiento
 
 - 18.8 aprobada y cerrada. [Informe conservado](tasks/history/018_8.md).
-- 19.10 con auditoría técnica aprobada. Cierre documental completado, pendiente de auditoría final de ChatGPT y aprobación del propietario. Véanse la [tarea](tasks/CURRENT_TASK.md) y el [informe histórico](tasks/history/019_10.md).
-- 19.11 sin iniciar. Requiere autorización independiente.
+- 19.10 cerrada por el propietario el 12 de diciembre de 2026. [Informe](tasks/history/019_10.md).
+- Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
 
 ## A. Objetivo general
 
@@ -40,18 +40,18 @@ Preparar la infraestructura para el motor de combate posterior sin implementar t
 - La animación de lanzamiento de moneda se implementará posteriormente.
 - Al crear la partida se congelan los cuatro ataques equipados y los tres Enekoro.
 - Los cuatro ataques del rival son visibles durante la partida.
-- La visibilidad de los Enekoro del rival queda pendiente.
+- El rival ve los resultados de las tiradas, nunca la configuración interna de Enekoro.
 - Los cambios temporales de combate no modifican la configuración persistente del perfil.
 - El registro de eventos permanece disponible durante la partida.
 - Los participantes pueden consultar el historial de partidas mientras permanezcan autorizados en el lobby.
 - Al abandonar el lobby se revoca el acceso al historial.
-- Los registros internos se conservan.
+- El reingreso restituye acceso únicamente a partidas propias con membresía vigente. Eliminar la sala elimina su historial y dependencias.
 - El historial permanente del jugador queda fuera del alcance actual.
 - La desconexión no elimina automáticamente la partida.
 - La reconexión recupera la partida existente.
 - Se permiten partidas sucesivas dentro de una misma sala.
 - Después de finalizar una partida, ambos jugadores vuelven a NO_PREPARADO y conservan sus perfiles.
-- La salida del host cierra la sala.
+- La salida del host cierra y elimina la sala con sus dependencias.
 - La salida del invitado conserva la sala y reinicia la preparación.
 - Los cambios efectivos de configuración invalidan la preparación.
 - Se conserva el comportamiento previamente aprobado de motes y favoritos.
@@ -156,7 +156,7 @@ Interpretación preliminar:
 - ESPERANDO: sala abierta con un participante.
 - PREPARANDO: sala con dos participantes y preparación pendiente o completa.
 - EN_PARTIDA: sala vinculada a una partida activa.
-- CERRADA: estado terminal de sala.
+- CERRADA figura en SQL. El diseño usa ELIMINADA como terminal conceptual sin registro persistente.
 
 Estados de preparación:
 
@@ -257,9 +257,11 @@ No crear todavía el primer turno.
 - Planificación completa versionada.
 - Ausencia de modificaciones funcionales no autorizadas.
 
-Estado: auditoría técnica aprobada. Cierre documental completado, pendiente de auditoría final de ChatGPT y aprobación del propietario.
+Estado: 19.10 cerrada formalmente.
 
 ## 19.11 — Diseño funcional
+
+60 de 72 decisiones con correspondencia individual verificable. DF19-19 a DF19-28 y DF19-30 a DF19-31 conservan sus reglas agrupadas en 19.11.3 sin asignaciones individuales inferidas. Véase el [registro funcional](DECISIONS.md).
 
 ### Subpasos
 
@@ -280,9 +282,11 @@ Estado: auditoría técnica aprobada. Cierre documental completado, pendiente de
 - Reconexión y partidas sucesivas definidas.
 - Decisiones pendientes identificadas.
 
-Estado: pendiente de autorización.
+Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar.
 
 ## 19.12 — Diseño y adecuación MySQL
+
+Alcance adicional aprobado para diseño futuro. Restricciones, clasificación, eliminación dependiente y temporizadores persistentes.
 
 ### Subpasos
 
@@ -308,6 +312,8 @@ Estado: pendiente.
 
 ## 19.13 — Coordinación transaccional
 
+Alcance adicional aprobado para diseño futuro. Coordinación de inicio, cierre, salida, expiración y perfiles.
+
 ### Subpasos
 
 - 19.13.1 Bloqueo común de usuarios.
@@ -331,6 +337,8 @@ Estado: pendiente.
 
 ## 19.14 — RoomService
 
+Alcance adicional aprobado para diseño futuro. Membresías, capacidad y eliminación.
+
 ### Subpasos
 
 - 19.14.1 Creación de salas.
@@ -343,7 +351,8 @@ Estado: pendiente.
 ### Criterios de aceptación
 
 - Creación de salas autorizada.
-- Códigos de invitación seguros y únicos.
+- Códigos de invitación seguros y únicos entre salas existentes. Doce caracteres uniformes del [alfabeto aprobado](GAME_RULES.md), 60 bits criptográficos, sin regeneración manual ni histórico permanente.
+- Creación e ingreso atómicos, recuperación idempotente de membresía y eliminación física de salas vacías. Sin expulsión unilateral. La salida del host del lobby devuelve al invitado al menú.
 - Capacidad máxima de dos participantes.
 - Una sola sala abierta por usuario.
 - Host coherente.
@@ -353,6 +362,8 @@ Estado: pendiente.
 Estado: pendiente.
 
 ## 19.15 — Selección y preparación
+
+Alcance adicional aprobado para diseño futuro. Preparación, invalidación y privacidad.
 
 ### Subpasos
 
@@ -378,6 +389,8 @@ Estado: pendiente.
 
 ## 19.16 — Snapshots
 
+Alcance adicional aprobado para diseño futuro. Snapshots y serialización diferenciada.
+
 ### Subpasos
 
 - 19.16.1 Formato versionado.
@@ -400,6 +413,8 @@ Estado: pendiente.
 Estado: pendiente.
 
 ## 19.17 — BattleService: inicio
+
+Alcance adicional aprobado para diseño futuro. Revalidación de conectividad.
 
 ### Subpasos
 
@@ -427,6 +442,8 @@ Estado: pendiente.
 
 ## 19.18 — Ciclo de vida
 
+Alcance adicional aprobado para diseño futuro. Rendición, abandono, cancelación y partidas sucesivas.
+
 ### Subpasos
 
 - 19.18.1 Activación.
@@ -452,6 +469,8 @@ Estado: pendiente.
 
 ## 19.19 — API REST
 
+Alcance adicional aprobado para diseño futuro. Contratos HTTP correspondientes.
+
 ### Subpasos
 
 - 19.19.1 RoomController.
@@ -474,6 +493,8 @@ Estado: pendiente.
 Estado: pendiente.
 
 ## 19.20 — Socket.IO
+
+Alcance adicional aprobado para diseño futuro. Notificaciones, conectividad y revocación de suscripciones.
 
 ### Subpasos
 
@@ -499,6 +520,8 @@ Estado: pendiente.
 
 ## 19.21 — Reconexión e historial
 
+Alcance adicional aprobado para diseño futuro. Reconexión, presupuestos, expiración y recuperación.
+
 ### Subpasos
 
 - 19.21.1 Conexiones múltiples.
@@ -522,6 +545,8 @@ Estado: pendiente.
 Estado: pendiente.
 
 ## 19.22 — Pruebas integrales
+
+Alcance adicional aprobado para diseño futuro. Pruebas funcionales y de concurrencia.
 
 ### Subpasos
 
@@ -548,6 +573,8 @@ Estado: pendiente.
 
 ## 19.23 — Auditoría de seguridad
 
+Alcance adicional aprobado para diseño futuro. Seguridad de invitaciones, privacidad, eliminación y recuperación.
+
 ### Subpasos
 
 - 19.23.1 Riesgos SEC-19-01 a SEC-19-13.
@@ -571,6 +598,8 @@ Estado: pendiente.
 Estado: pendiente.
 
 ## 19.24 — Documentación y cierre
+
+Alcance adicional aprobado para diseño futuro. Documentación y auditoría final.
 
 ### Subpasos
 
@@ -620,8 +649,26 @@ Estado: pendiente.
 | C19-18 | Reintento después de pérdida de respuesta HTTP. |
 | C19-19 | Reconexiones concurrentes. |
 | C19-20 | Fallo de notificación Socket.IO después de COMMIT. |
+| C19-21 | Rendiciones simultáneas. |
+| C19-22 | Rendición frente a abandono. |
+| C19-23 | Salida simultánea de ambos miembros. |
+| C19-24 | Ingreso frente a eliminación. |
+| C19-25 | Reconexión frente a expiración. |
+| C19-26 | Reconexión frente a eliminación. |
+| C19-27 | Eliminación frente a modificación de perfil. |
+| C19-28 | Fallo durante eliminación de datos dependientes. |
+| C19-29 | Solicitudes duplicadas de cierre. |
+| C19-30 | Agotamiento simultáneo de presupuestos. |
+| C19-31 | Expiraciones procesadas fuera de orden cronológico. |
+| C19-32 | Pérdida de última conexión frente a inicio. |
+| C19-33 | Reconexiones múltiples del mismo usuario. |
+| C19-34 | Temporizador obsoleto frente a nueva partida. |
+| C19-35 | Recuperación del servidor frente a expiración. |
+| C19-36 | Consulta de historial frente a eliminación. |
 
 ### Metodología de pruebas
+
+36 escenarios planificados, sin ejecutar en 19.11. Revalidar transaccionalmente y comprobar resultados y efectos persistidos.
 
 - Utilizar conexiones MySQL independientes.
 - Emplear barreras deterministas de sincronización.
@@ -705,23 +752,17 @@ La infraestructura podrá quedar preparada para estos componentes, pero no deber
 | D19-04 | Los cambios efectivos de configuración invalidan automáticamente la preparación. |
 | D19-05 | Sincronización transaccional mediante bloqueos comunes de filas de usuarios en MySQL. |
 | D19-06 | Snapshots mediante JSON versionado en partida_jugador. |
-| D19-07 | Visibilidad de Enekoro del rival pendiente de definición. |
-| D19-08 | Conservar la partida ante desconexiones y permitir reconexión. |
-| D19-09 | Revocar acceso al historial al abandonar el lobby, conservando registros internos. |
-| D19-10 | Ambos jugadores vuelven a NO_PREPARADO después de finalizar una partida, conservando perfiles. |
+| D19-07 | Resuelta, alternativa B. Configuración de Enekoro privada, resultados públicos para ambos participantes. |
+| D19-08 | Conservar y pausar temporalmente la partida. Al agotar el presupuesto individual pierde el desconectado y vence el rival conectado. Aplicar DF19-52 y distinguir PEND-19.11-01. |
+| D19-09 | Exigir membresía vigente y participación en la partida. Salir revoca el acceso. Reingresar a la misma sala permite recuperar el historial propio. Eliminar todos los registros funcionales al eliminar la sala. Sin historial permanente. |
+| D19-10 | Conservar los perfiles elegidos entre partidas y devolver los miembros restantes a NO_PREPARADO. |
 | D19-11 | HTTP para escrituras y Socket.IO para eventos. |
 | D19-12 | Crear la partida con configuración congelada y diferir el primer turno. |
 | D19-13 | Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido. |
 
-D19-07 es una decisión funcional diferida.
+Diseño aprobado, pendiente de implementación.
 
-Como medida conservadora provisional, no exponer la configuración de Enekoro del rival hasta que exista una definición aprobada.
-
-No presentar esta medida provisional como regla definitiva del videojuego.
-
-La aprobación de las decisiones no implica que estén implementadas.
-
-D19-07 permanece funcionalmente diferida.
+D19-07 resuelta en 19.11.
 
 Las decisiones aprobadas deben distinguirse de su implementación efectiva.
 
@@ -749,11 +790,7 @@ Los criterios deberán concretarse y verificarse en las subetapas correspondient
 
 La etapa 19 es técnicamente viable conforme a la planificación aprobada.
 
-19.10 dispone de auditoría técnica favorable.
-
-Cierre documental completado, pendiente de auditoría final de ChatGPT y aprobación del propietario.
-
-19.11 y las subetapas posteriores no están autorizadas para ejecución.
+19.10 cerrada. Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar.
 
 La aprobación de la planificación no implica autorización anticipada de implementación.
 

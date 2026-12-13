@@ -168,3 +168,12 @@ Invoca `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` y 
 ## Validación HTTP de 18.7.10-B
 
 `PUT /api/ataques/perfil/:id_perfil` devuelve 409 con `codigo: USUARIO_EN_PARTIDA` para PREPARACION y EN_CURSO, incluso con desconexión. Se comprobaron 200 sin partida activa y tras finalizar, 404 para perfil ajeno, 401 sin JWT y 403 para cuenta suspendida. GET del perfil devuelve 200 durante partida y POST de favorito devuelve 201.
+
+## Capacidades futuras de 19.11 · Sin rutas implementadas
+
+- Crear e ingresar en sala privada con identidad activa. El ingreso exige código y autenticación. Comprobar capacidad, membresía exclusiva y rol en el servidor.
+- Permitir selección propia y preparación. Solo el host podrá iniciar tras revalidar ambos perfiles, preparación y conexiones. En lobby el rival solo conoce la preparación estratégica, nunca personaje, ataques o Enekoro. En partida ve cuatro ataques y resultados de tiradas, nunca la configuración interna de Enekoro.
+- Diferenciar salida, rendición, abandono y cierre. Revalidar permisos, hacer idempotentes las escrituras HTTP y notificar por Socket.IO después del COMMIT. Revocar suscripciones al perder autorización.
+- Autenticar reconexiones y restaurar solo el estado autorizado. Consultar historial exige membresía actual y participación en cada partida. Reingresar permite recuperar el propio mientras exista la sala. Tras eliminarla no queda historial. Aplicar las [reglas de expiración](GAME_RULES.md) sin resolver PEND-19.11-01.
+
+El código de doce caracteres sigue el [alfabeto aprobado](GAME_RULES.md) y permanece válido mientras exista la sala. No ofrecer regeneración manual ni expulsión unilateral del invitado. Crear e ingresar requieren revalidación transaccional. Recuperar la membresía existente de forma idempotente. Si el host sale del lobby, terminar ambas membresías, eliminar la sala y devolver al invitado al menú principal.

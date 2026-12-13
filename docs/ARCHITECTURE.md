@@ -78,3 +78,177 @@ La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la le
 Cuando se ejecuta directamente, server.js conserva el arranque del servidor de desarrollo. Al importarlo exporta la app sin abrir puertos. El [lanzador local](../server/tests/manual/servidorPostman.js) valida la ruta privada, las ACL, el manifiesto, la identidad MySQL y las dos entradas exactas de SHOW GRANTS. Antes de cargar la aplicación sustituye el módulo de conexión en su proceso por el pool restringido, fija el secreto efímero y escucha solo en `127.0.0.1:3001`. Una instancia adicional debe fallar si el puerto está ocupado.
 
 Desde `server`, ejecutar `node tests/manual/auditarPostman.js` con el entorno preparado y las plantillas iniciales. Para una sesión interactiva usar `node tests/manual/servidorPostman.js` y detener con Ctrl+C. Para ejecutar la colección local o la suite automatizada, detener primero ese servidor. Cada programa inicia y cierra su propia instancia. La colección usa un entorno local de corta duración en el directorio privado. No importar el manifiesto en Postman ni subirlo al repositorio.
+
+## 19.11.6 · Arquitectura aprobada pendiente de implementación
+
+El servidor autoriza cada transición y aplica los [plazos y resultados](GAME_RULES.md). Revalidar membresía, conectividad, configuración y vencimientos bajo la coordinación común de D19-05. Resolver carreras con operaciones idempotentes. Al iniciar, congelar en cada snapshot JSON versionado los cuatro ataques y tres Enekoro válidos. Diferir el primer turno. Serializar por destinatario. Publicar solo después de COMMIT. Tras reinicio reconstruir desde MySQL sin reutilizar conexiones y sin consumir presupuesto personal durante la recuperación especial. Estas obligaciones amplían el ProfileGuard existente.
+
+### ME-01 — Sala
+
+Estados:
+
+- ESPERANDO: un miembro, sin partida activa.
+- PREPARANDO: dos miembros, sin partida activa.
+- EN_PARTIDA: dos miembros, una partida activa.
+- ELIMINADA: inexistencia de registros funcionales de sala.
+
+Transiciones:
+
+| ID | Origen | Evento | Destino |
+|---|---|---|---|
+| TS-01 | Inexistente | Creación | ESPERANDO |
+| TS-02 | ESPERANDO | Ingreso del invitado | PREPARANDO |
+| TS-03 | PREPARANDO | Salida o expiración del invitado | ESPERANDO |
+| TS-04 | PREPARANDO | Inicio autorizado | EN_PARTIDA |
+| TS-05 | EN_PARTIDA | Finalización conservando ambos miembros | PREPARANDO |
+| TS-06 | EN_PARTIDA | Abandono o expiración individual del invitado | ESPERANDO |
+| TS-07 | ESPERANDO | Salida o expiración del host | ELIMINADA |
+| TS-08 | PREPARANDO | Salida o expiración del host | ELIMINADA |
+| TS-09 | EN_PARTIDA | Abandono o expiración individual del host | ELIMINADA |
+| TS-10 | EN_PARTIDA | Agotamiento simultáneo aprobado | ELIMINADA |
+
+Las transiciones por expiración individual quedan sujetas a la condición de rival conectado y a PEND-19.11-01.
+
+ELIMINADA es terminal.
+
+CERRADA existe actualmente en el esquema SQL. Evaluar su adecuación en 19.12, sin modificarlo durante esta tarea.
+
+### ME-02 — Membresía
+
+Estados conceptuales:
+
+- SIN_MEMBRESIA.
+- HOST.
+- INVITADO.
+
+Transiciones:
+
+- SIN_MEMBRESIA a HOST mediante creación autorizada.
+- SIN_MEMBRESIA a INVITADO mediante ingreso autorizado.
+- HOST a SIN_MEMBRESIA mediante salida, expiración o eliminación.
+- INVITADO a SIN_MEMBRESIA mediante salida, expiración o eliminación.
+
+No permitir transferencia de INVITADO a HOST dentro de una misma sala.
+
+Desconexiones temporales, reconexiones, rendiciones y finalizaciones normales conservan la membresía.
+
+### ME-03 — Preparación
+
+Estados:
+
+- NO_PREPARADO.
+- PREPARADO.
+
+Transiciones y condiciones:
+
+- TP-01: nueva membresía, NO_PREPARADO.
+- TP-02: validación satisfactoria, PREPARADO.
+- TP-03: validación inválida, NO_PREPARADO.
+- TP-04: retirada voluntaria, NO_PREPARADO.
+- TP-05: cambio estratégico efectivo, NO_PREPARADO.
+- TP-06: configuración equivalente, sin cambio.
+- TP-07: mote o favoritos, sin cambio.
+- TP-08: desconexión temporal, sin cambio.
+- TP-09: salida del invitado, host NO_PREPARADO.
+- TP-10: finalización de partida, miembros restantes NO_PREPARADO.
+- TP-11: inicio de partida, preparación congelada.
+- TP-12: eliminación de sala, registro eliminado.
+
+No aceptar cambios de preparación durante partidas activas.
+
+### ME-04 — Partida
+
+Estados:
+
+- PREPARACION.
+- EN_CURSO.
+- FINALIZADA.
+- CANCELADA.
+
+Transiciones:
+
+- TM-01: creación confirmada a PREPARACION.
+- TM-02: PREPARACION a EN_CURSO.
+- TM-03: PREPARACION a FINALIZADA por rendición.
+- TM-04: PREPARACION a FINALIZADA por abandono o expiración individual autorizada.
+- TM-05: PREPARACION a CANCELADA por cancelación técnica.
+- TM-06: EN_CURSO a FINALIZADA por resolución normal.
+- TM-07: EN_CURSO a FINALIZADA por rendición.
+- TM-08: EN_CURSO a FINALIZADA por abandono.
+- TM-09: EN_CURSO a FINALIZADA por agotamiento individual autorizado.
+- TM-10: EN_CURSO a CANCELADA por cancelación técnica.
+- TM-11: estado activo a CANCELADA por agotamiento simultáneo aprobado.
+- TM-12: cualquier estado a eliminación del registro por eliminación de sala.
+
+PREPARACION y EN_CURSO mantienen ProfileGuard activo.
+
+FINALIZADA y CANCELADA liberan ProfileGuard conforme al protocolo transaccional.
+
+No permitir reactivación de partidas terminales.
+
+La pausa no constituye un nuevo estado principal de partida.
+
+### ME-05 — Conectividad
+
+Estados conceptuales individuales:
+
+- CONECTADO.
+- DESCONECTADO.
+- EXPIRADO.
+
+Condiciones operativas:
+
+- OPERATIVA.
+- PAUSADA_DESCONEXION.
+- RECUPERACION_SERVIDOR.
+- TERMINADA.
+
+EXPIRADO representa una condición terminal del periodo de recuperación, no necesariamente una enumeración persistente.
+
+### Coordinación temporal
+
+- TEMP-01: autoridad temporal del servidor.
+- TEMP-02: clientes sin capacidad de modificar plazos.
+- TEMP-03: presupuesto acumulado no restaurado por reconexión.
+- TEMP-04: recuperación del servidor sin consumo individual.
+- TEMP-05: reloj de turno pausado durante pausa autorizada.
+- TEMP-06: reconexión aceptada antes del vencimiento invalida esa expiración.
+- TEMP-07: reconexión en el vencimiento o posterior no anula la expiración.
+- TEMP-08: temporizadores obsoletos sin efectos sobre partidas posteriores.
+- TEMP-09: eliminación de sala invalida sus temporizadores.
+- TEMP-10: expiraciones revalidadas transaccionalmente.
+
+Comparar vencimientos efectivos mediante una referencia temporal común.
+
+No utilizar el orden de ejecución de callbacks como criterio de victoria.
+
+Aplicar PEND-19.11-01 cuando corresponda.
+
+### Invariantes globales
+
+- INV-19-01: toda sala existente tiene un host válido.
+- INV-19-02: toda sala ordinaria tiene uno o dos miembros.
+- INV-19-03: máximo una membresía abierta por usuario.
+- INV-19-04: máximo una partida activa por usuario.
+- INV-19-05: máximo una partida activa por sala.
+- INV-19-06: toda partida activa pertenece a una sala EN_PARTIDA.
+- INV-19-07: toda sala EN_PARTIDA contiene exactamente una partida activa.
+- INV-19-08: toda partida activa tiene dos participantes válidos.
+- INV-19-09: cada participante utiliza un snapshot propio e inmutable.
+- INV-19-10: cada snapshot contiene cuatro ataques y tres Enekoro válidos.
+- INV-19-11: la preparación corresponde a una configuración validada.
+- INV-19-12: el inicio requiere autorización del host, preparación y conectividad de ambos.
+- INV-19-13: ProfileGuard permanece activo durante desconexiones de partida.
+- INV-19-14: las partidas terminales no pueden reactivarse.
+- INV-19-15: los resultados confirmados no pueden sobrescribirse.
+- INV-19-16: privacidad aplicada desde el servidor.
+- INV-19-17: notificaciones posteriores al COMMIT.
+- INV-19-18: salas eliminadas sin registros funcionales dependientes.
+- INV-19-19: eliminación de salas sin modificar perfiles personales.
+- INV-19-20: independencia entre partidas sucesivas.
+
+Estos invariantes son requisitos de diseño, no garantías estructurales ya implementadas.
+
+### Alta y recuperación de membresía
+
+Bajo D19-05, crear e ingresar requieren revalidar exclusividad, capacidad y compatibilidad con partidas activas en la misma transacción. Recuperar una membresía existente es idempotente y no reinicia su preparación. Solo una nueva empieza en NO_PREPARADO. Las conexiones no multiplican membresías. El servidor deberá generar la invitación criptográficamente con 60 bits uniformes según [DF19-09 y DF19-10](GAME_RULES.md), sin regeneración manual ni historial permanente de códigos eliminados.

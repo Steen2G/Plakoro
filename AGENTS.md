@@ -13,19 +13,27 @@
 - Distingue los datos de una instancia de los identificadores reutilizables. Los valores de `id_chip` de la instancia de prueba pueden variar en otra instalación.
 - Al informar resultados, separa las comprobaciones locales de las operaciones que realmente se ejecutaron en MySQL.
 
-## Autonomía y continuidad
+## Continuidad
 
 El repositorio es la referencia permanente. Al abrir una conversación, recupera el contexto desde el seguimiento versionado. En cada tarea revisa este archivo, todos los documentos enlazados arriba, el [historial](docs/tasks/history/) y el plan maestro vigente (actualmente [etapa 19](docs/PLAN_ETAPA_19.md)). Distingue lo implementado, lo aprobado, lo propuesto y lo pendiente. Una consigna histórica no renueva autorizaciones.
 
-Dentro de cada tarea aprobada, el propietario autoriza crear, modificar, actualizar, refactorizar y, con justificación técnica, eliminar los archivos necesarios, incluidos documentación, seguimiento e informes. Procede sin pedir permiso por archivo y explica después los cambios adicionales. Puedes tomar y documentar decisiones técnicas menores compatibles con la arquitectura. Respeta siempre las restricciones específicas de la tarea.
+## Autonomía de ejecución de Codex
 
-Solicita autorización adicional antes de avanzar a etapas o subetapas sin aprobar, ampliar funcionalidad, cambiar reglas o decisiones arquitectónicas aprobadas, introducir arquitectura incompatible, modificar datos o estructuras de la base principal, realizar acciones destructivas no previstas, cambiar credenciales o privilegios, exponer servicios públicamente o eliminar informes históricos. Ejecuta pruebas mutables exclusivamente en entornos aislados autorizados.
+El propietario autoriza permanentemente a Codex en todas las sesiones y subetapas a crear, modificar, reorganizar, refactorizar, reemplazar y eliminar cualquier archivo necesario para completar una tarea autorizada. Identifica por iniciativa propia los componentes afectados, incluso fuera de la lista de la consigna. Incluye código fuente, documentación, configuraciones, scripts, pruebas, dependencias, esquemas SQL, migraciones y demás componentes. Procede sin pedir permisos por archivo ni detenerte por operaciones ordinarias dentro del alcance. Respeta las restricciones específicas de cada tarea.
+
+Resuelve los errores, inconsistencias, regresiones, vulnerabilidades y problemas de integración relacionados que puedas corregir de forma segura dentro del alcance. Ejecuta las verificaciones y pruebas necesarias y permitidas. Ante un fallo, investiga la causa, corrígela y repite las comprobaciones. Justifica los cambios y las decisiones técnicas menores que adoptes conforme a la arquitectura. Mantén su trazabilidad.
+
+Actualiza automáticamente la documentación afectada y mantén vigentes CURRENT_TASK.md, TASK_REPORT.md, PROJECT_STATUS.md, DECISIONS.md y el plan maestro. Aplica el protocolo de informes y control de versiones al finalizar cada intervención.
+
+No sobrescribas cambios ajenos sin comprobar su procedencia. No expongas credenciales, contraseñas, tokens ni secretos. No añadas funcionalidades ajenas. Documenta las decisiones funcionales sin aprobar y solicita su resolución al propietario sin inventar reglas. Las operaciones destructivas sobre la base principal requieren autorización específica.
+
+Solicita autorización adicional antes de avanzar a etapas o subetapas sin aprobar, ampliar funcionalidad, cambiar reglas o decisiones arquitectónicas aprobadas, introducir arquitectura incompatible, modificar datos o estructuras de la base principal, realizar acciones destructivas no previstas, cambiar credenciales o privilegios, exponer servicios públicamente. Ejecuta pruebas mutables exclusivamente en entornos aislados autorizados.
 
 ## Protocolo de ejecución
 
 1. Antes de comenzar, revisa el estado de Git, identifica componentes, dependencias e impactos y actualiza CURRENT_TASK.md con identificador, objetivo, alcance, restricciones, decisiones, criterios de aceptación y estado inicial.
 2. Durante la ejecución, mantén la coherencia entre componentes, corrige los errores derivados del trabajo autorizado y ejecuta las pruebas pertinentes permitidas. Registra hallazgos, decisiones, cambios, pruebas y resultados.
-3. Antes de sustituir un informe que corresponda archivar, consérvalo íntegro en docs/tasks/history/. Verifica mediante SHA-256 el origen y destino de cada copia o archivado. Conserva los históricos y evita sobrescribirlos.
+3. Antes de sustituir un informe que corresponda archivar, consérvalo íntegro en docs/tasks/history/. Verifica mediante SHA-256 el origen y destino de cada copia o archivado. Conserva intactos los históricos de tareas cerradas y nunca los elimines. Solo puedes corregir y regenerar el informe de una tarea aún abierta si documentas la corrección y conservas la evidencia necesaria.
 4. Al finalizar, actualiza TASK_REPORT.md, PROJECT_STATUS.md y CURRENT_TASK.md, el plan maestro cuando corresponda y toda documentación afectada. Refleja el estado efectivo del código, las pruebas y la base. Evita cambios documentales innecesarios. Una tarea con inconsistencias entre implementación y documentación sigue pendiente.
 5. Revisa el estado final, el diff completo y los archivos nuevos. Entrega a ChatGPT y al propietario un informe verificable y coherente con TASK_REPORT.md, suficiente para supervisar el trabajo desde GitHub una vez registrado.
 
@@ -41,7 +49,7 @@ Incluye, según corresponda, los siguientes datos.
 
 ## Control de versiones
 
-1. Al finalizar cada tarea, Codex propone el Summary y la Description para GitHub Desktop.
+1. Al finalizar cada intervención, Codex propone el Summary y la Description para GitHub Desktop.
 2. ChatGPT revisa el resultado y proporciona las notas definitivas.
 3. El propietario realiza el commit y el push mediante GitHub Desktop. Codex no ejecuta automáticamente commits, push ni cambios de rama.
 4. ChatGPT audita directamente el repositorio publicado en GitHub.

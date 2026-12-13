@@ -79,7 +79,7 @@ Limitar las escrituras de prueba a esquemas temporales con credenciales sintéti
 
 ## Etapa 19 · Sistema de salas y partidas
 
-Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.md). La auditoría 19.10 no implementó estas decisiones. D19-07 conserva expresamente una cuestión abierta.
+Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.md). La auditoría 19.10 no implementó estas decisiones. D19-07 quedó resuelta en 19.11.
 
 | ID | Decisión |
 |---|---|
@@ -89,18 +89,83 @@ Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.m
 | D19-04 | Los cambios efectivos de configuración invalidan automáticamente la preparación. |
 | D19-05 | Sincronización transaccional mediante bloqueos comunes de filas de usuarios en MySQL. |
 | D19-06 | Snapshots mediante JSON versionado en partida_jugador. |
-| D19-07 | Visibilidad de Enekoro del rival pendiente de definición. |
-| D19-08 | Conservar la partida ante desconexiones y permitir reconexión. |
-| D19-09 | Revocar acceso al historial al abandonar el lobby, conservando registros internos. |
-| D19-10 | Ambos jugadores vuelven a NO_PREPARADO después de finalizar una partida, conservando perfiles. |
+| D19-07 | Resuelta, alternativa B. Configuración de Enekoro privada, resultados públicos para ambos participantes. |
+| D19-08 | Conservar y pausar temporalmente la partida. Al agotar el presupuesto individual pierde el desconectado y vence el rival conectado. Aplicar DF19-52 y distinguir PEND-19.11-01. |
+| D19-09 | Exigir membresía vigente y participación en la partida. Salir revoca el acceso. Reingresar a la misma sala permite recuperar el historial propio. Eliminar todos los registros funcionales al eliminar la sala. Sin historial permanente. |
+| D19-10 | Conservar los perfiles elegidos entre partidas y devolver los miembros restantes a NO_PREPARADO. |
 | D19-11 | HTTP para escrituras y Socket.IO para eventos. |
 | D19-12 | Crear la partida con configuración congelada y diferir el primer turno. |
 | D19-13 | Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido. |
 
-D19-07 es una decisión funcional diferida.
+Diseño aprobado, pendiente de implementación.
 
-Como medida conservadora provisional, no exponer la configuración de Enekoro del rival hasta que exista una definición aprobada.
+## Diseño funcional aprobado de 19.11
 
-No presentar esta medida provisional como regla definitiva del videojuego.
+La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas e invariantes](ARCHITECTURE.md) precisan las transiciones. PEND-19.11-01 queda sin ratificar cuando ambos están desconectados y vencen en momentos distintos. No se asigna aquí un resultado.
 
-La aprobación de las decisiones no implica que estén implementadas.
+### Trazabilidad
+
+60 de 72 decisiones con correspondencia individual verificable. DF19-19 a DF19-28 y DF19-30 a DF19-31 conservan sus reglas agrupadas en 19.11.3 sin asignaciones individuales inferidas. Las formulaciones confirmadas de DF19-07 a DF19-18 y DF19-29 consolidan el significado aprobado. No se atribuye literalidad a las conversaciones originales.
+
+| ID | Decisión aprobada |
+|---|---|
+| DF19-01 | Implementar exclusivamente PRIVADA_1V1 durante la etapa 19. |
+| DF19-02 | Contemplar PUBLICA_1V1 y TORNEO_PRIVADO como modalidades futuras, sin implementarlas. |
+| DF19-03 | La modalidad de una sala será inmutable después de su creación. |
+| DF19-04 | Exigir autenticación y código de invitación para el ingreso correspondiente. |
+| DF19-05 | Evaluar la clasificación persistente de modalidades durante 19.12. |
+| DF19-06 | Las partidas privadas ordinarias no afectarán un futuro ranking competitivo. |
+| DF19-07 | Membresía exclusiva y prohibición de ingresar a una sala incompatible con una partida activa. |
+| DF19-08 | Capacidad fija de dos jugadores, exactamente un host y ausencia de espectadores. |
+| DF19-09 | Código de invitación de doce caracteres, alfabeto de 32 símbolos, generación criptográficamente segura y unicidad. |
+| DF19-10 | Código válido mientras exista la sala, sin regeneración manual ni registro histórico permanente de códigos eliminados. Unicidad entre salas existentes. |
+| DF19-11 | Recuperación idempotente de una membresía existente. |
+| DF19-12 | Creación e ingreso atómicos con revalidación transaccional. |
+| DF19-13 | Independencia entre conexiones y membresías. |
+| DF19-14 | Prohibición de expulsión unilateral del invitado. |
+| DF19-15 | Toda nueva membresía comienza en NO_PREPARADO. |
+| DF19-16 | Eliminación física de salas sin miembros. |
+| DF19-17 | Eliminación completa de partidas, logs, historial y registros funcionales dependientes. |
+| DF19-18 | La salida del host desde el lobby termina ambas membresías, elimina la sala y devuelve al invitado al menú principal. |
+| DF19-29 | Acceso al historial condicionado a membresía vigente y participación en la partida consultada. |
+| DF19-32 | Diferenciar desconexión, rendición, abandono y cierre de sala. |
+| DF19-33 | La salida del invitado conserva sala, código, historial y selección del host, reiniciando su preparación. |
+| DF19-34 | La rendición finaliza la partida con derrota del solicitante y victoria del rival, conservando ambas membresías. |
+| DF19-35 | Permitir rendición durante PREPARACION y EN_CURSO, independientemente del turno. |
+| DF19-36 | El abandono del invitado asigna victoria al host, termina la membresía del invitado y conserva la sala. |
+| DF19-37 | El abandono del host asigna victoria al invitado, termina ambas membresías y elimina completamente la sala. |
+| DF19-38 | Notificar transitoriamente la victoria del invitado cuando la sala desaparezca, sin conservar historial persistente. |
+| DF19-39 | Solicitar confirmación visual antes de rendiciones, abandonos y cierres voluntarios. |
+| DF19-40 | Reservar CANCELADA para invalidaciones técnicas autorizadas y excepciones sin ganador expresamente aprobadas. |
+| DF19-41 | Eliminar los datos dependientes dentro de una transacción, protegiendo perfiles personales. |
+| DF19-42 | Notificar resultados y cierres después de confirmar las operaciones. |
+| DF19-43 | Resolver operaciones simultáneas mediante coordinación transaccional e idempotencia. |
+| DF19-44 | Separar conectividad, membresía, preparación y participación. |
+| DF19-45 | Considerar desconectado al usuario cuando pierda su última conexión válida asociada a la sala. |
+| DF19-46 | Exigir que ambos participantes estén conectados al autorizar el inicio. |
+| DF19-47 | Pausar temporalmente el combate y su reloj durante desconexiones, conservando la partida activa. |
+| DF19-48 | Establecer un periodo configurable de reconexión en lobby. |
+| DF19-49 | Establecer un presupuesto acumulado individual de reconexión por partida. |
+| DF19-50 | Aplicar las reglas de salida del host o invitado al expirar el plazo del lobby. |
+| DF19-51 | El jugador que agote su presupuesto de reconexión pierde; el rival que permanezca conectado obtiene la victoria. |
+| DF19-52 | Si ambos jugadores desconectados agotan simultáneamente sus presupuestos, cancelar sin ganador y eliminar la sala. |
+| DF19-53 | Recuperar el estado confirmado desde MySQL mediante autenticación y autorización. |
+| DF19-54 | Conservar salas y partidas tras reinicios, con un periodo especial de recuperación sin penalización individual. |
+| DF19-55 | Permitir partidas consecutivas numeradas dentro de la misma sala. |
+| DF19-56 | Generar nuevos snapshots, condiciones iniciales y selección aleatoria del jugador inicial. |
+| DF19-57 | Exigir nueva preparación de ambos jugadores e inicio autorizado del host para una revancha. |
+| DF19-58 | Permitir recuperar el historial propio al reingresar a la misma sala existente. |
+| DF19-59 | Separar estados de sala, membresía, preparación, partida y conectividad. |
+| DF19-60 | Utilizar ELIMINADA como estado conceptual terminal sin conservar salas cerradas. |
+| DF19-61 | Aceptar únicamente transiciones expresamente autorizadas. |
+| DF19-62 | Impedir reactivación y modificación de resultados terminales. |
+| DF19-63 | Representar la pausa sin sustituir PREPARACION ni EN_CURSO. |
+| DF19-64 | Aplicar los plazos aprobados de 120, 60 y 60 segundos con autoridad temporal del servidor. |
+| DF19-65 | Resolver vencimientos por su instante efectivo, no por el orden de callbacks. |
+| DF19-66 | Aceptar reconexiones antes del vencimiento y rechazar las producidas en el vencimiento o después. |
+| DF19-67 | Impedir que temporizadores obsoletos afecten nuevas partidas o salas eliminadas. |
+| DF19-68 | Permitir recuperación anticipada cuando ambos jugadores estén conectados y sincronizados. |
+| DF19-69 | Mantener el servidor como autoridad de estados y resultados. |
+| DF19-70 | Adoptar los 20 invariantes globales. |
+| DF19-71 | Incorporar C19-21 a C19-36 sin renumerar los escenarios anteriores. |
+| DF19-72 | Ampliar el plan maestro sin modificar la numeración original. |

@@ -52,8 +52,226 @@ Se aprobó restablecer los Enekoro de un perfil propio con la plantilla vigente.
 
 ## Acceso y disponibilidad en V1
 
-Las solicitudes protegidas requieren una cuenta activa y se resuelven con la identidad y los roles vigentes en MySQL. La política de eliminación lógica conserva los registros. Los usuarios se gestionan mediante su estado de cuenta y los recursos que tienen `activo` se retiran mediante ese atributo.
+Las solicitudes protegidas requieren una cuenta activa y se resuelven con la identidad y los roles vigentes en MySQL. La eliminación lógica de cuentas y catálogo conserva esos registros. La eliminación de salas tiene alcance propio. Los usuarios se gestionan mediante su estado de cuenta y los recursos que tienen `activo` se retiran mediante ese atributo.
 
 ## Pendiente de definición o confirmación
 
 Quedan pendientes la secuencia completa de una tirada durante el turno, el procedimiento para resolver los costes flexibles y la resolución de daño y efectos en combate. Los catálogos y las tablas de partida por sí solos no especifican el procedimiento completo.
+
+## Salas y partidas · Diseño aprobado, sin implementar
+
+### 19.11.1 · Modalidades
+
+Solo PRIVADA_1V1, con modalidad inmutable, autenticación y código de invitación. PUBLICA_1V1 y TORNEO_PRIVADO quedan para el futuro.
+
+- Salas privadas ordinarias exclusivamente 1 contra 1.
+- Sin espectadores.
+- Sin matchmaking.
+- Sin clasificación competitiva.
+- Sin transferencia del rol de host.
+- Las salas privadas de torneo podrán contemplar espectadores en etapas futuras.
+- No implementar estructuras de torneos anticipadamente.
+
+### 19.11.2 · Membresía, capacidad y eliminación
+
+- Máximo una sala abierta por usuario.
+- Máximo dos participantes por sala ordinaria.
+- Exactamente un host por sala existente.
+- Máximo un invitado.
+- No permitir espectadores.
+- La desconexión temporal conserva la membresía.
+- No permitir membresías duplicadas.
+- No permitir ingresos incompatibles con partidas activas.
+- El invitado no adquiere permisos de host.
+- El código de invitación no sustituye la autenticación. Consta de doce caracteres elegidos uniforme e independientemente mediante generación criptográficamente segura del alfabeto `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (32 símbolos, 60 bits de entropía).
+- El código es único entre salas existentes y válido durante toda la vida de la sala. No hay regeneración manual ni registro histórico permanente de códigos eliminados.
+- Crear e ingresar son operaciones atómicas con revalidación transaccional. Recuperar una membresía existente es idempotente. Cada nueva membresía comienza en NO_PREPARADO.
+- El host no puede expulsar unilateralmente al invitado. Si el host sale del lobby, terminan ambas membresías, se elimina la sala y el invitado vuelve al menú principal.
+- Las solicitudes repetidas no deben duplicar membresías.
+- La salida del invitado conserva la sala mientras exista el host.
+- La salida del host implica eliminación completa de la sala.
+- Eliminar físicamente las salas sin miembros.
+- No conservar salas cerradas como registros históricos funcionales.
+
+La eliminación definitiva alcanza las dependencias de la sala (DF19-16 a DF19-18).
+
+La eliminación de una sala comprende:
+
+- Registro de sala.
+- Membresías.
+- Partidas activas y terminadas.
+- Participantes de partidas.
+- Turnos.
+- Ataques ejecutados.
+- Tiradas.
+- Estados alterados.
+- Efectos temporales.
+- Eventos.
+- Logs.
+- Snapshots.
+- Historial funcional.
+- Cachés funcionales recuperables.
+- Temporizadores asociados.
+- Autorizaciones y suscripciones correspondientes.
+
+No eliminar:
+
+- Usuarios.
+- Personajes.
+- Perfiles personales.
+- Ataques del catálogo.
+- Chips.
+- Configuraciones personales.
+- Favoritos.
+- Desbloqueos.
+
+La eliminación deberá ser atómica y no dejar registros huérfanos.
+
+Diferenciar la eliminación funcional de registros respecto del borrado físico de respaldos, binlogs y otros mecanismos internos de infraestructura.
+
+### 19.11.3 · Preparación y privacidad
+
+- Cada jugador selecciona privadamente uno de sus perfiles autorizados.
+- La configuración estratégica debe ser válida antes de marcar PREPARADO.
+- El servidor verifica propiedad, disponibilidad y desbloqueo del personaje.
+- Cada perfil válido contiene cuatro ataques y tres Enekoro configurados conforme a las reglas vigentes.
+- La selección del personaje permanece privada durante el lobby.
+- Los ataques seleccionados permanecen privados durante el lobby.
+- Los Enekoro permanecen privados durante el lobby.
+- El rival puede conocer el estado de preparación, pero no la configuración estratégica.
+- Ambos participantes deben estar PREPARADO para iniciar.
+- Ambos deben estar efectivamente conectados al autorizar el inicio.
+- Únicamente el host puede iniciar.
+- Los cambios estratégicos efectivos invalidan la preparación correspondiente.
+- Las configuraciones equivalentes no deben invalidar innecesariamente la preparación.
+- Los cambios de mote y favoritos mantienen el comportamiento autorizado.
+- El servidor revalida la configuración completa al iniciar.
+- La configuración de partida queda congelada mediante snapshots.
+- ProfileGuard protege las configuraciones incompatibles durante partidas activas.
+- Los cuatro ataques del rival serán visibles durante la partida.
+- La configuración interna de los Enekoro del rival permanecerá privada.
+- Los resultados de las tiradas serán públicos para ambos participantes.
+
+DF19-29: el acceso al historial requiere membresía vigente y participación en la partida consultada.
+
+Un nuevo invitado no puede consultar partidas disputadas exclusivamente por invitados anteriores.
+
+La serialización deberá diferenciar información pública, privada y autorizada.
+
+No confiar en ocultar información únicamente desde el frontend.
+
+D19-07 queda resuelta por la alternativa B. Salir revoca el acceso al historial. Reingresar a la misma sala permite consultar de nuevo las partidas propias mientras exista.
+
+### 19.11.4 · Salida, cierre y resultado
+
+Pedir confirmación visual para rendirse, abandonar o cerrar voluntariamente. La rendición en PREPARACION o EN_CURSO, en cualquier turno, da victoria al rival y mantiene ambas membresías. La salida del invitado conserva código, historial y selección del host, que vuelve a NO_PREPARADO. Si abandona una partida activa, gana el host. Si abandona el host, gana el invitado, terminan ambas membresías y se elimina la sala. Notificar la victoria transitoria tras confirmar la operación. Reservar CANCELADA para invalidaciones técnicas autorizadas y excepciones sin ganador aprobadas.
+
+- Una rendición no requiere aprobación del rival.
+- Una rendición no implica abandonar el lobby.
+- El host no puede cerrar una partida activa para evitar su derrota por abandono.
+- No existe transferencia del host.
+- Si el host abandona, el resultado transitorio no será recuperable después de eliminar la sala.
+- Una cancelación técnica no asigna ganador.
+- Un fallo durante la creación de partida debe producir rollback, no una partida cancelada artificialmente.
+- Los resultados ya confirmados no pueden sobrescribirse mediante solicitudes posteriores.
+
+### 19.11.5 · Reconexión y partidas sucesivas
+
+La pérdida de la última conexión válida pausa el combate y el reloj. En lobby, al expirar el plazo se aplica la salida del miembro según su rol.
+
+#### Parámetros definitivos
+
+| Parámetro conceptual | Segundos |
+|---|---:|
+| LOBBY_RECONNECT_TIMEOUT_SECONDS | 120 |
+| MATCH_RECONNECT_TIMEOUT_SECONDS | 60 |
+| SERVER_RECOVERY_TIMEOUT_SECONDS | 60 |
+
+Estos valores están expresamente aprobados por el propietario.
+
+
+#### Regla definitiva de derrota por desconexión
+
+La derrota se produce al agotar el presupuesto de reconexión si el rival permanece conectado y esperando.
+
+El servidor aplica las siguientes condiciones.
+
+- La desconexión inicial activa el consumo del presupuesto restante.
+- La reconexión antes del vencimiento permite continuar.
+- Al agotar los 60 segundos acumulados, el jugador desconectado pierde.
+- El rival conectado obtiene la victoria.
+- No restaurar el presupuesto al reconectar.
+- Restablecer el presupuesto únicamente al comenzar una nueva partida.
+- Utilizar TIEMPO_AGOTADO con motivo específico de expiración de reconexión.
+- Diferenciarlo del agotamiento del reloj normal de turno.
+
+Si el invitado pierde por desconexión prolongada:
+
+- Victoria del host conectado.
+- Finalización de la membresía del invitado.
+- Conservación de sala e historial.
+- Estado ESPERANDO.
+- Host NO_PREPARADO.
+
+Si el host pierde por desconexión prolongada:
+
+- Victoria transitoria del invitado conectado.
+- Finalización de ambas membresías.
+- Eliminación completa de la sala.
+- Sin historial persistente posterior.
+
+#### Excepción pendiente de ratificación
+
+PEND-19.11-01 — Ambos jugadores desconectados con vencimientos diferentes.
+
+La última corrección del propietario exige que el ganador sea el rival conectado y esperando.
+
+Por tanto, no considerar definitivamente aprobada una victoria para un jugador que también esté desconectado.
+
+Recomendación de ChatGPT, pendiente de ratificación: cancelar sin ganador si ninguno permanece conectado al producirse la expiración, definiendo expresamente el destino de la sala.
+
+No convertir esta recomendación en una regla aprobada.
+
+Mantener DF19-52 para el agotamiento simultáneo expresamente aprobado.
+
+No implementar ni resolver unilateralmente esta excepción.
+
+#### Conexiones múltiples
+
+- Un usuario puede mantener varias conexiones válidas.
+- Todas representan una única identidad y membresía.
+- No ocupan puestos adicionales.
+- No conceden acciones adicionales.
+- Solo la pérdida de la última conexión válida constituye desconexión efectiva.
+- La autenticación y autorización deben mantenerse vigentes.
+
+#### Recuperación del servidor
+
+- MySQL es la fuente de verdad.
+- Los identificadores Socket.IO anteriores al reinicio no se reutilizan.
+- Conservar salas, membresías, snapshots y partidas activas.
+- Conceder 60 segundos de recuperación especial.
+- No consumir presupuesto individual durante dicho periodo.
+- Conservar el tiempo consumido antes de la interrupción.
+- Permitir recuperación anticipada cuando ambos participantes estén conectados y sincronizados.
+- Al finalizar el periodo especial, continuar los plazos correspondientes a los usuarios ausentes.
+
+La representación persistente y la recuperación exacta de temporizadores deberán diseñarse en las subetapas técnicas correspondientes.
+
+#### Partidas sucesivas
+
+- Cada partida tendrá identificador propio.
+- Numeración consecutiva dentro de la sala.
+- Máximo una partida activa por sala.
+- Nuevos snapshots.
+- Nueva determinación aleatoria del jugador inicial.
+- Condiciones iniciales independientes.
+- Sin transferencia de estados alterados, efectos temporales o PS restantes.
+- Conservación de perfiles seleccionados.
+- Ambos jugadores vuelven a NO_PREPARADO.
+- No iniciar revanchas automáticamente.
+- El historial permanece únicamente mientras exista la sala.
+
+### 19.11.6 · Estados
+
+La [arquitectura](ARCHITECTURE.md) recoge las cinco máquinas, los vencimientos y los invariantes. Véase el [registro funcional](DECISIONS.md).
