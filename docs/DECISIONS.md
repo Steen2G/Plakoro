@@ -90,7 +90,7 @@ Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.m
 | D19-05 | Sincronización transaccional mediante bloqueos comunes de filas de usuarios en MySQL. |
 | D19-06 | Snapshots mediante JSON versionado en partida_jugador. |
 | D19-07 | Resuelta, alternativa B. Configuración de Enekoro privada, resultados públicos para ambos participantes. |
-| D19-08 | Conservar y pausar temporalmente la partida. Al agotar el presupuesto individual pierde el desconectado y vence el rival conectado. Aplicar DF19-52 y distinguir PEND-19.11-01. |
+| D19-08 | Conservar y pausar temporalmente la partida ante desconexión. Al agotar el presupuesto individual, pierde el jugador desconectado si el rival permanece conectado. Si ambos están desconectados al producirse el primer vencimiento efectivo, cancelar sin ganador y eliminar completamente la sala. |
 | D19-09 | Exigir membresía vigente y participación en la partida. Salir revoca el acceso. Reingresar a la misma sala permite recuperar el historial propio. Eliminar todos los registros funcionales al eliminar la sala. Sin historial permanente. |
 | D19-10 | Conservar los perfiles elegidos entre partidas y devolver los miembros restantes a NO_PREPARADO. |
 | D19-11 | HTTP para escrituras y Socket.IO para eventos. |
@@ -101,11 +101,11 @@ Diseño aprobado, pendiente de implementación.
 
 ## Diseño funcional aprobado de 19.11
 
-La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas e invariantes](ARCHITECTURE.md) precisan las transiciones. PEND-19.11-01 queda sin ratificar cuando ambos están desconectados y vencen en momentos distintos. No se asigna aquí un resultado.
+La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas e invariantes](ARCHITECTURE.md) precisan las transiciones. PEND-19.11-01 — RESUELTA Y APROBADA. Antes solo se había aprobado la cancelación simultánea. Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento.
 
 ### Trazabilidad
 
-60 de 72 decisiones con correspondencia individual verificable. DF19-19 a DF19-28 y DF19-30 a DF19-31 conservan sus reglas agrupadas en 19.11.3 sin asignaciones individuales inferidas. Las formulaciones confirmadas de DF19-07 a DF19-18 y DF19-29 consolidan el significado aprobado. No se atribuye literalidad a las conversaciones originales.
+72 decisiones con correspondencia semántica individual verificada. Las formulaciones confirmadas de DF19-07 a DF19-18 y DF19-29 consolidan el significado aprobado. No se atribuye literalidad a las conversaciones originales.
 
 | ID | Decisión aprobada |
 |---|---|
@@ -127,7 +127,19 @@ La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas 
 | DF19-16 | Eliminación física de salas sin miembros. |
 | DF19-17 | Eliminación completa de partidas, logs, historial y registros funcionales dependientes. |
 | DF19-18 | La salida del host desde el lobby termina ambas membresías, elimina la sala y devuelve al invitado al menú principal. |
+| DF19-19 | Permitir seleccionar únicamente perfiles propios correspondientes a personajes activos y desbloqueados. |
+| DF19-20 | Las modificaciones autorizadas de configuración realizadas en el lobby se guardan en el perfil persistente del jugador. |
+| DF19-21 | El servidor valida la configuración completa del perfil antes de autorizar el estado PREPARADO. |
+| DF19-22 | Permitir que el host se prepare antes del ingreso del invitado. |
+| DF19-23 | La preparación es individual y las solicitudes equivalentes son idempotentes. |
+| DF19-24 | Únicamente los cambios estratégicos efectivos de la configuración seleccionada invalidan la preparación. Los cambios de mote, favoritos y perfiles no seleccionados no la invalidan. |
+| DF19-25 | La modificación estratégica efectiva y la invalidación de preparación deben confirmarse dentro de la misma transacción. |
+| DF19-26 | Mantener privados durante el lobby el personaje seleccionado, el identificador del perfil, el mote, los ataques y la configuración de Enekoro del rival. |
+| DF19-27 | Revelar personaje, mote, estadísticas públicas y los cuatro ataques seleccionados después de confirmar la creación de la partida. |
+| DF19-28 | Aplicar la privacidad desde el servidor mediante filtrado de respuestas HTTP, mensajes Socket.IO, eventos, errores y logs. |
 | DF19-29 | Acceso al historial condicionado a membresía vigente y participación en la partida consultada. |
+| DF19-30 | Mantener snapshots inmutables y ProfileGuard activo durante PREPARACION y EN_CURSO, conservando las operaciones autorizadas de mote, favoritos y consultas. |
+| DF19-31 | Revalidar íntegramente las condiciones de inicio y las configuraciones seleccionadas dentro de la transacción de creación de partida. |
 | DF19-32 | Diferenciar desconexión, rendición, abandono y cierre de sala. |
 | DF19-33 | La salida del invitado conserva sala, código, historial y selección del host, reiniciando su preparación. |
 | DF19-34 | La rendición finaliza la partida con derrota del solicitante y victoria del rival, conservando ambas membresías. |
@@ -147,8 +159,8 @@ La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas 
 | DF19-48 | Establecer un periodo configurable de reconexión en lobby. |
 | DF19-49 | Establecer un presupuesto acumulado individual de reconexión por partida. |
 | DF19-50 | Aplicar las reglas de salida del host o invitado al expirar el plazo del lobby. |
-| DF19-51 | El jugador que agote su presupuesto de reconexión pierde; el rival que permanezca conectado obtiene la victoria. |
-| DF19-52 | Si ambos jugadores desconectados agotan simultáneamente sus presupuestos, cancelar sin ganador y eliminar la sala. |
+| DF19-51 | El jugador que agote su presupuesto individual de reconexión pierde cuando el rival permanece conectado y esperando. El rival conectado obtiene la victoria. |
+| DF19-52 | Si ambos jugadores están desconectados al producirse el vencimiento efectivo de cualquiera de sus presupuestos individuales, cancelar sin ganador y eliminar completamente la sala. Esta regla se aplica a vencimientos simultáneos y diferentes. |
 | DF19-53 | Recuperar el estado confirmado desde MySQL mediante autenticación y autorización. |
 | DF19-54 | Conservar salas y partidas tras reinicios, con un periodo especial de recuperación sin penalización individual. |
 | DF19-55 | Permitir partidas consecutivas numeradas dentro de la misma sala. |
@@ -161,7 +173,7 @@ La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas 
 | DF19-62 | Impedir reactivación y modificación de resultados terminales. |
 | DF19-63 | Representar la pausa sin sustituir PREPARACION ni EN_CURSO. |
 | DF19-64 | Aplicar los plazos aprobados de 120, 60 y 60 segundos con autoridad temporal del servidor. |
-| DF19-65 | Resolver vencimientos por su instante efectivo, no por el orden de callbacks. |
+| DF19-65 | Resolver cronológicamente por el primer vencimiento efectivo y la conectividad en ese instante, independientemente del orden de callbacks. |
 | DF19-66 | Aceptar reconexiones antes del vencimiento y rechazar las producidas en el vencimiento o después. |
 | DF19-67 | Impedir que temporizadores obsoletos afecten nuevas partidas o salas eliminadas. |
 | DF19-68 | Permitir recuperación anticipada cuando ambos jugadores estén conectados y sincronizados. |

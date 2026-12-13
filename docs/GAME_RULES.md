@@ -142,7 +142,10 @@ Diferenciar la eliminación funcional de registros respecto del borrado físico 
 - Ambos participantes deben estar PREPARADO para iniciar.
 - Ambos deben estar efectivamente conectados al autorizar el inicio.
 - Únicamente el host puede iniciar.
-- Los cambios estratégicos efectivos invalidan la preparación correspondiente.
+- El host puede prepararse antes del ingreso del invitado. La preparación es individual e idempotente. Un perfil incompleto no permite marcar PREPARADO.
+- En el lobby se puede editar incluso tras prepararse. Guardar los cambios autorizados en el perfil persistente. Solo el cambio estratégico efectivo de la configuración seleccionada invalida la preparación, en la misma transacción. Editar otro perfil o desconectarse temporalmente no la invalida.
+- El servidor oculta también el identificador del perfil y el mote en el lobby. Solo tras confirmar la creación revela personaje, mote, estadísticas públicas y los cuatro ataques. El mote congelado no cambia al editar el persistente. Los efectos temporales no alteran perfiles ni snapshots originales.
+- Revalidar todas las condiciones y configuraciones en la transacción de creación.
 - Las configuraciones equivalentes no deben invalidar innecesariamente la preparación.
 - Los cambios de mote y favoritos mantienen el comportamiento autorizado.
 - El servidor revalida la configuración completa al iniciar.
@@ -198,7 +201,7 @@ El servidor aplica las siguientes condiciones.
 
 - La desconexión inicial activa el consumo del presupuesto restante.
 - La reconexión antes del vencimiento permite continuar.
-- Al agotar los 60 segundos acumulados, el jugador desconectado pierde.
+- Al agotar los 60 segundos acumulados, el desconectado pierde si el rival sigue conectado.
 - El rival conectado obtiene la victoria.
 - No restaurar el presupuesto al reconectar.
 - Restablecer el presupuesto únicamente al comenzar una nueva partida.
@@ -220,21 +223,9 @@ Si el host pierde por desconexión prolongada:
 - Eliminación completa de la sala.
 - Sin historial persistente posterior.
 
-#### Excepción pendiente de ratificación
+#### PEND-19.11-01 — RESUELTA Y APROBADA.
 
-PEND-19.11-01 — Ambos jugadores desconectados con vencimientos diferentes.
-
-La última corrección del propietario exige que el ganador sea el rival conectado y esperando.
-
-Por tanto, no considerar definitivamente aprobada una victoria para un jugador que también esté desconectado.
-
-Recomendación de ChatGPT, pendiente de ratificación: cancelar sin ganador si ninguno permanece conectado al producirse la expiración, definiendo expresamente el destino de la sala.
-
-No convertir esta recomendación en una regla aprobada.
-
-Mantener DF19-52 para el agotamiento simultáneo expresamente aprobado.
-
-No implementar ni resolver unilateralmente esta excepción.
+Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento. Se aplica tanto a vencimientos simultáneos como diferentes. No hay victoria para un desconectado. No quedan historial, logs, snapshots ni dependencias. La cancelación conceptual no requiere conservar una fila intermedia.
 
 #### Conexiones múltiples
 

@@ -105,9 +105,9 @@ Transiciones:
 | TS-07 | ESPERANDO | Salida o expiración del host | ELIMINADA |
 | TS-08 | PREPARANDO | Salida o expiración del host | ELIMINADA |
 | TS-09 | EN_PARTIDA | Abandono o expiración individual del host | ELIMINADA |
-| TS-10 | EN_PARTIDA | Agotamiento simultáneo aprobado | ELIMINADA |
+| TS-10 | EN_PARTIDA | Ambos desconectados al primer vencimiento efectivo de cualquier presupuesto | ELIMINADA |
 
-Las transiciones por expiración individual quedan sujetas a la condición de rival conectado y a PEND-19.11-01.
+En partida, TS-06 y TS-09 por expiración requieren rival conectado. Si ambos están desconectados rigen TS-10 y TM-11.
 
 ELIMINADA es terminal.
 
@@ -145,7 +145,7 @@ Transiciones y condiciones:
 - TP-02: validación satisfactoria, PREPARADO.
 - TP-03: validación inválida, NO_PREPARADO.
 - TP-04: retirada voluntaria, NO_PREPARADO.
-- TP-05: cambio estratégico efectivo, NO_PREPARADO.
+- TP-05: cambio estratégico efectivo del perfil seleccionado e invalidación en una transacción, NO_PREPARADO.
 - TP-06: configuración equivalente, sin cambio.
 - TP-07: mote o favoritos, sin cambio.
 - TP-08: desconexión temporal, sin cambio.
@@ -177,7 +177,7 @@ Transiciones:
 - TM-08: EN_CURSO a FINALIZADA por abandono.
 - TM-09: EN_CURSO a FINALIZADA por agotamiento individual autorizado.
 - TM-10: EN_CURSO a CANCELADA por cancelación técnica.
-- TM-11: estado activo a CANCELADA por agotamiento simultáneo aprobado.
+- TM-11: PREPARACION o EN_CURSO a CANCELADA conceptual sin ganador si ambos están desconectados al primer vencimiento efectivo de cualquiera de los presupuestos. Eliminar la sala y dependencias en la misma operación atómica sin exigir registro intermedio.
 - TM-12: cualquier estado a eliminación del registro por eliminación de sala.
 
 PREPARACION y EN_CURSO mantienen ProfileGuard activo.
@@ -222,7 +222,7 @@ Comparar vencimientos efectivos mediante una referencia temporal común.
 
 No utilizar el orden de ejecución de callbacks como criterio de victoria.
 
-Aplicar PEND-19.11-01 cuando corresponda.
+PEND-19.11-01 — RESUELTA Y APROBADA. Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento. Evaluar las conexiones válidas en ese instante. Una reconexión estrictamente anterior cuenta, una coincidente no. Eliminar ambas membresías y registros de preparación e invalidar conexiones asociadas y temporizadores.
 
 ### Invariantes globales
 

@@ -15,7 +15,7 @@ La planificación está aprobada. Este registro recoge el alcance conocido al 12
 
 - 18.8 aprobada y cerrada. [Informe conservado](tasks/history/018_8.md).
 - 19.10 cerrada por el propietario el 12 de diciembre de 2026. [Informe](tasks/history/019_10.md).
-- Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
+- Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
 
 ## A. Objetivo general
 
@@ -53,7 +53,7 @@ Preparar la infraestructura para el motor de combate posterior sin implementar t
 - Después de finalizar una partida, ambos jugadores vuelven a NO_PREPARADO y conservan sus perfiles.
 - La salida del host cierra y elimina la sala con sus dependencias.
 - La salida del invitado conserva la sala y reinicia la preparación.
-- Los cambios efectivos de configuración invalidan la preparación.
+- Solo los cambios estratégicos efectivos de la configuración seleccionada invalidan la preparación en la misma transacción.
 - Se conserva el comportamiento previamente aprobado de motes y favoritos.
 
 No introducir nuevas reglas funcionales.
@@ -261,7 +261,7 @@ Estado: 19.10 cerrada formalmente.
 
 ## 19.11 — Diseño funcional
 
-60 de 72 decisiones con correspondencia individual verificable. DF19-19 a DF19-28 y DF19-30 a DF19-31 conservan sus reglas agrupadas en 19.11.3 sin asignaciones individuales inferidas. Véase el [registro funcional](DECISIONS.md).
+72 decisiones con correspondencia semántica individual verificada. Véase el [registro funcional](DECISIONS.md).
 
 ### Subpasos
 
@@ -282,7 +282,7 @@ Estado: 19.10 cerrada formalmente.
 - Reconexión y partidas sucesivas definidas.
 - Decisiones pendientes identificadas.
 
-Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar.
+Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar.
 
 ## 19.12 — Diseño y adecuación MySQL
 
@@ -658,8 +658,8 @@ Estado: pendiente.
 | C19-27 | Eliminación frente a modificación de perfil. |
 | C19-28 | Fallo durante eliminación de datos dependientes. |
 | C19-29 | Solicitudes duplicadas de cierre. |
-| C19-30 | Agotamiento simultáneo de presupuestos. |
-| C19-31 | Expiraciones procesadas fuera de orden cronológico. |
+| C19-30 | Ambos desconectados con vencimientos simultáneos o diferentes. Cancelar sin ganador al primero, eliminar atómicamente y verificar ausencia de huérfanos. |
+| C19-31 | Callbacks fuera de orden. Contrastar reconexión válida del rival antes del primer vencimiento con reconexión en ese instante. La primera permite victoria del conectado. La segunda, si ambos seguían desconectados, exige cancelación sin ganador y eliminación atómica sin huérfanos. |
 | C19-32 | Pérdida de última conexión frente a inicio. |
 | C19-33 | Reconexiones múltiples del mismo usuario. |
 | C19-34 | Temporizador obsoleto frente a nueva partida. |
@@ -739,7 +739,7 @@ La infraestructura podrá quedar preparada para estos componentes, pero no deber
 - Mantener la documentación actualizada.
 - Conservar informes históricos.
 - Documentar decisiones técnicas, evidencias y limitaciones.
-- Proponer Summary y Description.
+- Registrar Summary y Description en TASK_REPORT.md.
 - Detenerse antes de iniciar una subetapa no autorizada.
 
 ## 19.28 — Decisiones arquitectónicas
@@ -753,7 +753,7 @@ La infraestructura podrá quedar preparada para estos componentes, pero no deber
 | D19-05 | Sincronización transaccional mediante bloqueos comunes de filas de usuarios en MySQL. |
 | D19-06 | Snapshots mediante JSON versionado en partida_jugador. |
 | D19-07 | Resuelta, alternativa B. Configuración de Enekoro privada, resultados públicos para ambos participantes. |
-| D19-08 | Conservar y pausar temporalmente la partida. Al agotar el presupuesto individual pierde el desconectado y vence el rival conectado. Aplicar DF19-52 y distinguir PEND-19.11-01. |
+| D19-08 | Conservar y pausar temporalmente la partida ante desconexión. Al agotar el presupuesto individual, pierde el jugador desconectado si el rival permanece conectado. Si ambos están desconectados al producirse el primer vencimiento efectivo, cancelar sin ganador y eliminar completamente la sala. |
 | D19-09 | Exigir membresía vigente y participación en la partida. Salir revoca el acceso. Reingresar a la misma sala permite recuperar el historial propio. Eliminar todos los registros funcionales al eliminar la sala. Sin historial permanente. |
 | D19-10 | Conservar los perfiles elegidos entre partidas y devolver los miembros restantes a NO_PREPARADO. |
 | D19-11 | HTTP para escrituras y Socket.IO para eventos. |
@@ -790,7 +790,7 @@ Los criterios deberán concretarse y verificarse en las subetapas correspondient
 
 La etapa 19 es técnicamente viable conforme a la planificación aprobada.
 
-19.10 cerrada. Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 requiere ratificación. 19.12 e implementación sin iniciar.
+19.10 cerrada. Diseño de 19.11.1 a 19.11.6 aprobado. Documentación pendiente de auditoría final de ChatGPT y cierre formal del propietario. PEND-19.11-01 — RESUELTA Y APROBADA. 19.12 e implementación sin iniciar.
 
 La aprobación de la planificación no implica autorización anticipada de implementación.
 

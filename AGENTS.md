@@ -35,7 +35,7 @@ Solicita autorización adicional antes de avanzar a etapas o subetapas sin aprob
 2. Durante la ejecución, mantén la coherencia entre componentes, corrige los errores derivados del trabajo autorizado y ejecuta las pruebas pertinentes permitidas. Registra hallazgos, decisiones, cambios, pruebas y resultados.
 3. Antes de sustituir un informe que corresponda archivar, consérvalo íntegro en docs/tasks/history/. Verifica mediante SHA-256 el origen y destino de cada copia o archivado. Conserva intactos los históricos de tareas cerradas y nunca los elimines. Solo puedes corregir y regenerar el informe de una tarea aún abierta si documentas la corrección y conservas la evidencia necesaria.
 4. Al finalizar, actualiza TASK_REPORT.md, PROJECT_STATUS.md y CURRENT_TASK.md, el plan maestro cuando corresponda y toda documentación afectada. Refleja el estado efectivo del código, las pruebas y la base. Evita cambios documentales innecesarios. Una tarea con inconsistencias entre implementación y documentación sigue pendiente.
-5. Revisa el estado final, el diff completo y los archivos nuevos. Entrega a ChatGPT y al propietario un informe verificable y coherente con TASK_REPORT.md, suficiente para supervisar el trabajo desde GitHub una vez registrado.
+5. Revisa el estado final, el diff completo y los archivos nuevos. Aplica la política de comunicación y entrega de resultados.
 
 ## Contenido del informe
 
@@ -47,10 +47,18 @@ Incluye, según corresponda, los siguientes datos.
 - Documentación actualizada, informes preservados, deuda técnica, limitaciones y actividades no ejecutadas.
 - Criterios satisfechos y pendientes, estado final del repositorio, dictamen y próxima actividad prevista sin iniciarla automáticamente.
 
+## Comunicación y entrega de resultados
+
+Codex ejecuta las tareas autorizadas, modifica archivos, corrige errores, verifica, prueba y actualiza la documentación. ChatGPT diseña, supervisa, analiza y audita directamente en GitHub los resultados publicados. Registra todos los detalles técnicos en los archivos de seguimiento y conserva el informe completo en TASK_REPORT.md y el histórico correspondiente. La brevedad de la conversación no reduce la calidad, extensión, precisión ni trazabilidad de esos informes.
+
+Cuando hayas terminado las modificaciones, correcciones, verificaciones y actualizaciones documentales, responde exclusivamente «Tarea completada.». En la respuesta final ordinaria omite resúmenes, análisis, tablas, explicaciones de implementación, listas de archivos y notas de control de versiones. No pidas al propietario que copie el informe a ChatGPT.
+
+Si hay un bloqueo real, comunícalo brevemente y registra los detalles en el informe. No declares la tarea completada si hay errores impeditivos, verificaciones obligatorias pendientes o decisiones que requieran autorización para terminarla.
+
 ## Control de versiones
 
-1. Al finalizar cada intervención, Codex propone el Summary y la Description para GitHub Desktop.
-2. ChatGPT revisa el resultado y proporciona las notas definitivas.
+1. Al finalizar cada intervención, Codex registra internamente en TASK_REPORT.md el Summary y la Description propuestos para GitHub Desktop.
+2. ChatGPT revisa el resultado y proporciona al propietario las notas definitivas.
 3. El propietario realiza el commit y el push mediante GitHub Desktop. Codex no ejecuta automáticamente commits, push ni cambios de rama.
 4. ChatGPT audita directamente el repositorio publicado en GitHub.
 5. La siguiente subetapa requiere aprobación independiente. La publicación y la auditoría no autorizan su inicio.
