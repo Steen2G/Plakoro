@@ -97,11 +97,11 @@ En un esquema aislado con nueve tablas se comprobó que una plantilla parcial de
 
 ## Transacciones de dados del perfil
 
-El servicio valida la entrada antes de pedir conexión. Usa `FOR UPDATE` para comprobar perfil, propietario, desbloqueo, personaje, partidas activas y selección actual. Usa `FOR SHARE` para consultar el catálogo y, cuando corresponde, la plantilla. Los cambios se limitan a las asociaciones del perfil autorizado y a `perfil_personaje.fecha_actualizacion`. Una selección idéntica evita todas las escrituras aunque cambie el orden de entrada.
+El servicio valida la entrada antes de pedir conexión. Bloquea usuario, membresía y partidas activas antes del perfil y la selección. Comprueba desbloqueo y personaje con bloqueo compartido. Usa `FOR SHARE` para consultar el catálogo y, cuando corresponde, la plantilla. El cambio actualiza las asociaciones y la fecha del perfil y retira la preparación si corresponde. Una selección idéntica evita todas las escrituras aunque cambie el orden de entrada.
 
 Si hay cambios, se releen y comparan las filas y se reconstruye la respuesta dentro de la transacción. En una transacción propia se espera a `COMMIT` antes de devolver el resultado. Un fallo solicita `ROLLBACK` y la conexión se libera al terminar. Si la inicialización recibe una conexión transaccional, el llamador conserva la responsabilidad de confirmar, revertir y liberar. El servicio no cierra el grupo.
 
-Para todo el usuario se comprueba `partidas.estado` a través de `partida_jugador`. Bloquean `PREPARACION` y `EN_CURSO` incluso si el jugador se desconectó. Se permiten cambios en `FINALIZADA` y `CANCELADA`. La consulta no garantiza por sí sola exclusión frente al inicio simultáneo de una partida. Los futuros `BattleService` y `RoomService` deberán coordinar los bloqueos.
+Para todo el usuario se comprueba `partidas.estado` a través de `partida_jugador`. Bloquean `PREPARACION` y `EN_CURSO` incluso si el jugador se desconectó. Se permiten cambios en `FINALIZADA` y `CANCELADA`. La consulta no garantiza por sí sola exclusión frente al inicio simultáneo de una partida. BattleService y RoomService comparten los bloqueos de Coordinar.
 
 En [18.7.9-F.1](tasks/history/018_7_9_F_1.md) se verificaron persistencia, reversión, visibilidad y concurrencia con MySQL 26.7.0 en un esquema aislado. La inicialización de un perfil con filas en `perfil_chip` valida esas filas sin leer `personaje_chip_predeterminado`. El caso vacío y el restablecimiento requieren la plantilla. En las pruebas externas con `REPEATABLE READ`, otra conexión solo vio las 12 asociaciones nuevas después de la confirmación del llamador. Los tres fallos inducidos restauraron el contenido de las 17 tablas sintéticas o de catálogo. La base de desarrollo mantuvo intactas sus 26 tablas.
 
@@ -145,7 +145,7 @@ Desde 18.7.10-A, cada solicitud protegida con JWT válido consulta `usuarios` po
 
 La política oficial de eliminación lógica utiliza el estado existente ACTIVO o SUSPENDIDO de los usuarios y el atributo `activo` donde exista. Se preservan referencias e historial. No se introdujeron migraciones, sesiones persistidas ni operaciones administrativas.
 
-El restablecimiento aprobado para HTTP utilizará el servicio existente y la plantilla vigente. El criterio compartido implementado en 18.7.10-B consulta `partida_jugador` y `partidas.estado` para el usuario completo. PREPARACION y EN_CURSO bloquean modificaciones de ataques y Enekoro aunque haya desconexión. FINALIZADA, CANCELADA o ausencia de partida activa permiten modificarlos. Los favoritos siguen disponibles. El [informe de A](tasks/history/018_7_10_A.md) comprueba la conservación de las 26 tablas.
+El restablecimiento aprobado para HTTP utiliza el servicio existente y la plantilla vigente. El criterio compartido implementado en 18.7.10-B consulta `partida_jugador` y `partidas.estado` para el usuario completo. PREPARACION y EN_CURSO bloquean modificaciones de ataques y Enekoro aunque haya desconexión. FINALIZADA, CANCELADA o ausencia de partida activa permiten modificarlos. Los favoritos siguen disponibles. El [informe de A](tasks/history/018_7_10_A.md) comprueba la conservación de las 26 tablas.
 
 ## Consulta compartida de bloqueo
 
@@ -172,7 +172,7 @@ La instalación limpia deja schema_migrations vacía. Para actualizar la línea 
 
 ### Integridad y transacciones
 
-- salas admite PRIVADA_1V1 en ESPERANDO, PREPARANDO o EN_PARTIDA. Host e invitación son inmutables. UNIQUE y validación del alfabeto de 32 símbolos protegen los 12 caracteres. La generación uniforme de 60 bits corresponde al servicio futuro.
+- salas admite PRIVADA_1V1 en ESPERANDO, PREPARANDO o EN_PARTIDA. Host e invitación son inmutables. UNIQUE y validación del alfabeto de 32 símbolos protegen los 12 caracteres. La generación uniforme de 60 bits corresponde a RoomService.
 - Una membresía por usuario y plazas únicas 1 y 2 por sala. El indicador de host debe concordar con la sala. El perfil seleccionado debe ser propio y PREPARADO requiere perfil. SQL no exige presencia del host, mínimo de jugadores ni todas las transiciones. El servicio deberá invalidar la preparación al cambiar la configuración estratégica en la misma transacción.
 - Una columna virtual única impide dos partidas en PREPARACION o EN_CURSO en la misma sala. partida_jugador_activo reserva por usuario con referencias compuestas a partida, participante y membresía. La FK no obliga a crear reservas ni verifica por sí sola que la partida siga activa. Insertar ambas al iniciar y liberar al terminar dentro de la transacción correspondiente.
 - Bloquear la sala mediante SELECT ... FOR UPDATE, incrementar ultimo_numero_partida y crear partida con número único por sala en la misma transacción. Un rollback conserva el número disponible. Cancelar después de confirmar no lo reutiliza.
@@ -187,3 +187,13 @@ La instalación limpia deja schema_migrations vacía. Para actualizar la línea 
 Desde server, scripts/migrar1912.js se invoca explícitamente con Node. La vía principal requiere --aplicar-plakoro-1912 y ruta absoluta del respaldo verificado de esta instancia. Ya se aplicó. --verificar-plakoro comprueba por lectura la línea base migrada y presupone que los datos siguen siendo los de este cierre. El ejecutor valida destino local, identidad, privilegios, actividad, checksum y estructura. Mantener ventana sin otros escritores. GET_LOCK coordina ejecutores cooperativos y no bloquea clientes arbitrarios.
 
 MySQL confirma DDL implícitamente. Tras una interrupción conservar el respaldo, revisar diagnóstico y último paso, comprobar la huella antes y después del primer paso incompleto y usar --reanudar-plakoro-1912 con el mismo respaldo solo si concuerdan. No repetir DDL ya aplicado. Ante divergencia detener la actualización y restaurar el dump en otro esquema vacío aislado. Comparar estructura, datos y contadores antes de evaluar una sustitución con autorización independiente. [Evidencias](tasks/history/019_12.md).
+
+## 19.23 · Identidades locales
+
+La instancia conserva el esquema 19.12. El servicio y las pruebas usan cuentas localhost distintas con concesiones por tabla y columna definidas en server/scripts/entorno19.js. Cada cuenta solo tiene acceso a su esquema. El permiso de actualización de nombre permite el bloqueo exclusivo de la fila de usuario. La aplicación no ofrece cambio de nombre. Las capturas se insertan al inicio y quedan fuera de UPDATE. Los resultados terminales y la correspondencia completa de las reservas requieren las transacciones de BattleService.
+
+El aprovisionamiento inicial usó un directorio privado con ACL del usuario en %LOCALAPPDATA%/Plakoro19, fuera del repositorio. Se conservan admin.env, app.env, qa.env y la clave pública del servidor. El backend carga únicamente server/.env ignorado por Git. No repetir el aprovisionamiento en la instancia preparada. Para la verificación administrativa de 19.12 configurar PLAKORO_MIGRATION_ENV y PLAKORO_RSA_FILE con las rutas absolutas de admin.env y server.pem en una consola separada. Ejecutar node scripts/migrar1912.js --verificar-plakoro desde server. La comprobación de línea base presupone que aún no se han modificado datos de juego legítimos. No ejecutar semillas con la identidad del backend.
+
+### Eliminación con varias partidas
+
+En la instancia verificada, borrar directamente la sala con tres partidas dejó cuatro participaciones de las revanchas sin padre pese a ON DELETE CASCADE. No se determinó la causa interna de MySQL. BattleService.removeRoom bloquea las partidas y las borra una a una por clave, comprueba jugadores, reservas y eventos y finalmente elimina la sala y verifica sus miembros. Cualquier resto provoca rollback. Se concedió DELETE sobre partidas a las dos identidades en sus respectivos esquemas. No se concedió DELETE directo sobre partida_jugador. Antes de añadir nuevas dependencias del combate ampliar esta verificación. La suite final comprueba las 54 FK en aislamiento.

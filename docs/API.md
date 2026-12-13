@@ -169,7 +169,7 @@ Invoca `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` y 
 
 `PUT /api/ataques/perfil/:id_perfil` devuelve 409 con `codigo: USUARIO_EN_PARTIDA` para PREPARACION y EN_CURSO, incluso con desconexión. Se comprobaron 200 sin partida activa y tras finalizar, 404 para perfil ajeno, 401 sin JWT y 403 para cuenta suspendida. GET del perfil devuelve 200 durante partida y POST de favorito devuelve 201.
 
-## Capacidades futuras de 19.11 · Sin rutas implementadas
+## Política de salas aprobada en 19.11
 
 - Crear e ingresar en sala privada con identidad activa. El ingreso exige código y autenticación. Comprobar capacidad, membresía exclusiva y rol en el servidor.
 - Permitir selección propia y preparación. Solo el host podrá iniciar tras revalidar ambos perfiles, preparación y conexiones. En lobby compartir el estado de preparación sin revelar personaje, ID de perfil, mote, ataques ni Enekoro. Filtrar en servidor respuestas HTTP, mensajes Socket.IO, eventos, errores y logs. Solo tras confirmar la creación revelar personaje, mote congelado, estadísticas públicas y cuatro ataques. Compartir resultados de tiradas sin exponer la configuración interna de Enekoro.
@@ -177,3 +177,27 @@ Invoca `restablecerDadosPerfil(req.usuario.id_usuario, req.params.id_perfil)` y 
 - Autenticar reconexiones y restaurar solo el estado autorizado. Consultar historial exige membresía actual y participación en cada partida. Reingresar permite recuperar el propio mientras exista la sala. Tras eliminarla no queda historial. Aplicar las [reglas de expiración](GAME_RULES.md) según DF19-51 y DF19-52. Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganador y eliminar atómicamente la sala con todos sus registros funcionales, sin esperar al segundo vencimiento.
 
 El código de doce caracteres sigue el [alfabeto aprobado](GAME_RULES.md) y permanece válido mientras exista la sala. No ofrecer regeneración manual ni expulsión unilateral del invitado. Crear e ingresar requieren revalidación transaccional. Recuperar la membresía existente de forma idempotente. Si el host sale del lobby, terminar ambas membresías, eliminar la sala y devolver al invitado al menú principal.
+
+## Salas 19 · Contrato local
+
+Prefijo `/api/salas/` con JWT. POST recibe un objeto JSON y GET utiliza parámetros de consulta. Respuesta correcta HTTP 200 con estado OK y datos. La ruta actual devuelve datos null sin membresía. Los errores de sala utilizan estado ERROR y codigo. Se rechazan campos adicionales, identificadores no positivos y tipos incorrectos. Las operaciones de salida y cierre aceptan número cero si no hubo partidas.
+
+| Método | Ruta | Campos |
+|---|---|---|
+| POST | crear | Objeto vacío. Recupera la sala vigente si existe |
+| POST | ingresar | codigo de 12 símbolos. Se recortan extremos y se normaliza a mayúsculas |
+| GET | actual | Sin parámetros. Sala, miembros, selección propia y partida activa autorizada |
+| POST | perfil | sala, perfil propio o null |
+| POST | preparar | sala, listo booleano |
+| POST | iniciar | sala, numero consecutivo esperado. Repetir el mismo número recupera el ID |
+| POST | rendirse, abandonar | sala, partida activa exacta |
+| POST | salir, cerrar | sala, numero de la última partida observada. Invitado y host respectivamente |
+| GET | historial | sala. Opcionales antes y limite. Número descendente exclusivo, 20 por defecto y máximo 50 |
+| GET | partida | sala, partida. Requiere participación y membresía actual |
+| GET | eventos | sala, partida. Opcionales limite y cursor conjunto fecha y evento. Orden ascendente, 100 por defecto y máximo 200 |
+
+El cursor de eventos utiliza fecha UTC con seis decimales de segundo e ID decimal de la última fila. El cliente obtiene ambos como fecha e id. Los errores incluyen 400 por formato, 401 por JWT, 403 por rol o suspensión, 404 por falta de acceso, 409 por estado incompatible, 413 por tamaño, 429 por frecuencia y 500 por fallo interno. Las escrituras comparten una ventana por IP de 60 s con 30 intentos para ingreso, registro y login en conjunto y 300 para el resto. Cuerpo JSON limitado a 32 KiB.
+
+Socket.IO recibe el JWT mediante auth.token. Se asocia automáticamente a la identidad. No acepta órdenes del cliente. El evento sala comunica la vista común autorizada y estado la vista individual equivalente a actual. Un valor null revoca la vista. resultado informa al ganador tras confirmar el desenlace, incluso si el host eliminó la sala. Al reconectar, volver a consultar actual e historial. Las vistas pueden agrupar transiciones. El servidor limita a doce las conexiones locales por cuenta. La web mantiene el token en memoria por pestaña.
+
+Colección en server/tests/manual/Salas19.postman_collection.json. Definir token localmente y usar los identificadores devueltos por la instancia. Para iniciar se necesitan dos conexiones Socket.IO activas. El código de invitación no sustituye el JWT.

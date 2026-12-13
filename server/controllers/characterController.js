@@ -70,7 +70,7 @@ async function modificarMote(req, res) {
 
                 console.error(
                     'Error al modificar mote:',
-                    error.message
+                    'ERROR_INTERNO'
                 );
 
                 return res.status(500).json({
@@ -110,7 +110,7 @@ async function listarCatalogo(req, res) {
 
         console.error(
             'Error al consultar catálogo:',
-            error.message
+            'ERROR_INTERNO'
         );
 
         return res.status(500).json({

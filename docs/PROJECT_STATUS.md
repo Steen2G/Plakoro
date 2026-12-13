@@ -41,7 +41,7 @@ En 18.7.9-E se comprobó la reversión completa de escrituras previas ante un co
 
 La eliminación lógica es la política oficial de V1 mediante el estado de los usuarios y el atributo `activo` de los recursos correspondientes. El endpoint de restablecimiento está montado en Express. La unificación de bloqueos de ataques y Enekoro se implementó en 18.7.10-B antes de crear las rutas. Los favoritos seguirán disponibles durante partidas. Véanse las [cuatro decisiones](DECISIONS.md#18710-a--decisiones-confirmadas).
 
-Quedan pendientes la copia al desbloquear después del alta, la coordinación con salas y batallas, las pruebas de carga y la evaluación de la contención.
+Quedan pendientes la copia al desbloquear después del alta y la evaluación de contención a escala.
 
 ## Resultados de 18.7.10-B
 
@@ -53,14 +53,18 @@ Se retiró el entorno anterior y se creó y auditó su reemplazo. El servidor ai
 
 El [informe histórico de 18.8](tasks/history/018_8.md) registra 717 resultados satisfactorios, incluidas las regresiones de integración y bloqueo de perfiles.
 
-SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente por el uso administrativo de la conexión principal.
+SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 permaneció abierto hasta la sustitución de la conexión administrativa en 19.23.
 
 ## Etapa 19 · Sistema de salas y partidas
 
 El propietario cerró 19.10 el 12 de diciembre de 2026 tras la auditoría técnica y documental de ChatGPT en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. [Informe preservado](tasks/history/019_10.md). 15/15 criterios, 8/8 observaciones, nueve hallazgos y trece decisiones. Avance tras 19.10 de 1/15. Actualmente hay 2/15 cierres formales.
 
-19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar. D19-07 y CD19.11-04 resueltos. [Cierre documental anterior](tasks/history/019_11.md) publicado en 5d56f8dff07ff1e6549627b878121187fa327d72 tras verificar las 72 decisiones. La evidencia de 19.10 no se contabiliza de nuevo.
+19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. La intervención integral posterior cubre 19.13 a 19.24. D19-07 y CD19.11-04 resueltos. [Cierre documental anterior](tasks/history/019_11.md) publicado en 5d56f8dff07ff1e6549627b878121187fa327d72 tras verificar las 72 decisiones. La evidencia de 19.10 no se contabiliza de nuevo.
 
 ## 19.12 · Persistencia
 
-MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 29 tablas, 16 pasos registrados y dos triggers. Las [pruebas y limitaciones](tasks/history/019_12.md) distinguen la persistencia validada de la coordinación futura. Sigue vigente la [autonomía permanente](../AGENTS.md). SEC-18.8-01 bloquea la exposición pública.
+MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 29 tablas, 16 pasos registrados y dos triggers. Las [pruebas y limitaciones](tasks/history/019_12.md) distinguen la persistencia validada de la coordinación futura. Sigue vigente la [autonomía permanente](../AGENTS.md). SEC-18.8-01 se resolvió en 19.23.
+
+## 19.13–24 · Integración local
+
+Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Informe y pruebas](tasks/TASK_REPORT.md). La publicación, la auditoría externa y la aprobación formal siguen pendientes. Etapa 20 sin iniciar.

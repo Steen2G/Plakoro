@@ -396,11 +396,9 @@ async function configurarAtaquesPerfil(
         throw new Error('ATAQUES_DUPLICADOS');
     }
 
-    const conexion = await pool.getConnection();
-
-    try {
-
-        await conexion.beginTransaction();
+    await require('../utils/Coordinar').transaction(async conexion=>{
+        const miembro = await require('../utils/Coordinar').perfil(conexion,usuario);
+        await verificarUsuarioSinPartidaActiva(usuario,conexion);
 
         // Verificar propiedad del perfil,
         // desbloqueo y disponibilidad del personaje
@@ -424,7 +422,7 @@ async function configurarAtaquesPerfil(
                 AND pp.id_usuario = ?
                 AND p.activo = 1
 
-            FOR UPDATE
+            FOR UPDATE OF pp FOR SHARE OF p,up
 
         `, [perfil, usuario]);
 
@@ -433,11 +431,6 @@ async function configurarAtaquesPerfil(
         }
 
         const datosPerfil = perfiles[0];
-
-        await verificarUsuarioSinPartidaActiva(
-            usuario,
-            conexion
-        );
 
         // Verificar que los cuatro ataques
         // sean compatibles con el personaje
@@ -458,7 +451,7 @@ async function configurarAtaquesPerfil(
                 WHERE pa.id_pj = ?
                     AND a.activo = 1
                     AND e.activo = 1
-                    AND a.id_ataque IN (?, ?, ?, ?)
+                    AND a.id_ataque IN (?, ?, ?, ?) FOR SHARE
 
             `, [
                 datosPerfil.id_pj,
@@ -490,7 +483,9 @@ async function configurarAtaquesPerfil(
             throw error;
         }
 
-        // Eliminar la configuración anterior
+        const [previos] = await conexion.execute('SELECT posicion,id_ataque FROM perfil_ataque WHERE id_perfil=? ORDER BY posicion FOR UPDATE',[perfil]);
+        if (previos.length === 4 && previos.every((a,i)=>a.posicion===i+1 && a.id_ataque===idsAtaques[i])) return;
+        await require('../utils/Coordinar').invalidar(conexion,miembro,perfil);
 
         await conexion.execute(`
             DELETE FROM perfil_ataque
@@ -530,20 +525,7 @@ async function configurarAtaquesPerfil(
             WHERE id_perfil = ?
         `, [perfil]);
 
-        // Confirmar cambios
-
-        await conexion.commit();
-
-    } catch (error) {
-
-        await conexion.rollback();
-
-        throw error;
-
-    } finally {
-
-        conexion.release();
-    }
+    });
 
     // Devolver la configuración actualizada
 

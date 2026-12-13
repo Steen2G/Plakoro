@@ -40,7 +40,7 @@ async function registrar(req, res) {
             });
         }
 
-        console.error('Error al registrar usuario:', error.message);
+        console.error('Error al registrar usuario:', 'ERROR_INTERNO');
 
         return res.status(500).json({
             estado: 'ERROR',
@@ -92,7 +92,7 @@ async function login(req, res) {
             });
         }
 
-        console.error('Error al iniciar sesión:', error.message);
+        console.error('Error al iniciar sesión:', 'ERROR_INTERNO');
 
         return res.status(500).json({
             estado: 'ERROR',
@@ -117,7 +117,7 @@ async function listarPersonajes(req, res) {
 
     } catch (error) {
 
-        console.error('Error al consultar personajes:', error.message);
+        console.error('Error al consultar personajes:', 'ERROR_INTERNO');
 
         return res.status(500).json({
             estado: 'ERROR',

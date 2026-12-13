@@ -18,10 +18,11 @@ const ident = name => { assert(/^[a-z0-9_]+$/.test(name)); return mysql.escapeId
 
 async function open(database,admin=false) {
     assert(isolated.test(database) || database==='plakoro' || (admin && database==='information_schema'));
-    const e=require('dotenv').parse(fs.readFileSync(path.resolve(__dirname,'../.env')));
+    const e=require('dotenv').parse(fs.readFileSync(process.env.PLAKORO_MIGRATION_ENV || path.resolve(__dirname,'../.env')));
     assert(['localhost','127.0.0.1','::1'].includes(e.DB_HOST) && e.DB_NAME==='plakoro');
     const opts={host:e.DB_HOST,port:Number(e.DB_PORT),user:e.DB_USER,password:e.DB_PASSWORD,database};
-    if(process.env.PLAKORO_RSA_FILE) opts.serverPublicKey=fs.readFileSync(process.env.PLAKORO_RSA_FILE,'utf8');
+    const key=process.env.PLAKORO_RSA_FILE || e.PLAKORO_RSA_FILE;
+    if(key) opts.serverPublicKey=fs.readFileSync(key,'utf8');
     const db=await mysql.createConnection(opts);
     try {
         const [m]=await query(db,'SELECT DATABASE() db,SHA2(@@server_uuid,256) uuid,@@foreign_key_checks fk,@@autocommit ac,@@sql_mode mode');

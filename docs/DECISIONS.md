@@ -75,7 +75,7 @@ Se centralizó la regla en ProfileGuard y se conservó FOR UPDATE. No se modific
 
 ## 18.8 · Aislamiento y transporte HTTP
 
-Limitar las escrituras de prueba a esquemas temporales con credenciales sintéticas. No exponer el servidor aislado fuera de loopback. Rechazar contenido no JSON en las modificaciones de dados. El restablecimiento sin cuerpo sigue permitido. SEC-18.8-01 queda pendiente de una decisión de privilegios mínimos para la conexión principal.
+Limitar las escrituras de prueba a esquemas temporales con credenciales sintéticas. No exponer el servidor aislado fuera de loopback. Rechazar contenido no JSON en las modificaciones de dados. El restablecimiento sin cuerpo sigue permitido. SEC-18.8-01 quedó pendiente hasta 19.23.
 
 ## Etapa 19 · Sistema de salas y partidas
 
@@ -97,7 +97,7 @@ Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.m
 | D19-12 | Crear la partida con configuración congelada y diferir el primer turno. |
 | D19-13 | Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido. |
 
-Diseño aprobado, pendiente de implementación.
+Diseño aprobado e integrado en la ejecución técnica de 19.13 a 19.24.
 
 ## Diseño funcional aprobado de 19.11
 
@@ -185,3 +185,7 @@ La [normativa de sala](GAME_RULES.md) desarrolla las decisiones. Las [máquinas 
 ## Aplicación en 19.12
 
 DF19-05 se concreta con PRIVADA_1V1 como única modalidad persistente. El propietario autorizó la migración principal después del ensayo aislado y la recuperación del respaldo, y fijó los [PS base](GAME_RULES.md) de los tres personajes en 120 configurables para nuevas altas. El máximo efectivo pertenece al jugador de partida. Se conserva la separación entre datos personales, captura y estado mutable. [Detalle técnico](DATABASE.md).
+
+## Ejecución integral autorizada el 13 de diciembre de 2026
+
+El propietario autorizó el desarrollo continuo hasta 19.24, la interfaz provisional y la separación de privilegios. D19-01 a D19-13 y DF19-01 a DF19-72 conservan su alcance. Se adoptaron como decisiones técnicas el número esperado para reintentar inicios, una sola autoridad de presencia por esquema y la sincronización por vistas autorizadas. SEC-18.8-01 quedó resuelto localmente. Continúan fuera de alcance el despliegue público y el combate. La aprobación formal corresponde al propietario después de la auditoría.

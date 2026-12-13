@@ -1,75 +1,66 @@
-# 19.12 · Implementación y validación de MySQL
+# Plakoro · Informe integral de la etapa 19
 
-## Dictamen
+13 de diciembre de 2026 · 19.12 a 19.24 · Entrega técnica local para auditoría
 
-Se completaron 19.12.1 a 19.12.6 en desarrollo. El propietario cerró 19.11 y autorizó tanto los PS oficiales como la migración de plakoro después de validar los entornos aislados y la restauración. Inicio limpio en main, HEAD y remoto 5d56f8dff07ff1e6549627b878121187fa327d72. Resultado local pendiente de revisión, publicación por el propietario, auditoría y cierre. 19.13 requiere autorización independiente.
+## Mandato y línea base
 
-## Cambios y criterios comprobados
+Implementar y validar el multijugador privado 1v1 hasta el inicio técnico, sin combate. El propietario autorizó ejecución continua, pruebas aisladas, cuentas y configuración local. Main limpia al inicio en 2c612b27b5d6643045a08e030653155137680505. HEAD, origin/main y la consulta directa de la referencia remota coincidieron. RoomService y BattleService estaban vacíos. Había persistencia y utilidades pero faltaban coordinación, transporte y vistas de sala. No se modificaron las reglas funcionales.
 
-1. database/schema.sql instala 29 tablas InnoDB y dos triggers sin GTID global. Se verificaron CHECK, UNIQUE, FK, límite de plazas, propiedad del perfil, preparación, invitación e inmutabilidad del host. La eliminación explícita de reservas seguida de cascadas elimina dependencias, incluidos estados y efectos con aplicador. Fallo inducido con restauración transaccional completa.
-2. server/utils/SnapshotV1.js valida contrato, relaciones y cardinalidades. MySQL restringe versión, origen y forma básica y protege la captura contra cambios. Venusaur, Charizard y Blastoise quedaron en 120 por ADD COLUMN con DEFAULT 120. En aislamiento se admitieron base 160 y máximo efectivo 200. Los PS actuales se limitan al intervalo entre cero y el máximo efectivo. Catálogo, perfil y captura quedan independientes del estado mutable.
-3. Membresía única, sala activa virtual única y reserva por usuario con FK compuestas. Se rechazaron duplicados y referencias cruzadas. Dos conexiones independientes comprobaron contención con error esperado 1205. Las simulaciones liberaron reservas. La coordinación futura debe exigir host presente, transiciones compatibles y reservas completas bloqueando usuarios en orden ascendente.
-4. Numeración desde 1 por sala bajo bloqueo, rollback sin salto, cancelación confirmada y siguiente número 2 tras reconectar, cambio de invitado y secuencias independientes. server/utils/CursorPartida.js limita páginas y desempata eventos por ID. El llamador debe autorizar eventos.
-5. database/migrations/019_12_salas.sql y 019_12_checksums.json con server/scripts/migrar1912.js controlan identidad, permisos, exclusión, puntos de control, estados UTC y diagnóstico. Instalación, actualización, recuperación y principal coinciden estructuralmente. server/utils/TiempoPartida.js simula reloj, vencimiento estricto, desconexión doble, pausas, versiones obsoletas y reinicios sin renovar recuperación. Persistencia real de tiempos y heartbeat. Sin integración de sockets ni reinicio real del servicio.
-6. Pruebas de instalación, actualización, interrupción y carga en esquemas separados. Se mantuvieron los entornos anteriores. Los scripts manuales prepararEntornoPostman y retirarEntornoPostman admiten la huella nueva y el manifiesto histórico de 26 tablas. Diagnóstico de retirada en seco correcto. Sin retirar ese entorno.
+Antes de sustituir el informe de 19.12 se comprobó que [la copia histórica](/docs/tasks/history/019_12.md) ya era idéntica al original. SHA-256 de ambos 72F498167CE123725BEAC43EEC1ED4EB8FB2BECC07B8678AC6DCD4D67A87127C. Históricos cerrados intactos.
 
-AGENTS.md prioriza implementación y pruebas autónomas. Se actualizaron CURRENT_TASK, TASK_REPORT, PROJECT_STATUS, PLAN_ETAPA_19, DATABASE, ARCHITECTURE, GAME_RULES y DECISIONS. Sin archivos eliminados. Informe 019_11 idéntico al informe sustituido, SHA-256 3de35e723e79f6e1f1e5813043f15696aaa1f5386ce3c11225e6d8217011a026. Copia íntegra de este informe en 019_12.md.
+## Cambios y decisiones
 
-## Evidencia de la instancia principal
+- 19.13. Nuevo server/utils/Coordinar.js. Bloqueos ascendentes, redescubrimiento con READ COMMITTED y reintentos limitados previos a confirmación. Se integró ProfileGuard existente en el orden común desde AttackService y DiceService. Registro en AuthService con locks compartidos de catálogo y lote de inicializarDadosPerfiles con usuarios primero. Ajustes de los dobles de pruebas AuthService, DiceService e inicializarDadosPerfiles para verificar las consultas nuevas.
+- 19.14–18. Implementación de RoomService y BattleService. Códigos criptográficos, selección y preparación propias, invalidación atómica, captura V1 desde MySQL, contador por sala, dos reservas y PS base, efectivos y actuales. PREPARACION y activación EN_CURSO en una transacción sin primer turno. El cliente envía el número esperado para deduplicar. Se comprueba la partida exacta en rendición o abandono y la versión del lobby en cierre o salida. Finalización interna para futura integración. Historial filtrado al usuario y revocado al salir.
+- 19.19–21. Nuevos routes/salas.js, services/Live.js y services/Presence.js. Controladores compartidos, JWT revalidado, canales por destinatario, expiración bajo bloqueo, ejecución única por esquema, presupuesto acumulado, pausa y recuperación. Modificados server.js y los controladores de autenticación, salud, personajes y ataques para limitar exposición y sanear errores. Contratos en [API](/docs/API.md). Colección tests/manual/Salas19.postman_collection.json sin credenciales.
+- Interfaz provisional en server/public/index.html, style.css y app.js. Cuenta, sesiones en memoria, selección y edición de ataques y chips, lobby, estado autorizado, temporizadores informativos, eventos, resultados, historial y revancha. DOM con textContent y CSP. Sin datos simulados.
+- 19.22–23. Nuevos tests/Salas19.test.js y tests/integration/{qa19,matrix19,security19,browser19,integridad19}.js. Scripts entorno19 y verificar19, soporte de clave pública en config/database.js y configuración administrativa separada en migrar1912.js. Actualizados .env.example y los dos manifiestos npm. Desarrollo con node --watch en vez de nodemon por dos avisos moderados de minimatch. Playwright Core, cliente Socket.IO y Prettier son dependencias de desarrollo.
+- 19.24. AGENTS, documentación de reglas, arquitectura, base, decisiones, API, plan, estado, tarea e informe. Ningún archivo eliminado. No se editaron schema.sql, los pasos 019_12 ni sus checksums.
 
-MySQL 26.7.0. SHA-256 de identidad ca0396ffea7b0ae63ffc40fd2d650af8d37199ab511550708e3c4724198e69fb. Antes de migrar se comprobó ausencia de actividad incompatible y de eventos programados en la base. Se repitió el control de sesiones durante la ejecución. El bloqueo nombrado solo excluye ejecutores cooperativos.
+## Evidencia local
 
-Respaldo completo con mysqldump mediante SSL, transacción consistente, triggers, rutinas, eventos, hex-blob, sin GTID global ni tablespaces. Archivo privado bajo %LOCALAPPDATA%/Plakoro-1912-*/plakoro.sql, 49055 bytes, acceso limitado al propietario, SYSTEM y administradores. Se restauró antes de aplicar DDL en un esquema aislado vacío. Coincidieron las 26 tablas, datos y contadores AUTO_INCREMENT. Se retiró únicamente ese clon de recuperación.
+Node 24.20.0. npm test ejecutó 552 pruebas, todas aprobadas sin omisiones. Incluye las regresiones existentes, validación de código, privacidad del lobby, lector de versión desconocida y COMMIT incierto. npm audit informó cero vulnerabilidades. Se verificaron los 13 contratos de la colección mediante lectura JSON y sustitución de variables. No se ejecutó la aplicación Postman.
 
-| SHA-256 | Valor |
-| --- | --- |
-| Respaldo verificado | 4f3c099faf999224a6180d9135bb4e9f5c55ddc8d54a1a1c6af48374eb32c69c |
-| SQL de migración LF | 80ff32e023ddba3225d209d84705518e7f693f7c0285483e1627bb636300bbc1 |
-| Estructura previa | 3d2e8d267ab48a64362575001b346213f1447ef8fcdcb5296ac15df3d57c39df |
-| Estructura final normalizada | b0f11d931ce39b9aa0c4c3983a1cda999ae39f2238c1b16dcbd736e20a04ca83 |
-| Datos originales antes y después | df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd |
-| perfil_chip | 1d6e287bf66c0e779966ff73e2074039df39e44e0f99c207af871b9dae172eb1 |
-| Datos completos al cierre, incluidas fechas del registro | 6c68497e48df8be8a18a57578d105ae53aa67f302dfa945cfccdf9a177767dfe |
+## Evidencia MySQL principal
 
-Lectura consistente con mysql2, filas serializadas en JSON y ordenadas, SHA-256 del arreglo por tabla y agregado del objeto de conteos y huellas por nombre ordenado. La proyección excluye solo las tres tablas nuevas y ps_maximos_base. Se conservaron las 305 filas de las 26 tablas y las 108 asociaciones perfil_chip. Final de 321 filas con 16 pasos APLICADA. Se verificaron 54 FK mediante antiuniones, cero huérfanos. Sin fixtures en principal.
+La autenticación inicial de mysql2 exigía clave pública. La conexión local por TLS permitió verificar la instancia y obtener la clave RSA del servidor para conexiones posteriores. No se habilitó recuperación de claves arbitrarias. La comprobación administrativa de 19.12 antes y después validó 29 tablas, 16 pasos aplicados, 54 claves foráneas mediante antiuniones, cero huérfanos y tres personajes con base 120. Huella estructural b0f11d931ce39b9aa0c4c3983a1cda999ae39f2238c1b16dcbd736e20a04ca83. La proyección de 305 filas en 26 tablas, incluidas las 108 asociaciones perfil_chip, conservó df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd.
 
-### Incidencias resueltas
+No fue necesario aplicar DDL sobre las tablas principales. No se generó un respaldo nuevo ni se contabiliza la restauración histórica. Se crearon dos identidades localhost con contraseñas aleatorias y concesiones separadas. La cuenta administrativa permanece sin cambios y fuera del arranque normal. Se restringió la ACL de .env al propietario, administradores locales y SYSTEM. Los ficheros externos de configuración son privados del propietario. La identidad de servicio configurada en el .env ignorado y la de QA tienen 24 entradas de SHOW GRANTS cada una, sin roles activos ni privilegios globales efectivos. La auditoría de QA comprobó denegación de lectura sobre plakoro y de modificación de snapshot. No hubo pruebas de escritura sobre datos principales.
 
-En aislamiento se sustituyó la columna generada almacenada incompatible con cascada por una virtual indexada. En principal el ejecutor se detuvo tras los pasos 4, 9 y 10 por diferencias entre índices FK implícitos y explícitos del esquema de ensayo. Se contrastó DDL y conservación de datos. Se normalizaron la redundancia de fk_participante_usuario cubierta por uq_miembro, nombres equivalentes de índices de origen de estados y efectos y orden de índices. Se reanudó desde puntos comprobados sin cambiar el SQL ni su checksum. Se sincronizó schema.sql y repitió la comparación. No se presupuso rollback de DDL.
+Al arrancar la aplicación con la conexión restringida, web, salud y cliente Socket.IO devolvieron 200 y actual sin JWT devolvió 401. Se registró una ejecución normal en servidor_estado. El total pasó de 321 a 322 filas, huella final 494d8ac671ca2bf8abc794c098ee188ccd1c2ba2c31e04512093857d4ca718e4. Sin fixtures de juego en principal. SEC-18.8-01 resuelto para la instalación local.
 
-## Reproducción y pruebas actuales
+## Evidencia MySQL aislada
 
-Desde server ejecutar node --test --test-reporter=spec tests/*.test.js. Para los cuatro destinos usar node tests/integration/preparar1912.js --mysql-aislado y las suites estructura1912.js y carga1912.js con el mismo indicador en ese directorio. base1912.sql reproduce la estructura previa vacía y snapshotSintetico.js aporta capturas de prueba. Persistencia1912.test.js cubre utilidades. Conservar destinos para inspección y usar sufijos libres en repeticiones.
+- Se repitió preparar1912 para fresh_7d48bd85, upgrade_35210d2a, failure_aebc95f1 y load_7821d11d con prefijo plakoro_test_1912_. Todos alcanzaron la huella estructural principal. Se interrumpió el paso 6 en el destino de fallo, se comprobó detección de registro incorrecto y reanudación. estructura1912 verificó restricciones, cascadas, espera 1205 y rollback. carga1912 alcanzó 10, 100 y 1000 salas con 100, 1000 y 10000 partidas respectivamente. Son pruebas de persistencia local.
+- QA separada con catálogos copiados sin cuentas personales. Las pruebas usan IDs recuperados de la instancia. Los esquemas aislados se conservan. La prueba de suspensión emplea una conexión administrativa solo en QA y restaura la cuenta sintética. La auditoría de todas las FK requiere lectura administrativa porque las cuentas de juego no leen tablas de combate futuro.
+- C19-01 a 14 cubren capacidad, duplicados, configuración, cierre, inicialización y dos salas. C19-15 a 19 verifican rollback de participantes y capturas, interbloqueo real provocado mediante orden inverso en el test, pérdida de respuesta al confirmar y reconexión. C19-20 se prueba en security19 interrumpiendo la emisión tras confirmar. C19-21 a 29 cubren resultados excluyentes, salidas, eliminación, rollback y reintentos. C19-30 a 36 cubren vencimientos, pérdida de conexión, reconexiones, callback obsoleto, recuperación y revocación. Se usaron barreras de conexiones con threadId distintos en las carreras, reloj controlado para límites y orden de eventos, e inyección de errores antes y después del COMMIT. Los casos deterministas no pretenden agotar todos los intercalados posibles.
+- SEC-19-01 a 03 y 11. Se denegaron accesos horizontales, suplantación del host, lectura tras salir, perfil ajeno e historial de un invitado anterior. Se comprobó la recuperación propia al reingresar, la vista privada de Enekoro y los cursores. SEC-19-04 a 06 se cruzaron con C19-01 a 10. SEC-19-07 verificó formato y HTTP 429. SEC-19-08 y 09 cubrieron suscripción ajena, varias pestañas, JWT vencido y suspensión en caliente. SEC-19-10 retuvo una transacción antes de forzar rollback sin evento visible y provocó un fallo posterior a COMMIT. SALAS INTERNO y EMISION_FALLIDA son los diagnósticos inducidos. SEC-19-12 incluye reinicio real y reloj controlado. SEC-19-13 cubre JSON malformado, tipos, campos de resultado y código inválido. Además se probaron 32 lecturas concurrentes.
+- Chrome local con dos contextos separados. Registro, inicio de sesión, creación, ingreso, selección, guardado de ataques y Enekoro, preparación, inicio, privacidad, desconexión, reanudación, terminación y nuevo proceso Node sobre el mismo puerto, rendición, resultado, historial, segunda partida, salida y cierre. Se comprobó el evento de recuperación en la partida de prueba.
 
-- plakoro_test_1912_fresh y variante _a52b956f instalaron la estructura objetivo.
-- plakoro_test_1912_upgrade conserva un ensayo inicial parcial sin datos personales. Las variantes _eaed74e9 y _4f6c4be8 completaron la actualización.
-- plakoro_test_1912_failure y variante _be549a3b comprobaron interrupción tras seis pasos, reanudación y rechazo de checksum modificado y duplicación.
-- plakoro_test_1912_load midió diez partidas terminadas por sala y un evento por partida. El host sintético repetido sirve para medir consultas, sin simular usuarios concurrentes reales.
+## Fallos corregidos
 
-Mediciones puntuales con EXPLAIN ANALYZE y performance_schema. Orden de consultas historial, eventos e invitación. Índices en bytes de salas, partidas y eventos respectivamente.
+Los dobles antiguos presuponían un orden de consultas anterior. Se ajustaron manteniendo la denegación del perfil ajeno. Las altas y configuraciones simultáneas reprodujeron interbloqueos. Se redujeron bloqueos de rango mediante READ COMMITTED y se protegió el cambio de orden de ataques que inicialmente conservaba la preparación. Se ajustaron los casos de dos códigos diferentes y la reconexión previa a revancha para respetar los requisitos reales. El envío fallido de una vista se vuelve a intentar al sincronizar.
 
-| Salas / partidas | ms | Filas examinadas | Esperas LOCK_TIME µs | Bytes de índices |
-| --- | --- | --- | --- | --- |
-| 10 / 100 | 1.27 / 0.79 / 1.42 | 10 / 1 / 1 | 2 / 3 / 2 | 49152 / 81920 / 49152 |
-| 100 / 1000 | 0.49 / 0.64 / 0.64 | 10 / 1 / 1 | 1 / 2 / 3 | 49152 / 114688 / 98304 |
-| 1000 / 10000 | 1.24 / 0.73 / 0.51 | 10 / 1 / 1 | 6 / 3 / 3 | 81920 / 770048 / 655360 |
+Las comprobaciones iniciales de cierre por sala no bastaron. La revisión general encontró 14 participaciones sintéticas sin padre en QA. Un caso de tres partidas reprodujo cuatro restos adicionales al borrar solo la sala. Se implementó eliminación secuencial por clave y verificación previa al COMMIT. La repetición con tres partidas produjo cero restos. Se retiraron exclusivamente las 18 participaciones huérfanas identificadas de cuentas @example.invalid en la QA creada por esta intervención. Se incorporó DELETE sobre partidas en cada esquema para su cuenta específica. El permiso directo de borrado sobre partida_jugador sigue ausente. La causa interna del comportamiento de la cascada anidada no está determinada. No usar borrado directo de salas fuera del servicio.
 
-Rango inverso cubierto por uq_partida_numero, consulta cubierta por idx_evento_partida_fecha y búsqueda constante por invitación. Sin extrapolar a carga HTTP.
+## Reproducción y límites
 
-### Regresión
+Desde server con las dependencias del lockfile y la configuración local ya preparada, usar npm start y abrir http://127.0.0.1:3000 con el puerto predeterminado. Para probar dos cuentas usar dos sesiones. Conservar una conexión válida por jugador. Detener con Ctrl+C. Usar npm test, npm audit y node scripts/verificar19.js para comprobaciones locales y lectura de la identidad principal. npm run test:19 requiere el entorno privado descrito en [DATABASE](/docs/DATABASE.md), Chrome instalado y la instancia de QA disponible. Ejecutar la suite en serie. Para la regresión de persistencia usar el entorno administrativo de migración y node tests/integration/preparar1912.js --mysql-aislado seguido de estructura1912.js y carga1912.js con el mismo argumento y sus respectivos nombres nuevos de fresh y load.
 
-- Locales aprobadas 548 (21 nuevas), seguridadPostman 46 y auditarPostman 14. Se corrigió un resultado indefinido en PE19 para devolver booleano.
-- MySQL aislado con --mysql-aislado, todas aprobadas. integralDados 36, bloqueoPerfiles 30, bloqueoPerfilesHTTP 15, dadosHTTP 40, registro 29, inicializarDadosPerfiles 28 y autenticacion 29. Se adaptaron fixtures de dados y bloqueo a plazas y tiempos obligatorios tras fallos I04 y H04. HTTP local transitorio, puerto 3001 sin escucha al finalizar.
-- Principal por lectura tras migrar. auditoriaDados.mysql.js --solo-lectura superó V01 a V42 con comparación DDL sin diferencias y cambio previsto del catálogo en H.1. inicializarDadosPerfiles --dry-run --database=plakoro terminó en LECTURA_FINALIZADA. migrar1912.js --verificar-plakoro confirmó integridad.
+Las comprobaciones de esta intervención no incluyen las antiguas colecciones manuales ni todas las suites históricas de 18.x. Las cifras anteriores no se suman. El transporte local usa una autoridad por esquema y conciliación periódica. La notificación transitoria tras eliminar la sala no tiene entrega durable. La recuperación depende de los últimos instantes confirmados. No se evaluó despliegue público ni capacidad distribuida. El motor futuro debe conservar los bloqueos, extender la verificación de dependencias y usar la finalización interna. No se inició la etapa 20.
 
-Se mantienen VS19, VE19, PE19, IN19, PI19, PM19 y VA19 como familias de validación. C19-01 a C19-36 siguen en el plan para integración. No se atribuye cobertura integral de esos escenarios ni se suman los 717 resultados históricos. Sin ejecución de la colección completa por CLI Postman. Las BD19-01 a BD19-105 están aprobadas sin texto individual disponible para asignar correspondencias. SEC-18.8-01 impide exposición pública. No se cambiaron privilegios, credenciales ni mecánicas. Sin pasivas, evolución, rutas nuevas, commit ni push.
+## Resultado y continuidad
 
-## Propuesta para GitHub Desktop
+Tras corregir el borrado, qa19, los 35 casos de matrix19 y el caso 20 de security19 terminaron correctamente. En esa ejecución conjunta, Chrome agotó la espera al guardar ataques del invitado. Un aviso de preparación del rival podía reemplazar el formulario antes de guardar la selección. Se separó el refresco de miembros del editor y se añadió una aserción sobre el borrador. Se repitió browser19 dos veces consecutivas con éxito y se verificó de nuevo la integridad. Los resultados corresponden a esas ejecuciones por componente. La repetición final de npm run test:19 terminó con código 0, incluidos los 36 casos, los controles SEC-19-01 a 13, Chrome y la verificación independiente de las 54 FK sin huérfanos. QA quedó sin salas, partidas activas ni reservas.
+
+Dictamen técnico local favorable para los 37 objetivos de software y verificación de la consigna. La [planificación](/docs/PLAN_ETAPA_19.md) reserva 19.24.7 y la aprobación del criterio 15 de 19.29 para la auditoría posterior a publicación y la decisión expresa del propietario. La entrega queda en el árbol de trabajo de main con cambios sin commit. Sin push, cambio de rama ni exposición pública. Siguiente acción fuera de esta ejecución autónoma, revisión de notas y publicación por el propietario mediante GitHub Desktop para la auditoría externa. No comenzar otra etapa.
+
+## GitHub Desktop
 
 **Summary**
 
-19.12 · Migrar y validar la persistencia de salas y partidas 1v1
+Integrar salas privadas 1v1, recuperación persistente y web local de la etapa 19
 
 **Description**
 
-Incorporar instalación y migración verificable de 29 tablas, reservas exclusivas, snapshots V1, PS base configurables y recuperación temporal. Validar restricciones, numeración, cascadas, interrupciones, carga y regresiones. Registrar la restauración previa y la conservación de datos en plakoro. Mantener la coordinación de 19.13 pendiente de autorización.
+Coordinar perfiles, preparación, inicio, snapshots y resultados con MySQL. Incorporar API y Socket.IO con vistas por jugador, presupuestos de reconexión, revanchas e historial autorizado. Separar cuentas del backend y QA, comprobar eliminación de dependencias y añadir pruebas de concurrencia, seguridad y navegador. Conservar informes y dejar el combate diferido.

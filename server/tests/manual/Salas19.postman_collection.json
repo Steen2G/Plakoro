@@ -1,0 +1,249 @@
+{
+  "info": {
+    "name": "Plakoro 19",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "codigo",
+      "value": ""
+    },
+    {
+      "key": "sala",
+      "value": ""
+    },
+    {
+      "key": "partida",
+      "value": ""
+    },
+    {
+      "key": "perfil",
+      "value": ""
+    },
+    {
+      "key": "numero",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "crear",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/crear",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "ingresar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/ingresar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\":\"{{codigo}}\"}"
+        }
+      }
+    },
+    {
+      "name": "actual",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/actual"
+      }
+    },
+    {
+      "name": "perfil",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/perfil",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"perfil\":{{perfil}}}"
+        }
+      }
+    },
+    {
+      "name": "preparar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/preparar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"listo\":true}"
+        }
+      }
+    },
+    {
+      "name": "iniciar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/iniciar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"numero\":{{numero}}}"
+        }
+      }
+    },
+    {
+      "name": "partida",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/partida?sala={{sala}}&partida={{partida}}"
+      }
+    },
+    {
+      "name": "eventos",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/eventos?sala={{sala}}&partida={{partida}}"
+      }
+    },
+    {
+      "name": "historial",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/historial?sala={{sala}}"
+      }
+    },
+    {
+      "name": "rendirse",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/rendirse",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"partida\":{{partida}}}"
+        }
+      }
+    },
+    {
+      "name": "abandonar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/abandonar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"partida\":{{partida}}}"
+        }
+      }
+    },
+    {
+      "name": "salir",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/salir",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"numero\":{{numero}}}"
+        }
+      }
+    },
+    {
+      "name": "cerrar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/salas/cerrar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sala\":{{sala}},\"numero\":{{numero}}}"
+        }
+      }
+    }
+  ]
+}

@@ -285,9 +285,10 @@ async function guardar(db, perfil, actuales, destino) {
     return filas;
 }
 
-async function modificar(db, usuario, id, operacion, entrada) {
-    const perfil = await leerPerfil(db, usuario, id, ' FOR UPDATE');
+async function modificar(db, usuario, id, operacion, entrada, externo=false) {
+    const miembro = externo ? null : await require('../utils/Coordinar').perfil(db,usuario);
     await comprobarPartida(db, usuario);
+    const perfil = await leerPerfil(db, usuario, id, ' FOR UPDATE OF pp FOR SHARE OF up,p');
     const catalogo = await cargarCatalogo(db, perfil.id_pj, ' FOR SHARE');
     const actuales = await leerEquipados(db, id, ' FOR UPDATE');
     let destino;
@@ -300,6 +301,7 @@ async function modificar(db, usuario, id, operacion, entrada) {
         destino = (await leerPlantilla(db, catalogo, ' FOR SHARE')).filas;
     }
     const filas = await guardar(db, perfil, actuales, destino);
+    if (!coinciden(actuales,destino)) await require('../utils/Coordinar').invalidar(db,miembro,id);
     return { perfil, ...validarSeleccion(catalogo, filas, 'PERFIL_DADOS_INCOMPLETO') };
 }
 
@@ -307,10 +309,11 @@ async function cambiarPerfil(idUsuario, idPerfil, operacion, dados, conexion) {
     const usuario = identificador(idUsuario, 'ID_USUARIO_INVALIDO');
     const id = identificador(idPerfil, 'ID_PERFIL_INVALIDO');
     const entrada = operacion === 'configurar' ? validarEntrada(dados) : null;
-    if (conexion !== undefined) return modificar(conexion, usuario, id, operacion, entrada);
+    if (conexion !== undefined) return modificar(conexion, usuario, id, operacion, entrada,true);
 
     const db = await pool.getConnection();
     try {
+        await db.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         await db.beginTransaction();
         const resultado = await modificar(db, usuario, id, operacion, entrada);
         await db.commit();
@@ -336,6 +339,9 @@ function restablecerDadosPerfil(idUsuario, idPerfil) {
 }
 
 module.exports = {
+    async congelar(db,pj,id){
+        return validarSeleccion(await cargarCatalogo(db,pj,' FOR SHARE'),await leerEquipados(db,id,' FOR SHARE')).dados;
+    },
     obtenerCarasFijas: proteger(obtenerCarasFijas),
     obtenerCatalogoChips: proteger(obtenerCatalogoChips),
     obtenerDadosPersonaje: proteger(obtenerDadosPersonaje),

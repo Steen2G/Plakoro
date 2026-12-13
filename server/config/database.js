@@ -6,7 +6,9 @@ const databaseConfig = {
     database: process.env.DB_NAME,
     waitForConnections: true,
     connectionLimit: 10,
-    queueLimit: 0
+    queueLimit: 100,
+    timezone: 'Z',
+    ...(process.env.PLAKORO_RSA_FILE ? {serverPublicKey: require('fs').readFileSync(process.env.PLAKORO_RSA_FILE,'utf8')} : {})
 };
 
 module.exports = databaseConfig;

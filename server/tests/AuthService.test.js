@@ -27,6 +27,7 @@ class Base {
     eventos = [];
     equipos = new Map();
     cambios = [];
+    query(sql) { assert.equal(sql,'SET TRANSACTION ISOLATION LEVEL READ COMMITTED'); }
     beginTransaction() { this.eventos.push('inicio'); }
     commit() { this.eventos.push('commit'); }
     rollback() { this.eventos.push('rollback'); }

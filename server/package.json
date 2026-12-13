@@ -5,9 +5,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "seed:ataques": "node scripts/seedAtaques.js",
-    "seed:dados": "node scripts/seedDados.js"
+    "seed:dados": "node scripts/seedDados.js",
+    "test": "node --test tests/*.test.js",
+    "test:19": "node tests/integration/qa19.js && node tests/integration/matrix19.js && node tests/integration/security19.js && node tests/integration/browser19.js && node tests/integration/integridad19.js"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +25,8 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.2",
+    "socket.io-client": "^4.8.4"
   }
 }

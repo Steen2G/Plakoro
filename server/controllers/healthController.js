@@ -14,7 +14,7 @@ async function verificarEstado(req, res) {
         });
 
     } catch (error) {
-        console.error('Error en health check:', error.message);
+        console.error('Error en health check:', 'ERROR_INTERNO');
 
         res.status(500).json({
             estado: 'ERROR',

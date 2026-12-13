@@ -126,7 +126,7 @@ async function aplicar(c, dice, perfiles, detalle, informe) {
             exigir(r?.configuracion_completa === true, 'INICIALIZACION_INCOMPLETA');
         }
     }
-    const finales = await leer(c, consultas.perfiles + ' FOR UPDATE');
+    const finales = await leer(c, consultas.perfiles + ' FOR UPDATE OF pp');
     exigir(finales.length === perfiles.length, 'LOTE_MODIFICADO');
     for (const [i, p] of perfiles.entries()) {
         informe.perfilEnProceso = p.id_perfil;
@@ -157,9 +157,14 @@ async function ejecutar(args, pool, dice) {
         await c.query(aplicarCambios ? 'START TRANSACTION' :
             'START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
         abierta = true;
+        if (aplicarCambios) {
+            await leer(c,'SELECT id_usuario FROM usuarios ORDER BY id_usuario FOR UPDATE');
+            await leer(c,'SELECT id_sala FROM sala_participante ORDER BY id_sala FOR UPDATE');
+            await leer(c,'SELECT id_partida FROM partida_jugador ORDER BY id_partida FOR UPDATE');
+        }
         await estructura(c);
-        const bloqueo = aplicarCambios ? ' FOR UPDATE' : '';
-        const perfiles = await leer(c, consultas.perfiles + bloqueo);
+        const bloqueo = aplicarCambios ? ' FOR SHARE' : '';
+        const perfiles = await leer(c, consultas.perfiles + (aplicarCambios?' FOR UPDATE OF pp':''));
         r.encontrados = perfiles.length;
         r.detalle = [];
         for (const p of perfiles) {

@@ -39,6 +39,7 @@ beforeEach(() => {
         release() { eventos.push('release'); },
         execute(sql, [id] = []) {
             eventos.push(sql);
+            if(sql.includes('FROM usuarios') || sql.includes('FROM sala_participante')) return [[]];
             if (sql.includes('DATABASE() db')) return [[{ db: 'prueba', fk: 1, ck: 1 }]];
             if (sql.includes('information_schema.TABLES')) return [tablas.split(' ').map(nombre => ({ nombre }))];
             if (sql.includes('KEY_COLUMN_USAGE')) return [claves];

@@ -106,7 +106,7 @@ function manejarError(res, error, contexto) {
 
     console.error(
         `Error en ${contexto}:`,
-        error.message
+        'ERROR_INTERNO'
     );
 
     return res.status(500).json({

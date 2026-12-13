@@ -48,6 +48,7 @@ async function registrarUsuario(datos) {
 
         conexion = await pool.getConnection();
 
+        await conexion.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         await conexion.beginTransaction();
         transaccionIniciada = true;
 
@@ -93,7 +94,7 @@ async function registrarUsuario(datos) {
             FROM personajes
             WHERE nombre IN (?, ?, ?)
             AND activo = 1
-            ORDER BY id_pj FOR UPDATE`,
+            ORDER BY id_pj FOR SHARE`,
             ['Venusaur', 'Charizard', 'Blastoise']
         );
 

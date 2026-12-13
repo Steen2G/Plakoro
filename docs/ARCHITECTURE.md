@@ -2,11 +2,11 @@
 
 ## Servidor
 
-El backend usa Node.js y CommonJS. `server/server.js` carga la configuración con dotenv, configura CORS y JSON, monta cinco grupos de [rutas HTTP](API.md) en Express y abre el puerto configurado, con 3000 como valor por defecto.
+El backend usa Node.js y CommonJS. `server/server.js` carga la configuración con dotenv, configura CORS y JSON, monta seis grupos de [rutas HTTP](API.md) en Express y abre el puerto configurado, con 3000 como valor por defecto.
 
 | Componente | Responsabilidad actual |
 | --- | --- |
-| `server/routes/` | Vincula rutas de salud, autenticación, personajes, ataques y dados con sus controladores. |
+| `server/routes/` | Vincula rutas de salud, autenticación, personajes, ataques, dados y salas con sus controladores. |
 | `server/middleware/authMiddleware.js` | Verifica el JWT y consulta el estado, nombre y roles actuales en MySQL antes de construir `req.usuario`. |
 | `server/controllers/` | Lee parámetros y cuerpos, llama a los servicios y construye las respuestas. El controlador de autenticación firma el JWT y el de salud consulta directamente MySQL. |
 | `server/services/AuthService.js` | Registro, contraseñas con bcrypt, inicio de sesión y consulta de personajes desbloqueados. |
@@ -18,11 +18,11 @@ El backend usa Node.js y CommonJS. `server/server.js` carga la configuración co
 
 `registrarUsuario` abre una transacción, busca el rol `JUGADOR`, calcula el hash de la contraseña, crea el usuario y asigna el rol. Comprueba que Venusaur, Charizard y Blastoise estén activos. Para cada uno crea el desbloqueo en `usuario_personaje` y el perfil en `perfil_personaje`. Confirma al terminar y revierte la transacción iniciada si ocurre un error.
 
-Desde 18.7.9-G, `AuthService` conserva cada `insertId` de perfil. Solicita los personajes activos con `ORDER BY id_pj FOR UPDATE` antes de insertar las relaciones que los referencian. Con los tres perfiles creados, llama secuencialmente a `DiceService.inicializarDadosPerfil(idUsuario, idPerfil, conexion)` usando su propia conexión. Exige tres resultados con `configuracion_completa === true`. Solo `AuthService` confirma, revierte y libera. Un fallo conserva la causa técnica y cancela el alta completa. El login y las consultas mantienen intactos los perfiles.
+Desde 18.7.9-G, `AuthService` conserva cada `insertId` de perfil. Solicita los personajes activos con `ORDER BY id_pj FOR SHARE` antes de insertar las relaciones que los referencian. Con los tres perfiles creados, llama secuencialmente a `DiceService.inicializarDadosPerfil(idUsuario, idPerfil, conexion)` usando su propia conexión. Exige tres resultados con `configuracion_completa === true`. Solo `AuthService` confirma, revierte y libera. Un fallo conserva la causa técnica y cancela el alta completa. El login y las consultas mantienen intactos los perfiles.
 
 ## Servicio de dados
 
-`server/services/DiceService.js` ofrece [nueve funciones internas](API.md#dados). Las consultas del personaje no requieren desbloqueo y omiten los perfiles. Las del perfil exigen propietario, desbloqueo y personaje activo. El servicio reconstruye las caras por tipo e identificador ascendente, sin depender del orden del cuerpo JSON. Las lecturas no inicializan perfiles.
+`server/services/DiceService.js` ofrece [las funciones de dados](API.md#dados) y congelar para el snapshot. Las consultas del personaje no requieren desbloqueo y omiten los perfiles. Las del perfil exigen propietario, desbloqueo y personaje activo. El servicio reconstruye las caras por tipo e identificador ascendente, sin depender del orden del cuerpo JSON. Las lecturas no inicializan perfiles.
 
 Las tres operaciones de modificación comparten controles y persistencia. La inicialización puede participar en una transacción externa, de modo que el registro incluye el perfil y sus chips en una sola confirmación. Se documentan los [bloqueos y sus límites](DATABASE.md#transacciones-de-dados-del-perfil). El servicio no genera tiradas ni valida costes de combate.
 
@@ -35,15 +35,15 @@ Desde 18.7.9-F.1, tras comprobar el perfil y la partida, la inicialización vali
 | Comando | Función |
 | --- | --- |
 | `npm start` | Inicia `server.js`. |
-| `npm run dev` | Inicia el servidor con nodemon. |
+| `npm run dev` | Inicia el servidor con node --watch. |
 | `npm run seed:ataques` | Importa ataques y asociaciones de personajes desde los JSON de `database/ataques/`. |
 | `npm run seed:dados` | Importa caras fijas, chips y plantillas administrativas desde `database/dados/` en una única transacción. |
 
-Los dos importadores escriben en MySQL. El de dados conserva las coincidencias, incorpora faltantes y revierte la transacción si detecta discrepancias como caras distintas o chips sobrantes.
+Los dos importadores requieren una conexión administrativa separada y escriben en MySQL. El de dados conserva las coincidencias, incorpora faltantes y revierte la transacción si detecta discrepancias como caras distintas o chips sobrantes.
 
 ## Componentes pendientes
 
-Socket.IO figura como dependencia. El punto de entrada actual solo inicia Express y `server/sockets/` está vacío. Siguen pendientes los servicios de salas, batallas, daño y estados. El cliente previsto usa HTML, CSS, JavaScript y Phaser. Los archivos HTML, CSS y JavaScript de `client/` son todavía archivos vacíos.
+Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. Siguen pendientes combate y cliente definitivo.
 
 ## Herramienta administrativa de perfiles existentes
 
@@ -57,7 +57,7 @@ En [18.7.9-H.1](tasks/history/018_7_9_H_1.md) se utilizó la herramienta existen
 
 El [flujo integral](../server/tests/integration/integralDados.mysql.js) ejercita el importador, el registro, la autenticación, la personalización, la herramienta administrativa y el restablecimiento en un esquema desechable. La [auditoría de lectura](../server/tests/integration/auditoriaDados.mysql.js) compara la instalación de referencia con H.1 y vincula las consultas del servicio a una única conexión de solo lectura durante la prueba.
 
-Las [cinco rutas de dados](API.md#rutas-de-dados) separan el control HTTP del servicio. Quedan pendientes las pruebas de carga y la coordinación transaccional con el futuro inicio de partidas.
+Las [cinco rutas de dados](API.md#rutas-de-dados) separan el control HTTP del servicio. La coordinación común se incorporó en 19.13.
 
 ## Revalidación HTTP desde 18.7.10-A
 
@@ -71,7 +71,7 @@ La política de V1 usa `usuarios.estado` y el atributo `activo` de los recursos 
 
 `server/utils/ProfileGuard.js` exporta `ErrorProfileGuard`, `usuarioEnPartidaActiva(idUsuario, conexion)` y `verificarUsuarioSinPartidaActiva(idUsuario, conexion)`. El primero de los métodos devuelve un booleano; el segundo lanza `USUARIO_EN_PARTIDA` si corresponde. AttackService usa el segundo; DiceService usa el booleano y conserva su error de dominio. El módulo utiliza la conexión recibida y no administra transacciones ni escribe datos. Los servicios mantienen sus propias transacciones. La herramienta masiva conserva su consulta independiente.
 
-La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la lectura anterior de AttackService. Por sí sola no garantiza exclusión frente al inicio concurrente de partidas. [D19-05](DECISIONS.md) aprueba coordinar los servicios mediante bloqueos transaccionales comunes sobre filas de usuarios en MySQL. Adquirirlas en orden determinista antes de los perfiles sigue siendo una propuesta. El protocolo concreto y su implementación quedan pendientes.
+La consulta con FOR UPDATE conserva el criterio de DiceService y sustituye la lectura anterior de AttackService. Por sí sola no garantiza exclusión frente al inicio concurrente de partidas. [D19-05](DECISIONS.md) aprueba coordinar los servicios mediante bloqueos transaccionales comunes sobre filas de usuarios en MySQL. Coordinar adquiere los bloqueos antes de los perfiles.
 
 ## Servidor Postman aislado
 
@@ -79,7 +79,7 @@ Cuando se ejecuta directamente, server.js conserva el arranque del servidor de d
 
 Desde `server`, ejecutar `node tests/manual/auditarPostman.js` con el entorno preparado y las plantillas iniciales. Para una sesión interactiva usar `node tests/manual/servidorPostman.js` y detener con Ctrl+C. Para ejecutar la colección local o la suite automatizada, detener primero ese servidor. Cada programa inicia y cierra su propia instancia. La colección usa un entorno local de corta duración en el directorio privado. No importar el manifiesto en Postman ni subirlo al repositorio.
 
-## 19.11.6 · Arquitectura aprobada pendiente de implementación
+## 19.11.6 · Arquitectura aprobada
 
 El servidor autoriza cada transición y aplica los [plazos y resultados](GAME_RULES.md). Revalidar membresía, conectividad, configuración y vencimientos bajo la coordinación común de D19-05. Resolver carreras con operaciones idempotentes. Al iniciar, congelar en cada snapshot JSON versionado los cuatro ataques y tres Enekoro válidos. Diferir el primer turno. Serializar por destinatario. Publicar solo después de COMMIT. Tras reinicio reconstruir desde MySQL sin reutilizar conexiones y sin consumir presupuesto personal durante la recuperación especial. Estas obligaciones amplían el ProfileGuard existente.
 
@@ -251,8 +251,18 @@ Estos invariantes son requisitos de diseño, no garantías estructurales ya impl
 
 ### Alta y recuperación de membresía
 
-Bajo D19-05, crear e ingresar requieren revalidar exclusividad, capacidad y compatibilidad con partidas activas en la misma transacción. Recuperar una membresía existente es idempotente y no reinicia su preparación. Solo una nueva empieza en NO_PREPARADO. Las conexiones no multiplican membresías. El servidor deberá generar la invitación criptográficamente con 60 bits uniformes según [DF19-09 y DF19-10](GAME_RULES.md), sin regeneración manual ni historial permanente de códigos eliminados.
+Bajo D19-05, crear e ingresar requieren revalidar exclusividad, capacidad y compatibilidad con partidas activas en la misma transacción. Recuperar una membresía existente es idempotente y no reinicia su preparación. Solo una nueva empieza en NO_PREPARADO. Las conexiones no multiplican membresías. El servidor genera la invitación criptográficamente con 60 bits uniformes según [DF19-09 y DF19-10](GAME_RULES.md), sin regeneración manual ni historial permanente de códigos eliminados.
 
 ## Componentes internos de 19.12
 
-SnapshotV1 valida la captura antes de persistirla. CursorPartida limita y ordena las lecturas de historial y eventos con comprobación de pertenencia y participación en historial. El llamador debe autorizar el acceso a eventos. TiempoPartida resuelve plazos usando instantes efectivos y versiones. Son utilidades de servidor sin rutas nuevas. La coordinación futura bloqueará usuarios en orden ascendente y revalidará membresía, preparación, conectividad y reservas. Al borrar la sala deberá invalidar también permisos, cachés y temporizadores.
+SnapshotV1 valida la captura antes de persistirla. CursorPartida limita y ordena las lecturas de historial y eventos con comprobación de pertenencia y participación en historial. El llamador debe autorizar el acceso a eventos. TiempoPartida resuelve plazos usando instantes efectivos y versiones. RoomService y BattleService las integran con los contratos de sala.
+
+## 19.13–21 · Ejecución local
+
+Coordinar descubre miembros, bloquea sus filas de usuarios por ID ascendente y vuelve a leer sala, miembros, partida y jugadores. Repite la transacción si cambiaron los usuarios necesarios. Utiliza READ COMMITTED y hasta tres reintentos tras rollback por interbloqueo, espera agotada o redescubrimiento. Desde el envío del COMMIT no reintenta. La clave lógica del inicio es sala y número esperado. La consulta posterior permite resolver una respuesta perdida.
+
+Las escrituras estratégicas toman el bloqueo del usuario, su membresía y ProfileGuard antes del perfil. El lote administrativo ordena usuarios antes de miembros y jugadores. El alta ya posee el usuario insertado. Los bloqueos compartidos de catálogos y las FK pueden introducir esperas. Los cambios efectivos en perfiles seleccionados retiran la preparación en la misma transacción.
+
+RoomService gestiona el lobby y las lecturas autorizadas. BattleService construye las capturas, activa EN_CURSO y termina dentro de la transacción de sala. Los cierres y cancelaciones con eliminación pasan por [removeRoom](DATABASE.md#eliminación-con-varias-partidas). La función interna finish admite victoria o cancelación técnica bajo bloqueo. El combate futuro podrá llamarla sin exponer resultados elegibles por HTTP. El primer turno queda diferido.
+
+Live mantiene conexiones en memoria y usa Presence para cambios y conciliación cada 750 ms. Un bloqueo MySQL por esquema excluye otro coordinador. Las emisiones consultan el estado confirmado por destinatario. Se pueden agrupar cambios rápidos. Al reiniciar, la ejecución anterior acredita tiempo hasta el máximo entre transición y último heartbeat o apagado, acotado por el instante actual. El heartbeat de 10 s no garantiza una cota de pérdida. La recuperación especial conserva un límite previo y termina antes si vuelven ambos. Cada barrido vuelve a validar identidad y versión bajo bloqueo. Al primer vencimiento decide la conectividad efectiva antes de aceptar una reconexión coincidente. Los relojes se almacenan en UTC con cálculo en milisegundos.

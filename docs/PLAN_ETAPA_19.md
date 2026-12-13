@@ -1,21 +1,21 @@
 # Plan maestro de la etapa 19 · Sistema de salas y partidas
 
-La planificación está aprobada. Este registro recoge el alcance conocido al 12 de diciembre de 2026 y remite a las [decisiones D19-01 a D19-13](DECISIONS.md). La planificación y la autorización de ejecución se gestionan por separado.
+La planificación está aprobada. Este registro recoge el alcance conocido al 13 de diciembre de 2026 y remite a las [decisiones D19-01 a D19-13](DECISIONS.md). La planificación y la autorización de ejecución se gestionan por separado.
 
-| Área | Decisiones | Estado tras la migración 19.12 |
+| Área | Decisiones | Estado técnico al 13 de diciembre |
 | --- | --- | --- |
-| Salas, salida y preparación | D19-01 a 04, D19-10 | Dos plazas y membresía única protegidas. Faltan coordinación y transiciones. |
-| Concurrencia | D19-05 | ProfileGuard existente. Bloqueo común aprobado, pendiente de implementación. |
-| Creación e historial | D19-06, 08, 09 y 12 | Snapshot V1 disponible. Pendientes integración, primer turno diferido, reconexión y control de acceso al historial. |
+| Salas, salida y preparación | D19-01 a 04, D19-10 | Dos plazas y membresía única protegidas. Coordinación y transiciones verificadas. |
+| Concurrencia | D19-05 | Bloqueo ordenado y ProfileGuard integrados. |
+| Creación e historial | D19-06, 08, 09 y 12 | Snapshot V1, reconexión e historial autorizados. Primer turno diferido. |
 | Información del rival | D19-07 | Configuración privada y resultados compartidos. |
-| Transporte | D19-11 | HTTP existente para otros recursos. Socket.IO instalado, sin eventos de salas. |
-| Seguridad | D19-13 | Desarrollo aislado permitido. SEC-18.8-01 bloquea la exposición pública. |
+| Transporte | D19-11 | HTTP y Socket.IO integrados con la web local. |
+| Seguridad | D19-13 | SEC-18.8-01 resuelto. Uso local. |
 
 ## Seguimiento
 
 - 18.8 aprobada y cerrada. [Informe conservado](tasks/history/018_8.md).
 - 19.10 cerrada por el propietario el 12 de diciembre de 2026. [Informe](tasks/history/019_10.md).
-- 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
+- 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/TASK_REPORT.md). Pendientes auditoría externa y cierre formal. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
 
 ## A. Objetivo general
 
@@ -58,7 +58,7 @@ Preparar la infraestructura para el motor de combate posterior sin implementar t
 
 No introducir nuevas reglas funcionales.
 
-## C. Arquitectura preliminar
+## C. Arquitectura de la etapa
 
 Componentes previstos:
 
@@ -75,7 +75,7 @@ Componentes previstos:
 - Integración Socket.IO.
 - Autenticación y autorización de suscripciones.
 
-Los nombres definitivos y la distribución de archivos se concretarán durante las subetapas autorizadas.
+El módulo server/routes/salas.js agrupa rutas y controladores de sala y partida. La coordinación reside en utils/Coordinar y el transporte en services/Live y Presence.
 
 Principios:
 
@@ -95,23 +95,17 @@ Principios:
 - Conservación de los contratos HTTP existentes.
 - Pruebas mutables exclusivamente en entornos aislados.
 
-Orden preliminar de coordinación:
+Orden de coordinación:
 
 Usuarios → salas → partidas y participaciones → perfiles → catálogos y configuraciones → escrituras → COMMIT.
 
-Este orden deberá concretarse en 19.13, considerando bloqueos implícitos de claves foráneas, planes de ejecución, operaciones administrativas y posibles interbloqueos.
-
-No presentarlo como implementación existente ni garantía demostrada.
+La implementación se detalla en [arquitectura](ARCHITECTURE.md).
 
 ## D. Coordinación de ProfileGuard
 
 La consulta actual con FOR UPDATE no garantiza por sí sola la exclusión entre el inicio de una partida y una modificación concurrente de perfil.
 
-Los servicios actuales adquieren primero bloqueos sobre perfiles.
-
-La etapa 19 deberá establecer un recurso común por usuario, conforme a D19-05.
-
-Todas las operaciones relevantes deberán coordinarse mediante el protocolo común.
+Los servicios estratégicos bloquean primero al usuario conforme a D19-05. Las altas crean la fila dentro de su propia transacción.
 
 Incluir en el análisis:
 
@@ -140,7 +134,7 @@ Si el inicio de partida gana la coordinación:
 - La configuración queda congelada.
 - La modificación incompatible posterior debe rechazarse conforme al contrato de ProfileGuard.
 
-La estrategia de reintentos ante interbloqueos deberá diseñarse y probarse posteriormente.
+Coordinar limita los reintentos antes del COMMIT. C19-17 verifica la recuperación.
 
 ## E. Estados existentes y significado preliminar
 
@@ -204,7 +198,7 @@ El snapshot deberá ser independiente de cambios posteriores de perfiles y catá
 
 No implementar todavía la ejecución de efectos.
 
-La estructura exacta, validación y estrategia de persistencia se definirán en las subetapas correspondientes.
+SnapshotV1 valida la captura que BattleService persiste en partida_jugador.
 
 ## G. Inicio preliminar de partida
 
@@ -226,7 +220,7 @@ La operación de inicio deberá contemplar:
 14. Confirmar la transacción.
 15. Emitir las notificaciones correspondientes.
 
-La selección aleatoria deberá utilizar un mecanismo adecuado del servidor, como crypto.randomInt, sujeto al diseño posterior.
+El servidor selecciona al jugador inicial con crypto.randomInt.
 
 El cliente no podrá determinar el jugador inicial, puntos de salud ni configuración efectiva de partida.
 
@@ -282,13 +276,13 @@ Estado: 19.10 cerrada formalmente.
 - Reconexión y partidas sucesivas definidas.
 - Decisiones pendientes identificadas.
 
-19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar.
+19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/TASK_REPORT.md). Pendientes auditoría externa y cierre formal.
 
 ## 19.12 — Diseño y adecuación MySQL
 
 19.12.1 a 19.12.6 ejecutadas. [Evidencias](tasks/history/019_12.md). PS base 120 configurables, con máximo efectivo independiente.
 
-Alcance adicional aprobado para diseño futuro. Restricciones, clasificación, eliminación dependiente y temporizadores persistentes.
+Alcance aprobado. Restricciones, clasificación, eliminación dependiente y temporizadores persistentes.
 
 ### Subpasos
 
@@ -310,11 +304,11 @@ Alcance adicional aprobado para diseño futuro. Restricciones, clasificación, e
 - Pruebas realizadas en entorno autorizado.
 - Ausencia de modificaciones no autorizadas sobre plakoro.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.13 — Coordinación transaccional
 
-Alcance adicional aprobado para diseño futuro. Coordinación de inicio, cierre, salida, expiración y perfiles.
+Alcance aprobado. Coordinación de inicio, cierre, salida, expiración y perfiles.
 
 ### Subpasos
 
@@ -335,11 +329,11 @@ Alcance adicional aprobado para diseño futuro. Coordinación de inicio, cierre,
 - Interbloqueos gestionados de manera controlada.
 - Pruebas concurrentes y de regresión satisfactorias.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.14 — RoomService
 
-Alcance adicional aprobado para diseño futuro. Membresías, capacidad y eliminación.
+Alcance aprobado. Membresías, capacidad y eliminación.
 
 ### Subpasos
 
@@ -361,11 +355,11 @@ Alcance adicional aprobado para diseño futuro. Membresías, capacidad y elimina
 - Salida y cierre consistentes.
 - Operaciones concurrentes sin violación de invariantes.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.15 — Selección y preparación
 
-Alcance adicional aprobado para diseño futuro. Preparación, invalidación y privacidad.
+Alcance aprobado. Preparación, invalidación y privacidad.
 
 ### Subpasos
 
@@ -387,11 +381,11 @@ Alcance adicional aprobado para diseño futuro. Preparación, invalidación y pr
 - Solicitudes equivalentes no provocan invalidaciones innecesarias.
 - Información privada no expuesta al rival.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.16 — Snapshots
 
-Alcance adicional aprobado para diseño futuro. Snapshots y serialización diferenciada.
+Alcance aprobado. Snapshots y serialización diferenciada.
 
 ### Subpasos
 
@@ -412,11 +406,11 @@ Alcance adicional aprobado para diseño futuro. Snapshots y serialización difer
 - Independencia de modificaciones posteriores.
 - Inmutabilidad de la configuración congelada.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.17 — BattleService: inicio
 
-Alcance adicional aprobado para diseño futuro. Revalidación de conectividad.
+Alcance aprobado. Revalidación de conectividad.
 
 ### Subpasos
 
@@ -440,11 +434,11 @@ Alcance adicional aprobado para diseño futuro. Revalidación de conectividad.
 - Ausencia de partidas duplicadas.
 - Reversión completa ante fallos.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.18 — Ciclo de vida
 
-Alcance adicional aprobado para diseño futuro. Rendición, abandono, cancelación y partidas sucesivas.
+Alcance aprobado. Rendición, abandono, cancelación y partidas sucesivas.
 
 ### Subpasos
 
@@ -467,11 +461,11 @@ Alcance adicional aprobado para diseño futuro. Rendición, abandono, cancelaci�
 - Partidas sucesivas sin inconsistencias.
 - Primer turno todavía diferido.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.19 — API REST
 
-Alcance adicional aprobado para diseño futuro. Contratos HTTP correspondientes.
+Alcance aprobado. Contratos HTTP correspondientes.
 
 ### Subpasos
 
@@ -492,11 +486,11 @@ Alcance adicional aprobado para diseño futuro. Contratos HTTP correspondientes.
 - Integración con Express.
 - Compatibilidad con rutas existentes.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.20 — Socket.IO
 
-Alcance adicional aprobado para diseño futuro. Notificaciones, conectividad y revocación de suscripciones.
+Alcance aprobado. Notificaciones, conectividad y revocación de suscripciones.
 
 ### Subpasos
 
@@ -518,11 +512,11 @@ Alcance adicional aprobado para diseño futuro. Notificaciones, conectividad y r
 - Gestión de expiración y revocación.
 - Ausencia de notificaciones de operaciones revertidas.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.21 — Reconexión e historial
 
-Alcance adicional aprobado para diseño futuro. Reconexión, presupuestos, expiración y recuperación.
+Alcance aprobado. Reconexión, presupuestos, expiración y recuperación.
 
 ### Subpasos
 
@@ -544,11 +538,11 @@ Alcance adicional aprobado para diseño futuro. Reconexión, presupuestos, expir
 - Recuperación después de reiniciar el servidor.
 - Ausencia de duplicación de partidas.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.22 — Pruebas integrales
 
-Alcance adicional aprobado para diseño futuro. Pruebas funcionales y de concurrencia.
+Alcance aprobado. Pruebas funcionales y de concurrencia.
 
 ### Subpasos
 
@@ -571,11 +565,11 @@ Alcance adicional aprobado para diseño futuro. Pruebas funcionales y de concurr
 - Regresión de funcionalidades existentes.
 - Evidencias obtenidas exclusivamente en entornos autorizados.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.23 — Auditoría de seguridad
 
-Alcance adicional aprobado para diseño futuro. Seguridad de invitaciones, privacidad, eliminación y recuperación.
+Alcance aprobado. Seguridad de invitaciones, privacidad, eliminación y recuperación.
 
 ### Subpasos
 
@@ -597,11 +591,11 @@ Alcance adicional aprobado para diseño futuro. Seguridad de invitaciones, priva
 - Deuda técnica residual documentada.
 - Bloqueos de exposición pública identificados.
 
-Estado: pendiente.
+Estado técnico verificado.
 
 ## 19.24 — Documentación y cierre
 
-Alcance adicional aprobado para diseño futuro. Documentación y auditoría final.
+Alcance aprobado. Documentación y auditoría final.
 
 ### Subpasos
 
@@ -625,7 +619,7 @@ Alcance adicional aprobado para diseño futuro. Documentación y auditoría fina
 - Auditoría final de ChatGPT.
 - Aprobación expresa del propietario.
 
-Estado: pendiente.
+Documentación preparada. Pendientes 19.24.7 y la aprobación del criterio 15 de 19.29.
 
 ## 19.25 — Matriz preliminar de concurrencia
 
@@ -670,7 +664,7 @@ Estado: pendiente.
 
 ### Metodología de pruebas
 
-36 escenarios planificados, sin ejecutar en 19.11. Revalidar transaccionalmente y comprobar resultados y efectos persistidos.
+36 escenarios definidos en 19.11 y probados en 19.22. Revalidar transaccionalmente y comprobar resultados y efectos persistidos.
 
 - Utilizar conexiones MySQL independientes.
 - Emplear barreras deterministas de sincronización.
@@ -684,7 +678,7 @@ Estado: pendiente.
 - Documentar intercalaciones observadas.
 - Ejecutar escrituras únicamente en esquemas aislados autorizados.
 
-Esta matriz es preliminar y deberá concretarse durante las subetapas correspondientes.
+La matriz se ejecuta mediante matrix19.js y security19.js en 19.22. El informe distingue carreras con barreras de simulaciones temporales.
 
 No ejecutar estas pruebas en el cierre documental de 19.10.
 
@@ -705,7 +699,7 @@ No pertenecen a la etapa 19:
 - Matchmaking.
 - Rankings.
 - Historial permanente del jugador.
-- Interfaz gráfica.
+- Interfaz gráfica definitiva. La web provisional está autorizada.
 - Animaciones.
 
 La infraestructura podrá quedar preparada para estos componentes, pero no deberán implementarse sin autorización de las etapas correspondientes.
@@ -762,7 +756,7 @@ La infraestructura podrá quedar preparada para estos componentes, pero no deber
 | D19-12 | Crear la partida con configuración congelada y diferir el primer turno. |
 | D19-13 | Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido. |
 
-Diseño aprobado, pendiente de implementación.
+Implementación integrada en el backend local.
 
 D19-07 resuelta en 19.11.
 
@@ -792,7 +786,7 @@ Los criterios deberán concretarse y verificarse en las subetapas correspondient
 
 La etapa 19 es técnicamente viable conforme a la planificación aprobada.
 
-19.10 cerrada. 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. 19.13 sin iniciar.
+19.10 cerrada. 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/TASK_REPORT.md). Pendientes auditoría externa y cierre formal.
 
 La aprobación de la planificación no implica autorización anticipada de implementación.
 
@@ -813,7 +807,7 @@ La aprobación de la planificación no implica autorización anticipada de imple
 | ARQ-19-07 | Modalidades y clasificación de salas. |
 | ARQ-19-08 | Creación diferida del primer turno y su fecha límite. |
 
-Registrar los riesgos como asuntos pendientes de diseño, implementación y validación.
+El informe integral registra las verificaciones y las limitaciones locales.
 
 ## I. Riesgos de seguridad
 
@@ -833,7 +827,7 @@ Registrar los riesgos como asuntos pendientes de diseño, implementación y vali
 | SEC-19-12 | Recuperación inconsistente después de reinicio. |
 | SEC-19-13 | Entradas HTTP malformadas. |
 
-Estos identificadores representan riesgos preliminares que deberán evaluarse.
+Evaluación y cobertura en el informe integral.
 
 No clasificarlos automáticamente como vulnerabilidades confirmadas.
 
@@ -844,10 +838,10 @@ No clasificarlos automáticamente como vulnerabilidades confirmadas.
 | DT-19-01 | Contención sobre personajes compartidos. |
 | DT-19-02 | Coordinación entre registro y catálogos. |
 | DT-19-03 | Desbloqueos futuros fuera del alcance actual. |
-| DT-19-04 | Pruebas de carga pendientes. |
-| DT-19-05 | Autenticación persistente de conexiones. |
+| DT-19-04 | Carga local acotada. Pendiente caracterizar el escalado. |
+| DT-19-05 | JWT revalidado al sincronizar cada conexión. |
 
-Conservar SEC-18.8-01 como deuda pendiente y bloqueo previo a exposición pública.
+SEC-18.8-01 resuelto con cuentas locales separadas y concesiones verificadas. La exposición pública queda fuera de alcance.
 
 SEC-18.8-02 a SEC-18.8-05 permanecen resueltos dentro del alcance histórico probado.
 
@@ -864,6 +858,6 @@ La auditoría de línea base identificó:
 - Snapshots independientes inexistentes.
 - Orden de jugadores de partida limitado estructuralmente a dos posiciones.
 
-19.12 protege capacidad, membresías, identidad del host, partida activa por sala, reservas únicas y snapshots. El servicio deberá garantizar presencia del host y reservar a ambos participantes en la misma transacción.
+19.12 protege capacidad, membresías, identidad del host, partida activa por sala, reservas únicas y snapshots. El servicio garantiza la presencia del host y reserva a ambos participantes en la misma transacción.
 
 No modificar el esquema durante el cierre documental.

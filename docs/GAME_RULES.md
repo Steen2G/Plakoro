@@ -247,7 +247,7 @@ Si ambos están desconectados al primer vencimiento efectivo, cancelar sin ganad
 - Permitir recuperación anticipada cuando ambos participantes estén conectados y sincronizados.
 - Al finalizar el periodo especial, continuar los plazos correspondientes a los usuarios ausentes.
 
-La representación persistente y la recuperación exacta de temporizadores deberán diseñarse en las subetapas técnicas correspondientes.
+La persistencia y la recuperación de plazos se describen en [arquitectura](ARCHITECTURE.md).
 
 #### Partidas sucesivas
 

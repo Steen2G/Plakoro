@@ -46,6 +46,7 @@ class Conexion {
     lecturasPlantilla = 0;
     equipados = [];
 
+    query(sql) { assert.equal(sql,'SET TRANSACTION ISOLATION LEVEL READ COMMITTED'); }
     async beginTransaction() {
         this.eventos.push('inicio');
         this.antes = structuredClone(this.equipados);
@@ -62,6 +63,8 @@ class Conexion {
 
     async execute(sql, params) {
         assert.equal((sql.match(/\?/g) || []).length, params.length);
+        if(sql.includes('FROM usuarios')) { this.usuarioBloqueado=params[0]; return [[{estado:'ACTIVO'}]]; }
+        if(sql.includes('FROM sala_participante')) return [[]];
         if (sql.includes('FROM perfil_personaje')) {
             assert.match(sql, /JOIN usuario_personaje/);
             assert.match(sql, /p\.activo = 1/);
@@ -71,7 +74,7 @@ class Conexion {
                 params[1] === 7 ? [this.perfil] : []];
         }
         if (sql.includes('FROM partida_jugador')) {
-            assert.deepEqual(params, [7]);
+            assert.deepEqual(params, [this.usuarioBloqueado ?? 7]);
             assert.match(sql, /JOIN partidas/);
             assert.match(sql, /p\.estado\s+IN\s*\(\s*'PREPARACION'\s*,\s*'EN_CURSO'\s*\)/i);
             assert.doesNotMatch(sql, /conectado|estado_participacion/);
@@ -186,6 +189,7 @@ test('P11 equipado inactivo', async () => {
 test('P12 perfil ajeno', async () => {
     await rechazo(servicio.obtenerDadosPerfil(9, 8), 'PERFIL_NO_DISPONIBLE');
     await rechazo(servicio.configurarDadosPerfil(9, 8, dados), 'PERFIL_NO_DISPONIBLE');
+    assert.equal(db.usuarioBloqueado,9);
 });
 test('P13 sin desbloqueo', async () => {
     db.desbloqueado = false;

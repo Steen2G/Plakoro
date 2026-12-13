@@ -1,0 +1,83 @@
+body {
+  font: 16px/1.5 system-ui;
+  background: #101924;
+  color: #eef6ff;
+  margin: auto;
+  max-width: 960px;
+  padding: 3vw;
+}
+header,
+section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+header {
+  border-bottom: 1px solid #42546a;
+  padding: 16px 0;
+}
+strong {
+  letter-spacing: 0.16em;
+  color: #58e4c1;
+}
+#session {
+  margin-left: auto;
+}
+article {
+  padding: 20px;
+  background: #1d2c40;
+  border-radius: 18px;
+  margin: 14px 0;
+  flex: 1;
+  min-width: 220px;
+}
+input,
+select,
+button {
+  font: inherit;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid #536983;
+  margin: 4px;
+  color: inherit;
+  background: #132033;
+}
+button {
+  cursor: pointer;
+  background: #58e4c1;
+  color: #071d21;
+  font-weight: 650;
+  border: none;
+}
+button:hover {
+  background: #adffeb;
+}
+button.danger {
+  background: #ffbc95;
+}
+#notice,
+time {
+  color: #ffc593;
+  min-height: 24px;
+}
+h1,
+h2 {
+  line-height: 1.2;
+}
+h2 {
+  font-size: 1.2rem;
+}
+p {
+  overflow-wrap: anywhere;
+}
+body.busy main {
+  pointer-events: none;
+  opacity: 0.7;
+}
+code {
+  font-size: 1.4em;
+  letter-spacing: 0.08em;
+  color: #58e4c1;
+}
