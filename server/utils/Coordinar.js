@@ -104,4 +104,27 @@ async function room(uid, target, fn) {
     });
   });
 }
-module.exports = { rows, perfil, invalidar, transaction, room, check };
+// Las solicitudes HTTP pueden concurrir entre sí. Una observación de presencia
+// espera al lote anterior y establece una barrera para el siguiente.
+function timeline() {
+  let tail = Promise.resolve();
+  const pending = new Set();
+  function request(fn) {
+    const job = tail.then(fn);
+    pending.add(job);
+    const done = () => pending.delete(job);
+    job.then(done, done);
+    return job;
+  }
+  function exclusive(fn) {
+    const job = Promise.allSettled([tail, ...pending]).then(fn);
+    pending.clear();
+    tail = job.then(
+      () => {},
+      () => {},
+    );
+    return job;
+  }
+  return { request, exclusive };
+}
+module.exports = { timeline, rows, perfil, invalidar, transaction, room, check };

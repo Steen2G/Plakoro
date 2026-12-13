@@ -146,10 +146,41 @@ async function removeRoom(x) {
     x.id,
   );
   for (const { id_partida: id } of games) {
-    await x.q('DELETE FROM partidas WHERE id_partida=? AND id_sala=?', id, x.id);
-    for (const table of ['partida_jugador', 'partida_jugador_activo', 'partida_evento']) {
+    // Varias ramas de cascada confluyen en ataque. Cortar esa rama antes del padre.
+    const hits = await x.q(
+      'SELECT id_partida_ataque FROM partida_ataque WHERE id_partida=? ORDER BY id_partida_ataque FOR UPDATE',
+      id,
+    );
+    for (const hit of hits) {
+      await x.q(
+        'DELETE FROM partida_ataque WHERE id_partida_ataque=? AND id_partida=?',
+        hit.id_partida_ataque,
+        id,
+      );
       check(
-        !(await x.q('SELECT 1 FROM ' + table + ' WHERE id_partida=? LIMIT 1', id)).length,
+        !(
+          await x.q(
+            'SELECT id_partida_ataque FROM partida_tirada_dado WHERE id_partida_ataque=? LIMIT 1',
+            hit.id_partida_ataque,
+          )
+        ).length,
+        500,
+        'INTEGRIDAD',
+      );
+    }
+    const deletion = await x.q('DELETE FROM partidas WHERE id_partida=? AND id_sala=?', id, x.id);
+    check(deletion.affectedRows === 1, 500, 'INTEGRIDAD');
+    for (const table of [
+      'partida_jugador',
+      'partida_jugador_activo',
+      'partida_evento',
+      'partida_ataque',
+      'partida_turno',
+      'partida_efecto_temporal',
+      'partida_estado',
+    ]) {
+      check(
+        !(await x.q('SELECT id_partida FROM ' + table + ' WHERE id_partida=? LIMIT 1', id)).length,
         500,
         'INTEGRIDAD',
       );
@@ -213,7 +244,9 @@ WHERE id_partida=? AND sala_activa=?`,
   await q('DELETE FROM partida_jugador_activo WHERE id_partida=?', b);
   await q("UPDATE salas SET estado='PREPARANDO' WHERE id_sala=?", id);
   await q(
-    "UPDATE sala_participante SET estado_preparacion='NO_PREPARADO',vence_lobby=IF(conectado,NULL,DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 120 SECOND)) WHERE id_sala=?",
+    "UPDATE sala_participante SET estado_preparacion='NO_PREPARADO',desconexion_desde=IF(conectado,NULL,?),vence_lobby=IF(conectado,NULL,?) WHERE id_sala=?",
+    new Date(x.now),
+    new Date(x.now + 120000),
     id,
   );
   if (expired || result === 'RENDICION')
@@ -244,7 +277,7 @@ function view(p, js, uid) {
     id_ganador,
     id_usuario_inicial,
     motivo_expiracion,
-    recuperacion_hasta,
+    recuperacion_hasta: estado_operativo === 'RECUPERACION_SERVIDOR' ? recuperacion_hasta : null,
     jugadores: js.map((j) => {
       const s = j.snapshot_json;
       check(j.snapshot_version === 1 && s?.version === 1, 409, 'VERSION_DESCONOCIDA');

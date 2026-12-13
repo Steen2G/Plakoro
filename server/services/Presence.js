@@ -4,14 +4,17 @@ const { plazos, recuperar, resolver } = require('../utils/TiempoPartida');
 const battle = require('./BattleService');
 const { randomUUID } = require('crypto');
 const query = (...args) => rows(pool, ...args);
-async function expire(x, t) {
+async function expire(x, t, version = x.p?.version_temporal) {
   const { p, js, ms } = x;
   if (!p) {
-    const m = ms.find((m) => m.vence_lobby && +m.vence_lobby <= t);
-    if (m) {
+    const due = ms
+      .filter((m) => !m.conectado && m.vence_lobby && +m.vence_lobby <= t)
+      .sort((a, b) => a.vence_lobby - b.vence_lobby || b.es_host - a.es_host);
+    for (const m of due) {
       await battle.leave(x, m);
-      return { salida: m.id_usuario };
+      if (m.es_host) return { salida: m.id_usuario };
     }
+    if (due.length) return { salida: due[0].id_usuario };
     return;
   }
   if (p.recuperacion_hasta && t < +p.recuperacion_hasta) return;
@@ -24,8 +27,9 @@ async function expire(x, t) {
     })),
     t,
     p.version_temporal,
-    p.version_temporal,
+    version,
   );
+  if (result === 'OBSOLETO') return { obsoleto: true };
   if (result === 'CANCELAR_Y_ELIMINAR') {
     await battle.removeRoom(x);
     return { resultado: 'CANCELADA' };
@@ -65,22 +69,29 @@ async function change(x, m, on, t, deadline, spent) {
   if (j.conectado !== +on)
     await battle.event(x, on ? 'JUGADOR_RECONECTADO' : 'JUGADOR_DESCONECTADO', m.id_usuario);
 }
-async function sync(x, online, time = x.now, restart = null) {
+async function sync(x, online, time = x.now, restart = null, version = x.p?.version_temporal) {
   const { r, p, q, ms, js } = x;
   if (!r) return;
-  const t = restart ? Math.min(time, Math.max(restart.heartbeat, +(p?.transicion_utc || 0))) : time;
-  const expired = await expire(x, t);
+  const t = restart && p ? Math.min(time, Math.max(restart.heartbeat, +(p?.transicion_utc || 0))) : time;
+  const expired = await expire(x, t, version);
   if (expired) {
-    if (restart && expired.id_ganador === r.id_host && ms[0].conectado)
-      await change({ ...x, p: null }, ms[0], false, time);
+    // Si solo salió el invitado, aún hay que aplicar el cambio del host.
+    const host = ms.find((m) => m.es_host);
+    if (expired.id_ganador === r.id_host || (expired.salida && expired.salida !== r.id_host)) {
+      const on = !restart && online(host.id_usuario) && x.users.get(host.id_usuario).estado === 'ACTIVO';
+      if (+on !== host.conectado) await change({ ...x, p: null }, host, on, time);
+    }
     return expired;
   }
-  let until = p?.recuperacion_hasta ? +p.recuperacion_hasta : null;
-  if (restart && p && (!until || until <= t)) until = time + plazos.recuperacion;
+  // Conservar la marca de una recuperación agotada mientras siga la misma
+  // interrupción. Solo volver a OPERATIVA habilita una recuperación nueva.
+  let limit = p?.recuperacion_hasta ? +p.recuperacion_hasta : null;
+  if (restart && p && limit === null) limit = time + plazos.recuperacion;
   const connected = ms.map(
     (m) => !restart && online(m.id_usuario) && x.users.get(m.id_usuario).estado === 'ACTIVO',
   );
-  if (connected.every(Boolean) || until <= time) until = null;
+  if (connected.every(Boolean)) limit = null;
+  const until = limit > time ? limit : null;
   let changed = false;
   for (const [i, m] of ms.entries()) {
     const on = connected[i];
@@ -105,7 +116,7 @@ async function sync(x, online, time = x.now, restart = null) {
     await change(x, m, on, time, until, spent);
     changed = true;
   }
-  if (p && (changed || !!until !== !!p.recuperacion_hasta)) {
+  if (p && (changed || (!until && p.estado_operativo === 'RECUPERACION_SERVIDOR'))) {
     const status = until
       ? 'RECUPERACION_SERVIDOR'
       : connected.every(Boolean)
@@ -114,26 +125,34 @@ async function sync(x, online, time = x.now, restart = null) {
     await q(
       'UPDATE partidas SET estado_operativo=?,recuperacion_hasta=?,version_temporal=version_temporal+1,transicion_utc=? WHERE id_partida=?',
       status,
-      until ? new Date(until) : null,
+      limit !== null ? new Date(limit) : null,
       new Date(time),
       p.id_partida,
     );
     if (restart) await battle.event(x, 'RECUPERACION');
   }
 }
-async function sweep(online, notify, restart) {
+async function sweep(online, notify, restart, observed = Date.now()) {
   for (const expected of await query(
-    'SELECT s.id_sala,p.id_partida,p.version_temporal FROM salas s LEFT JOIN partidas p ON p.sala_activa=s.id_sala ORDER BY s.id_sala',
+    `SELECT s.id_sala,p.id_partida,p.version_temporal,
+      h.version_conexion hostVersion,g.id_usuario guest,g.version_conexion guestVersion
+      FROM salas s LEFT JOIN partidas p ON p.sala_activa=s.id_sala
+      JOIN sala_participante h ON h.id_sala=s.id_sala AND h.posicion=1
+      LEFT JOIN sala_participante g ON g.id_sala=s.id_sala AND g.posicion=2
+      ORDER BY s.id_sala`,
   )) {
     const out = await room(null, { sala: expected.id_sala }, (x) => {
       if (
+        x.ms[0]?.version_conexion !== expected.hostVersion ||
+        (x.ms[1]?.id_usuario ?? null) !== expected.guest ||
+        (x.ms[1]?.version_conexion ?? null) !== expected.guestVersion ||
         (x.p?.id_partida ?? null) !== expected.id_partida ||
         (x.p?.version_temporal ?? null) !== expected.version_temporal
       )
         return;
-      return sync(x, online, x.now, restart);
+      return sync(x, online, observed, restart, expected.version_temporal);
     });
-    if (out) notify(out);
+    if (out) await notify(out);
   }
 }
 async function boot() {

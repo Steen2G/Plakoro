@@ -62,9 +62,11 @@ async function api(path, data, method = 'POST') {
   }
   return Object.hasOwn(j, 'datos') ? j.datos : j;
 }
+let readVersion = 0;
 async function refresh() {
+  const version = ++readVersion;
   const r = await api('salas/actual');
-  render(r);
+  if (version === readVersion) render(r);
 }
 async function act(path, args = {}) {
   const result = await api('salas/' + path, args);
@@ -98,7 +100,7 @@ function login() {
     $('#session').textContent = me.nombre_usuario;
     button($('#session'), 'Cerrar sesión', logout);
     socket = io({ auth: { token } });
-    socket.on('estado', render);
+    socket.on('estado', () => refresh().catch((e) => note(e.message)));
     socket.on('resultado', (p) => {
       latest = p;
       note(summary(p));

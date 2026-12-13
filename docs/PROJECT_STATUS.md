@@ -67,4 +67,4 @@ MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 
 
 ## 19.13–24 · Integración local
 
-Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Informe y pruebas](tasks/TASK_REPORT.md). La publicación, la auditoría externa y la aprobación formal siguen pendientes. Etapa 20 sin iniciar.
+Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Entrega integral](tasks/history/019_24.md) publicada en 3954511. [Auditoría final](tasks/TASK_REPORT.md) con correcciones de integridad y presencia. Pendiente publicación de los ajustes y aprobación formal. Etapa 20 sin iniciar.

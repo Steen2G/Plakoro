@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const { verificarToken } = require('../middleware/authMiddleware');
 const rooms = require('./RoomService');
 const presence = require('./Presence');
-const { room } = require('../utils/Coordinar');
+const { room, timeline } = require('../utils/Coordinar');
 function auth(socket) {
   const token = socket.handshake.auth?.token;
   if (typeof token !== 'string' || token.length > 4096) throw Error('JWT');
@@ -30,6 +30,7 @@ async function attach(app, http) {
       ),
   });
   const active = new Map();
+  const order = timeline();
   const online = (id) => [...(active.get(id) || [])].some((s) => s.connected && s.data.exp > Date.now());
   const send = (s, k, v) => {
     try {
@@ -63,15 +64,19 @@ async function attach(app, http) {
       if (e.publicCode !== 'PLAZO_VENCIDO') s.disconnect(true);
     }
   }
-  function publish(result) {
-    if (result?.id_ganador)
-      for (const s of active.get(result.id_ganador) || []) {
-        auth(s)
-          .then(() => send(s, 'resultado', result))
-          .catch(() => s.disconnect(true));
+  async function publish(result) {
+    if (!result?.id_ganador) return;
+    for (const s of active.get(result.id_ganador) || []) {
+      try {
+        const id = await auth(s);
+        if (s.connected && s.data.exp > Date.now() && id === result.id_ganador)
+          send(s, 'resultado', result);
+      } catch {
+        s.disconnect(true);
       }
+    }
   }
-  app.locals.live = { online, publish };
+  app.locals.live = { online, publish, request: order.request };
   io.use(async (s, next) => {
     try {
       s.data.id = await auth(s);
@@ -82,14 +87,13 @@ async function attach(app, http) {
       next(Error('ACCESO_DENEGADO'));
     }
   });
-  const queues = new Map();
   let stopping = false;
-  function update(id) {
-    if (stopping) return Promise.resolve();
+  function update(id, socket) {
+    if (stopping) return;
     const t = Date.now(),
       on = online(id);
-    const pending = Promise.all([...queues.values()])
-      .then(async () => {
+    order
+      .exclusive(async () => {
         const result = await room(id, {}, (x) =>
           presence.sync(
             x,
@@ -97,16 +101,13 @@ async function attach(app, http) {
             t,
           ),
         );
-        publish(result);
+        await publish(result);
+        if (socket?.connected) await refresh(socket);
       })
       .catch((e) => {
-        if (e.status !== 403) console.error('PRESENCIA');
-      })
-      .finally(() => {
-        if (queues.get(id) === pending) queues.delete(id);
+        if (e.status === 403) socket?.disconnect(true);
+        else console.error('PRESENCIA');
       });
-    queues.set(id, pending);
-    return pending;
   }
   io.on('connection', (s) => {
     const id = s.data.id;
@@ -120,16 +121,21 @@ async function attach(app, http) {
       }
     });
     s.onAny(() => s.disconnect(true));
-    update(id).then(() => refresh(s));
+    update(id, s);
   });
   let busy = false;
   const tick = setInterval(async () => {
     if (busy) return;
     busy = true;
     try {
-      await Promise.all(queues.values());
-      if (!queues.size) await presence.sweep(online, publish);
-      for (const sockets of active.values()) for (const s of sockets) await refresh(s);
+      // Congelar instante y conexiones juntos antes de esperar MySQL.
+      const observed = Date.now();
+      const connected = new Set([...active.keys()].filter(online));
+      const views = [...active.values()].flatMap((group) => [...group]);
+      await order.exclusive(async () => {
+        await presence.sweep((id) => connected.has(id), publish, null, observed);
+        for (const s of views) if (s.connected) await refresh(s);
+      });
     } catch {
       console.error('SINCRONIZACION');
     } finally {
@@ -140,7 +146,7 @@ async function attach(app, http) {
     stopping = true;
     clearInterval(tick);
     io.close();
-    await Promise.all(queues.values());
+    await order.exclusive(() => {});
     await stop();
   };
 }

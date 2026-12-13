@@ -9,7 +9,7 @@
     "seed:ataques": "node scripts/seedAtaques.js",
     "seed:dados": "node scripts/seedDados.js",
     "test": "node --test tests/*.test.js",
-    "test:19": "node tests/integration/qa19.js && node tests/integration/matrix19.js && node tests/integration/security19.js && node tests/integration/browser19.js && node tests/integration/integridad19.js"
+    "test:19": "node tests/integration/qa19.js && node tests/integration/matrix19.js && node tests/integration/cascadas19.js && node tests/integration/presencia19.js && node tests/integration/security19.js && node tests/integration/browser19.js && node tests/integration/integridad19.js"
   },
   "keywords": [],
   "author": "",

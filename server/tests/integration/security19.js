@@ -205,13 +205,60 @@ async function test() {
   await until(() => a.view?.partida && b.view?.partida);
   assert(!('enekoro' in b.view.partida.jugadores[0]));
   await http(h, 'rendirse', { sala, partida });
-  await http(g, 'salir', { sala, numero: 1 });
+  // Retener una lectura Socket.IO ya autorizada mientras entra la salida HTTP.
+  const rooms = require('../../services/RoomService');
+  const read = rooms.run,
+    live = app.locals.live,
+    dispatch = live.request;
+  const held = Promise.withResolvers(),
+    release = Promise.withResolvers(),
+    queued = Promise.withResolvers();
+  const observed = [];
+  b.on('estado', (data) => observed.push(data?.id_sala ?? null));
+  let leaving;
+  try {
+    rooms.run = async (...args) => {
+      const result = await read(...args);
+      if (args[0] === g.id_usuario && args[1] === 'actual') {
+        held.resolve();
+        await release.promise;
+      }
+      return result;
+    };
+    const timeout = AbortSignal.timeout(10000);
+    const bound = (promise) =>
+      Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          timeout.addEventListener('abort', () => reject(Error('BARRERA')), { once: true }),
+        ),
+      ]);
+    await bound(held.promise);
+    live.request = (fn) => {
+      queued.resolve();
+      return dispatch(fn);
+    };
+    leaving = http(g, 'salir', { sala, numero: 1 });
+    await bound(queued.promise);
+    assert.equal(
+      (await sql('SELECT id_sala FROM sala_participante WHERE id_usuario=?', g.id_usuario)).length,
+      1,
+    );
+  } finally {
+    rooms.run = read;
+    live.request = dispatch;
+    release.resolve();
+  }
+  await leaving;
   await until(() => b.view === null);
   await http(g, 'partida' + params, null, 404);
   await http(third, 'ingresar', { codigo: codigo.toLowerCase() });
   assert.deepEqual(await http(third, 'historial?sala=' + sala), []);
   await http(third, 'eventos' + params, null, 404);
   await http(third, 'salir', { sala, numero: 1 });
+  assert.equal(b.shared, null);
+  assert.equal(observed.at(-1), null);
+  assert(!observed.slice(observed.indexOf(null)).some(Boolean));
   await http(g, 'ingresar', { codigo });
   assert.equal((await http(g, 'historial?sala=' + sala)).length, 1);
   await http(h, 'cerrar', { sala, numero: 1 });

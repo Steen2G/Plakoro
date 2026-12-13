@@ -71,15 +71,18 @@ for (const [get, schema] of [
       try {
         const a = validate(action, get ? req.query : req.body, get);
         const live = req.app.locals.live;
-        const data = await run(req.usuario.id_usuario, action, a, live?.online);
-        if (!get) {
-          try {
-            live?.publish(data);
-          } catch {
-            console.error('EMISION_FALLIDA');
+        const perform = async () => {
+          const data = await run(req.usuario.id_usuario, action, a, live?.online);
+          if (!get) {
+            try {
+              await live?.publish(data);
+            } catch {
+              console.error('EMISION_FALLIDA');
+            }
           }
-        }
-        res.json({ estado: 'OK', datos: data });
+          res.json({ estado: 'OK', datos: data });
+        };
+        await (live ? live.request(perform) : perform());
       } catch (e) {
         const status = e.publicCode ? e.status : 500;
         if (status === 500) console.error('SALAS', e.errno || 'INTERNO');

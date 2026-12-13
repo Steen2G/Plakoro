@@ -1,8 +1,7 @@
-# Etapa 19 · 19.24.7 · 13 de diciembre de 2026
+# AUD-19 · Auditoría técnica final · 13 de diciembre de 2026
 
-Inicio en main limpia 2c612b2. Autorización continua hasta 19.24. Multijugador privado local 1v1 implementado con perfiles, snapshots, inicio, pausa, recuperación, historial, revanchas y web. SEC-18.8-01 resuelto. Sin combate, publicación ni etapa 20.
+Base limpia y publicada 3954511d2c1d13ed7d8f6baddf4ba7f5edbb6bc6. AUD-19-01 a 04 corregidos y verificados en 19.24.7. Sin migraciones ni modificación de datos principales. Permisos locales de cierre ajustados. Todos los ensayos mutables en QA.
 
-- Local. 552 pruebas aprobadas y auditoría npm sin vulnerabilidades.
-- MySQL principal. 29 tablas, 16 pasos existentes verificados, sin migración adicional. 305 filas originales intactas y 108 asociaciones. Un registro operativo de servidor.
-- Aislamiento. Instalación, actualización, interrupción, carga, 36 escenarios C19, 13 riesgos SEC, navegador y reinicio real verificados. QA sin huérfanos en 54 FK. Se corrigieron interbloqueos, invalidación de ataques, eliminación de revanchas y pérdida del borrador web.
-- Sin fallos técnicos impeditivos conocidos. [Informe integral](TASK_REPORT.md). Siguiente paso de 19.24.7, revisión de notas, publicación por el propietario y auditoría externa antes de aprobación formal. Sin commit ni push automático.
+561 pruebas unitarias, npm run test:19 completo, 36 escenarios de concurrencia, 54 FK sin huérfanos y npm audit sin vulnerabilidades. Sin fallos técnicos impeditivos pendientes. Evitar DELETE directo de salas fuera del servicio. [Informe y límites](TASK_REPORT.md).
+
+Siguiente actividad, publicación por el propietario y auditoría externa de los ajustes antes del cierre formal. Sin commit ni push automático. Etapa 20 sin iniciar.

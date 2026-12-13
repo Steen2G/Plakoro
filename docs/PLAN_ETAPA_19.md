@@ -15,7 +15,7 @@ La planificación está aprobada. Este registro recoge el alcance conocido al 13
 
 - 18.8 aprobada y cerrada. [Informe conservado](tasks/history/018_8.md).
 - 19.10 cerrada por el propietario el 12 de diciembre de 2026. [Informe](tasks/history/019_10.md).
-- 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/TASK_REPORT.md). Pendientes auditoría externa y cierre formal. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
+- 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/history/019_24.md). [Auditoría técnica](tasks/TASK_REPORT.md). Pendiente aprobación formal. Véanse [reglas](GAME_RULES.md), [decisiones](DECISIONS.md) y [máquinas de estados](ARCHITECTURE.md).
 
 ## A. Objetivo general
 
@@ -276,7 +276,7 @@ Estado: 19.10 cerrada formalmente.
 - Reconexión y partidas sucesivas definidas.
 - Decisiones pendientes identificadas.
 
-19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/TASK_REPORT.md). Pendientes auditoría externa y cierre formal.
+19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/history/019_24.md). [Auditoría técnica](tasks/TASK_REPORT.md). Pendiente aprobación formal.
 
 ## 19.12 — Diseño y adecuación MySQL
 
@@ -619,7 +619,7 @@ Alcance aprobado. Documentación y auditoría final.
 - Auditoría final de ChatGPT.
 - Aprobación expresa del propietario.
 
-Documentación preparada. Pendientes 19.24.7 y la aprobación del criterio 15 de 19.29.
+Commit 3954511 publicado. AUD-19-01 a 04 revisados localmente. Pendientes publicación de correcciones, revisión externa y aprobación del propietario según 19.24.7 y 19.29.
 
 ## 19.25 — Matriz preliminar de concurrencia
 
@@ -786,7 +786,7 @@ Los criterios deberán concretarse y verificarse en las subetapas correspondient
 
 La etapa 19 es técnicamente viable conforme a la planificación aprobada.
 
-19.10 cerrada. 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/TASK_REPORT.md). Pendientes auditoría externa y cierre formal.
+19.10 cerrada. 19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 a 19.24 ejecutadas técnicamente. [Informe integral](tasks/history/019_24.md). [Auditoría técnica](tasks/TASK_REPORT.md). Pendiente aprobación formal.
 
 La aprobación de la planificación no implica autorización anticipada de implementación.
 

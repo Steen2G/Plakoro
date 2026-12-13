@@ -80,6 +80,7 @@ async function main() {
             ' TO ' +
             account,
         );
+      await require('./permisosCierre19')(db, base, name);
       console.log(role, (await sql('SHOW GRANTS FOR ' + account)).length);
     }
   } finally {
