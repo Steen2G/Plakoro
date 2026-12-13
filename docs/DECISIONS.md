@@ -81,16 +81,26 @@ Limitar las escrituras de prueba a esquemas temporales con credenciales sintéti
 
 Restricciones de planificación aprobadas para el [plan maestro](PLAN_ETAPA_19.md). La auditoría 19.10 no implementó estas decisiones. D19-07 conserva expresamente una cuestión abierta.
 
-- D19-01: Una sola sala abierta por usuario.
-- D19-02: La salida del host cierra la sala.
-- D19-03: La salida del invitado conserva la sala y reinicia la preparación.
-- D19-04: Los cambios efectivos de configuración invalidan la preparación.
-- D19-05: Bloqueos transaccionales comunes mediante filas de usuarios en MySQL.
-- D19-06: Snapshots mediante JSON versionado en partida_jugador.
-- D19-07: Visibilidad de Enekoro del rival pendiente de definición.
-- D19-08: Conservar partidas durante desconexiones y permitir reconexión.
-- D19-09: Revocar acceso al historial al abandonar el lobby, conservando registros internos.
-- D19-10: Ambos jugadores vuelven a NO_PREPARADO después de finalizar una partida, conservando perfiles.
-- D19-11: HTTP para escrituras y Socket.IO para eventos.
-- D19-12: Crear partida con configuración congelada y diferir el primer turno.
-- D19-13: Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido.
+| ID | Decisión |
+|---|---|
+| D19-01 | Una sola sala abierta por usuario. |
+| D19-02 | La salida del host cierra la sala. |
+| D19-03 | La salida del invitado conserva la sala y reinicia la preparación. |
+| D19-04 | Los cambios efectivos de configuración invalidan automáticamente la preparación. |
+| D19-05 | Sincronización transaccional mediante bloqueos comunes de filas de usuarios en MySQL. |
+| D19-06 | Snapshots mediante JSON versionado en partida_jugador. |
+| D19-07 | Visibilidad de Enekoro del rival pendiente de definición. |
+| D19-08 | Conservar la partida ante desconexiones y permitir reconexión. |
+| D19-09 | Revocar acceso al historial al abandonar el lobby, conservando registros internos. |
+| D19-10 | Ambos jugadores vuelven a NO_PREPARADO después de finalizar una partida, conservando perfiles. |
+| D19-11 | HTTP para escrituras y Socket.IO para eventos. |
+| D19-12 | Crear la partida con configuración congelada y diferir el primer turno. |
+| D19-13 | Resolver SEC-18.8-01 antes de exposición pública. Desarrollo aislado permitido. |
+
+D19-07 es una decisión funcional diferida.
+
+Como medida conservadora provisional, no exponer la configuración de Enekoro del rival hasta que exista una definición aprobada.
+
+No presentar esta medida provisional como regla definitiva del videojuego.
+
+La aprobación de las decisiones no implica que estén implementadas.
