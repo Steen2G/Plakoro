@@ -1,6 +1,55 @@
 # PLAKORO — 19.10 · Auditoría de línea base y cierre documental
 
-12 de diciembre de 2026 · Pendiente de revisión de ChatGPT.
+12 de diciembre de 2026 · Auditoría técnica aprobada. Cierre documental bloqueado.
+
+## Corrección posterior a la auditoría de GitHub
+
+La corrección comenzó en main limpia en [4467480](https://github.com/Steen2G/Plakoro/commit/4467480f83a7bbe4a69596b975fe8cbd1e4a2c86). Se conserva debajo el informe de la auditoría inicial. Sus resultados y su estado de Git corresponden a esa fase.
+
+### Supervisión comunicada por el propietario
+
+ChatGPT verificó directamente en GitHub los siguientes hechos.
+
+- El padre directo es la línea base 09f4228f0d5f6431d459a49a2a51ba28c0322232.
+- main continúa sin protección.
+- El commit publicado carece de firma verificada.
+- Los ocho archivos afectados son exclusivamente documentales.
+- El histórico recuperado de 18.8 coincide exactamente con el informe anterior.
+
+En esta corrección Git local confirmó el padre, los ocho archivos y la igualdad de los objetos de 18.8 (d4bd99a223ab8f6a330a7d53cc9c007f59fceb59). La protección y la firma se registran según la revisión de ChatGPT. No se cambió ninguna configuración de GitHub.
+
+### Seguimiento individual
+
+| Observación | Estado y evidencia |
+| --- | --- |
+| REV-19.10-01 | Pendiente de recuperar el enunciado original de la observación 01. |
+| REV-19.10-02 | Pendiente de recuperar el enunciado original de la observación 02. |
+| REV-19.10-03 | Pendiente de recuperar el enunciado original de la observación 03. |
+| REV-19.10-04 | Pendiente de recuperar el enunciado original de la observación 04. |
+| REV-19.10-05 | Bloqueada. El [plan único](../PLAN_ETAPA_19.md) identifica el contenido faltante. La conversación, los adjuntos disponibles y el historial Git consultado no aportaron la planificación completa. |
+| REV-19.10-06 | Pendiente de completar las correcciones antes de copiar el consolidado a history/019_10.md y cotejar SHA-256. Los 14 históricos previos permanecen intactos. |
+| REV-19.10-07 | Parcial. Se documentaron las cinco verificaciones de supervisión y la versión literal. Falta la correspondencia de las cuatro primeras observaciones. |
+| REV-19.10-08 | Satisfecha. La lectura de integridad y los controles de aislamiento se repitieron con los resultados esperados. |
+
+### Evidencia nueva de la corrección
+
+En plakoro, `SELECT VERSION()` devolvió literalmente `26.7.0`. Se repitió el procedimiento de huella de 18.8 descrito abajo en una nueva instantánea consistente READ ONLY, con ROLLBACK final. Coincidieron los cuatro valores esperados.
+
+- 26 tablas, 305 filas, 108 asociaciones en perfil_chip.
+- SHA-256 agregado `df125e0e41eaff0150a79ee6b1b79af4c6b5060f3c88edf15cca1b33dce108cd`.
+- SHA-256 de perfil_chip `1d6e287bf66c0e779966ff73e2074039df39e44e0f99c207af871b9dae172eb1`.
+
+Desde server, `node tests/manual/auditarPostman.js` terminó con código 0, B09, B10 y G01–G12 satisfactorias (14/14). Se verificaron exclusión Git, ACL, identidad y privilegios restringidos, cuatro usuarios activos, doce desbloqueos, doce perfiles, 144 asociaciones, 36 Enekoro completos, dos salas sin participantes y dos jugadores en dos partidas (PREPARACION y EN_CURSO). Windows registró cero escuchas TCP en 3001 y cero procesos Node de servidorPostman. No se arrancó ningún servidor. Los 717 resultados de 18.8 son históricos.
+
+### Cambios y dictamen de la corrección
+
+Cinco archivos modificados. AGENTS.md formaliza propuesta de notas por Codex, revisión de ChatGPT, publicación por el propietario, auditoría directa e independencia de la siguiente aprobación. PLAN_ETAPA_19.md, PROJECT_STATUS.md, CURRENT_TASK.md y TASK_REPORT.md separan la aprobación técnica del cierre pendiente. Sin archivos nuevos o eliminados, cambios funcionales, migraciones, escrituras MySQL, cambios de reglas o decisiones, commit ni push.
+
+Se revisaron el diff y los históricos contra HEAD. SHA-256 de 018_8.md conservado en `B36DCBEFDC1C1A5C918E4CCC2D10C9F4E15A712B964C166AFD5E7111902552F7`. Falta recibir la fuente original, completar el plan y el registro de supervisión y archivar el informe definitivo para revisión. 19.11 sigue sin iniciar.
+
+---
+
+# Informe inicial de 19.10 · Antecedente previo a la publicación
 
 ## Objetivo, alcance y resultado
 

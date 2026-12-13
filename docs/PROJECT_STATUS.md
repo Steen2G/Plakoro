@@ -57,6 +57,8 @@ SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 sigue pendiente po
 
 ## Etapa 19 · Planificación aprobada
 
-El 12 de diciembre de 2026 se documentó la [auditoría 19.10](tasks/TASK_REPORT.md), satisfactoria con observaciones y pendiente de revisión de ChatGPT. Dos lecturas de las 26 tablas InnoDB de desarrollo reprodujeron la huella de 18.8 con 305 filas. Pasaron las 14 comprobaciones de lectura del entorno aislado, con cuatro usuarios, doce perfiles y 36 Enekoro. El servidor seguía detenido.
+ChatGPT aprobó la [auditoría técnica 19.10](tasks/TASK_REPORT.md) y detectó omisiones documentales al revisar el commit 4467480f83a7bbe4a69596b975fe8cbd1e4a2c86. Las dos lecturas originales y una nueva lectura durante la corrección del 12 de diciembre de 2026 reprodujeron la huella de 18.8 con 26 tablas, 305 filas y 108 asociaciones en perfil_chip. En la corrección, SELECT VERSION() devolvió `26.7.0`. Se repitieron satisfactoriamente los 14 controles de lectura del entorno aislado. El servidor seguía detenido.
+
+El cierre documental requiere recuperar la consigna completa del plan y la correspondencia original de REV-19.10-01 a 04. El archivo definitivo de 19.10 se generará tras completar las correcciones. Véase el [seguimiento](tasks/CURRENT_TASK.md).
 
 Se actualizó la [metodología permanente](../AGENTS.md). El [plan maestro](PLAN_ETAPA_19.md) recoge el estado de las decisiones aprobadas. Quedan pendientes las garantías de salas y partidas, la coordinación de ProfileGuard, los snapshots y la definición de D19-07. No se inició 19.11.

@@ -41,4 +41,8 @@ Incluye, según corresponda, los siguientes datos.
 
 ## Control de versiones
 
-El propietario gestiona las versiones con GitHub Desktop. No ejecutes automáticamente commits, push ni cambios de rama. Tras revisar los resultados, ChatGPT proporcionará el Summary y la Description.
+1. Al finalizar cada tarea, Codex propone el Summary y la Description para GitHub Desktop.
+2. ChatGPT revisa el resultado y proporciona las notas definitivas.
+3. El propietario realiza el commit y el push mediante GitHub Desktop. Codex no ejecuta automáticamente commits, push ni cambios de rama.
+4. ChatGPT audita directamente el repositorio publicado en GitHub.
+5. La siguiente subetapa requiere aprobación independiente. La publicación y la auditoría no autorizan su inicio.
