@@ -1,0 +1,256 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 15% 5%, #183d49, transparent 60%), #091622;
+  color: #edf7fa;
+  font:
+    16px/1.45 'Segoe UI',
+    sans-serif;
+  min-height: 100vh;
+}
+header,
+nav,
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  padding: 12px 4%;
+  border-bottom: 1px solid #325060;
+  background: #0b1c29;
+}
+header strong,
+code {
+  font-size: 23px;
+  letter-spacing: 0.14em;
+  color: #83efcd;
+}
+nav,
+time {
+  margin-left: auto;
+}
+main,
+[role='status'] {
+  width: min(94%, 1480px);
+  margin: auto;
+}
+main {
+  padding: 16px 0 50px;
+}
+[role='status'] {
+  min-height: 26px;
+  color: #ffce89;
+  position: sticky;
+  top: 0;
+  background: #102331;
+  z-index: 2;
+}
+h1 {
+  font-size: clamp(34px, 4vw, 60px);
+  line-height: 1.1;
+  margin: 16px 0;
+}
+h2,
+h3,
+p {
+  margin: 8px 0;
+}
+p,
+small,
+label {
+  color: #b5ceda;
+}
+article,
+aside,
+dialog,
+.turn {
+  padding: 18px;
+  background: #142c3e;
+  border: 1px solid #304e60;
+  border-radius: 16px;
+  margin: 12px 0;
+  color: inherit;
+}
+article {
+  background: linear-gradient(135deg, #19384b, #102538);
+  overflow-wrap: anywhere;
+}
+.login {
+  margin: 6vh auto;
+  width: min(450px, 100%);
+  padding: 32px;
+}
+.login input {
+  width: 100%;
+  margin: 8px 0;
+}
+button,
+input,
+select {
+  background: #0b1d2b;
+  border: 1px solid #456378;
+  color: inherit;
+  border-radius: 9px;
+  padding: 11px;
+  margin: 5px;
+  font: inherit;
+  max-width: 100%;
+}
+label {
+  display: inline-grid;
+  font-size: 14px;
+  margin: 5px;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  font-weight: 650;
+  background: #86edd0;
+  color: #0a2732;
+  border-color: transparent;
+}
+button:hover,
+button:focus-visible,
+.selected {
+  background: #ffda80;
+  color: #132434;
+}
+.quiet {
+  color: #dcf3ff;
+  background: #264559;
+}
+.danger {
+  color: #ffb19a;
+  background: #472d36;
+}
+button:disabled,
+.busy button {
+  opacity: 0.5;
+  cursor: wait;
+}
+button:disabled {
+  cursor: default;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+dialog {
+  width: min(1090px, 96%);
+  margin: auto;
+  max-height: 92vh;
+}
+dialog::backdrop {
+  background: #040f19e8;
+}
+#close {
+  float: right;
+  position: sticky;
+  top: 30px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 23%);
+  gap: 14px;
+}
+canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  border-radius: 18px;
+}
+.turn,
+aside {
+  margin: 0 0 10px;
+  padding: 12px;
+}
+aside {
+  position: sticky;
+  top: 35px;
+  align-self: start;
+}
+.log {
+  height: 62vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.log p {
+  padding: 9px;
+  border-bottom: 1px solid #385364;
+}
+time,
+.finish,
+.coin {
+  color: #ffda80;
+  font-size: 20px;
+}
+.badge {
+  display: inline-block;
+  background: #304359;
+  border-radius: 12px;
+  margin: 4px;
+  padding: 4px 10px;
+}
+details {
+  margin: 6px 0 12px;
+}
+summary {
+  color: #96efd6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finish,
+  .coin,
+  .badge {
+    animation: enter 0.42s ease-out;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0.35;
+      transform: translateY(10px);
+    }
+  }
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .log {
+    height: 210px;
+  }
+  header {
+    gap: 4px;
+  }
+  nav {
+    margin: 0;
+  }
+}
+
+.die b,
+article small {
+  display: block;
+}
+.die label {
+  max-width: calc(100% - 12px);
+}
+.die select {
+  margin: 4px 0;
+}
+[role='status']:empty {
+  background: transparent;
+}
+dialog[open] section {
+  clear: both;
+}
+
+.busy button,
+.busy canvas {
+  pointer-events: none;
+}

@@ -41,7 +41,8 @@ app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   res.set(
     'Content-Security-Policy',
-    "default-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+    "default-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'; object-src 'none'; base-uri 'none'" +
+      (req.path.startsWith('/juego/') ? "; img-src 'self' data:" : ''),
   );
   if (req.method !== 'GET') {
     const sensitive = ['/api/salas/ingresar', '/api/auth/login', '/api/auth/register'].includes(
@@ -58,6 +59,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '32kb' }));
+app.get('/juego/phaser.js', (req, res) =>
+  res.sendFile(require('path').join(__dirname, 'node_modules/phaser/dist/phaser.min.js')),
+);
 app.use(express.static(require('path').join(__dirname, 'public')));
 
 // ==================================================

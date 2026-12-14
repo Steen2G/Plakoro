@@ -227,3 +227,10 @@ El propietario aprobó la clasificación de los siete estados y ratificó las ve
 El 14 de diciembre de 2026 el propietario aprobó el cierre formal de la etapa 20 — Motor de combate. El dictamen de auditoría externa fue **FAVORABLE**. Commit técnico aprobado `6e930e3bf37e5105233fe6d857637cc21f6b951e`.
 
 La aprobación consolida D20-01 a D20-11 y sus apartados, incluida la resolución de AUD-20-01 y AUD-20-02. Abarca las intervenciones 020_01, 020_02 y 020_03 y las 24 subetapas del [plan](PLAN_ETAPA_20.md). El registro no cambia las reglas del juego. La etapa 21 no se ha iniciado y queda pendiente de autorización expresa del propietario.
+
+## 021_01 · Autorizaciones del propietario para etapa 21
+
+- D21-01. Ejecución continua 21.1 a 21.30, salvo publicación, auditoría externa y aprobación formal reservadas.
+- D21-02. Gráficos provisionales funcionales, sustituibles y con licencia compatible. Se elige geometría propia.
+- D21-03. Principal exclusivamente de lectura. Sin cambios de datos, esquema, restricciones, cuentas, permisos ni credenciales. Escrituras de prueba solo aisladas.
+- D21-04. Conservar diagnóstico en / y servir el cliente independiente en /juego/.

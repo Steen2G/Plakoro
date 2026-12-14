@@ -1,7 +1,7 @@
-﻿# 020_04 · Registro documental del cierre formal de la etapa 20
+# 021_01 · Cliente gráfico V1 · 14 de diciembre de 2026
 
-El 14 de diciembre de 2026 el propietario aprobó el cierre formal de la etapa 20 — Motor de combate. El dictamen de auditoría externa fue **FAVORABLE**. Commit técnico aprobado `6e930e3bf37e5105233fe6d857637cc21f6b951e`.
+Inicio en main limpio, 9a1401fe9601fbcbd0e6c41e3589ce650e7404ed. Motor aprobado 6e930e3bf37e5105233fe6d857637cc21f6b951e. Regresión unitaria inicial 599/599.
 
-Registro completado. [Plan cerrado](../PLAN_ETAPA_20.md) e [informe](TASK_REPORT.md). Inicio en main con árbol limpio en el commit aprobado. Alcance exclusivamente documental. Se registró el cierre de las 24 subetapas, se conservaron la línea base histórica y la deuda técnica y se verificaron las copias SHA-256 y el alcance del diff. Sin cambios funcionales, de infraestructura ni de base de datos.
+Objetivo y aceptación según el [plan](../PLAN_ETAPA_21.md). Completar con dos usuarios el ciclo desde registro hasta revancha, con Phaser, contratos existentes, privacidad, recuperación, pruebas y evidencia. D21-01 a 04. Sin cambios de reglas, escrituras en principal, publicación ni etapa 22.
 
-La etapa 21 no se ha iniciado y queda pendiente de autorización expresa del propietario.
+Etapa 21 técnicamente completada y pendiente de publicación, auditoría externa y aprobación formal del propietario. Ver [informe](TASK_REPORT.md).

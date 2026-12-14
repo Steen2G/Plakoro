@@ -224,7 +224,7 @@ async function test() {
   partida = (await start()).id_partida;
   assert.equal((await state()).ultimo_numero_partida, 1);
   ok(18);
-  const t = Date.now();
+  let t = Date.now();
   await tick([H], t);
   await race(
     () => tick([H, G], t + 500),
@@ -313,6 +313,9 @@ async function test() {
   await close();
   ok(32);
   await game();
+  // La desconexión de esta partida debe partir de su propio instante,
+  // incluso si las pruebas anteriores tardaron más que el presupuesto.
+  t = Date.now();
   await tick([], t);
   await race(...[1, 2, 3].map(() => () => tick([H, G], t + 250)));
   assert.equal((await state()).partida.jugadores[0].consumo_ms, 250);

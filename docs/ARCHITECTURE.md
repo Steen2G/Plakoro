@@ -43,7 +43,7 @@ Los dos importadores requieren una conexión administrativa separada y escriben 
 
 ## Componentes pendientes
 
-Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. El combate se integra en la interfaz provisional. El cliente definitivo sigue pendiente.
+Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. El combate se integra en la interfaz provisional. El cliente gráfico V1 coexiste en /juego/.
 
 ## Herramienta administrativa de perfiles existentes
 
@@ -286,3 +286,17 @@ El plazo es absoluto mientras corre. El barrido de Presence observa vencimientos
 StatusService.category valida el código exacto contra un registro inmutable. isPrincipal y conflict centralizan la exclusividad. AttackRules aplica las excepciones dentro de los manejadores validados, veta la tirada antes del azar y conserva la prioridad del cierre. CombatStore deriva categoria al leer sin aceptar categorías del cliente. La vista provisional distingue las etiquetas mediante texto y color.
 
 La expiración de parálisis y quemado se registra al cerrar el turno afectado. En la alternancia estricta 1 contra 1 el siguiente turno propio tiene número global dos unidades mayor. Combat llama a enter para el titular entrante, incluso antes de resolver omisiones. La transición del rival conserva los estados ajenos.
+
+## Cliente gráfico V1 · 021_01
+
+Express sirve server/public/juego en /juego/ y mantiene el diagnóstico en /. El directorio raíz client contiene archivos vacíos heredados. La integración usa el árbol estático real del servidor. Solo se expone el archivo de distribución de Phaser en /juego/phaser.js. El cliente Socket.IO procede del servidor local.
+
+Desde server ejecutar npm ci y npm start con la configuración privada de servicio correspondiente. No se requiere compilación. Abrir http://127.0.0.1:3000/juego/ con el puerto configurado. El arranque normal registra presencia y las partidas escriben en MySQL. Para desarrollo y pruebas usar exclusivamente el entorno aislado, sin otra autoridad de presencia sobre el mismo esquema. En Windows con Chrome y la configuración privada de QA ya provisionada en LocalAppData/Plakoro19, ejecutar npm test y después, en secuencia, npm run test:19, npm run test:20 y npm run test:21. Solo la última usa el sustituto de caras de browser21.js. La variable CAPTURE21 habilita capturas de fixtures.
+
+- index.html y arena.css definen estructura, adaptación a escritorio y reducción de movimiento. app.mjs dirige sesión, menú, lobby, historial y cambio de partida. ui.mjs produce DOM con textContent, botones y controles nativos. profiles.mjs consulta personajes, ataques, favoritos y dados por perfil y obtiene cada id_chip del catálogo.
+- net.mjs encapsula JWT, fetch y un socket por arranque. El JWT en sessionStorage permite recargar la pestaña. Sigue accesible a scripts del mismo origen. El cierre lo retira localmente, sin revocación global de tokens. La verificación HTTP y la revalidación del socket siguen en servidor. La política CSP conserva scripts locales y permite imágenes data solo en /juego/ para las texturas internas de Phaser.
+- model.mjs proyecta valores, limita concurrencia y descarta respuestas desplazadas. Los avisos estado y resultado y la reconexión disparan GET salas/actual. Relectura de respaldo a cinco segundos. Una respuesta perdida nunca provoca reenvío automático de comandos. El reloj usa Date de HTTP y performance.now, con precisión aproximada de segundos. El servidor conserva la versión, el plazo y las acciones permitidas.
+- battle.mjs mantiene controles, reloj, categorías recibidas y registro por cursor fecha e ID textual. arena.mjs dibuja con Phaser Canvas. Una instancia por vista, cancelación de tweens al reconciliar y destrucción al salir. Las cartas elegidas no se declaran hasta recibir la nueva vista. La moneda inicial muestra al titular confirmado, sin inventar una cara. El resultado de los dados pertenece a la última tirada indicada.
+- Recursos originales de geometría y texto en arena.mjs y CSS. Sustitución por código elemental, posición y nombre de catálogo, con color neutro e iniciales de respaldo. Sin sprites externos. Phaser 3.90.0 y eventemitter3 5.0.4 bajo MIT, distribuciones npm fijadas en package-lock.json. No se necesita CDN.
+
+No se modifican contratos de API, reglas, esquema SQL ni la política de escucha. Ver [plan](PLAN_ETAPA_21.md) e [informe](tasks/TASK_REPORT.md).

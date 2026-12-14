@@ -80,3 +80,9 @@ Se finalizaron las 24 subetapas, incluida 20.24. Quedaron aprobadas [020_01](tas
 En 020_03 se aprobaron 599 pruebas unitarias, con 0 fallidas y 0 omitidas. Las suites de integración y regresión finalizaron satisfactoriamente. El motor incluía 17 ataques implementados y siete estados en tres categorías. Se registraron 29 tablas MySQL, 54 claves foráneas y 0 registros huérfanos. npm audit informó 0 vulnerabilidades.
 
 [Registro documental 020_04](tasks/history/020_04.md) y [deuda técnica del plan](PLAN_ETAPA_20.md#deuda-técnica). Las siete limitaciones no impiden el cierre aprobado. La etapa 21 no se ha iniciado y queda pendiente de autorización expresa del propietario.
+
+## Etapa 21 · Intervención 021_01 · 14 de diciembre de 2026
+
+Etapa 21 técnicamente completada y pendiente de publicación, auditoría externa y aprobación formal del propietario.
+
+El [plan vigente](PLAN_ETAPA_21.md) registra 21.1 a 21.29 y deja abierta 21.30. Cliente V1 en /juego/ y diagnóstico en /. Se verificaron 617 pruebas unitarias, las regresiones y un combate de siete turnos seguido de revancha en dos contextos de Chrome sobre QA. Principal verificada en solo lectura. [Informe y límites](tasks/history/021_01.md). La presentación sigue siendo provisional y se conserva la deuda del motor. Sin avance a etapa 22.
