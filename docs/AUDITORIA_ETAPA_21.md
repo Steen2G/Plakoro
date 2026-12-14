@@ -105,3 +105,35 @@ Se verificaron dos partidas sucesivas, una consulta histórica, un registro mult
 Se revisaron 21.1 a 21.29 contra el [plan vigente](PLAN_ETAPA_21.md). Se mantienen completadas. La revisión no altera ninguna decisión funcional. 21.30 queda abierta para las actividades externas.
 
 Etapa 21 técnicamente completada. Hallazgos de auditoría atendidos. Pendiente de publicación de 021_02, auditoría externa definitiva y aprobación formal del propietario.
+
+
+---
+
+## AUD_21_FINAL · Auditoría externa y cierre definitivo · 021_03
+
+El 14 de diciembre de 2026 el propietario aprobó formalmente el cierre de la etapa 21 — Cliente gráfico e interfaz de juego, el dictamen AUD_21_FINAL y las limitaciones documentadas. Versión técnica aprobada `adff2ff58507582f7ec31b9518ce97c8f6e7fdc2`.
+
+**FAVORABLE — Recomendación de aceptación técnica de la etapa 21.**
+
+### Método y límites del dictamen externo
+
+ChatGPT verificó directamente en GitHub la publicación técnica, los informes, la matriz de aceptación y componentes relevantes del código. La revisión documental y estática incluyó server/public/juego/net.mjs, server/public/juego/events.mjs, server/services/Live.js, server/services/Presence.js y server/tests/Auditoria21.test.js. Se contrastaron sincronización temporal, recuperación HTTP independiente, lectura incremental del registro, cancelación de solicitudes, liberación de recursos y coordinación del bloqueo MySQL.
+
+ChatGPT no inspeccionó exhaustivamente todos los archivos, no ejecutó las suites de forma independiente ni reprodujo las partidas en Chrome. Los resultados de ejecución proceden de las evidencias publicadas por Codex en 021_02. El dictamen no constituye una certificación independiente de ejecución. La sección interna precedente se conserva íntegra y refleja el estado anterior a esta aprobación.
+
+### Resolución definitiva
+
+| Hallazgo | Descripción | Estado definitivo |
+|---|---|---|
+| AUD-21-01 | Precisión del reloj visual | Corregido y verificado según evidencia |
+| AUD-21-02 | Recuperación HTTP independiente de Socket.IO | Corregido y verificado según evidencia |
+| AUD-21-03 | Recuperación incremental del registro | Corregido y verificado según evidencia |
+| AUD-21-04 | Riesgo residual de sesión JWT | Aceptado por el propietario |
+| AUD-21-05 | Animaciones funcionales | Corregido y verificado según evidencia |
+| AUD-21-06 | Estado visual y selección de ataques | Corregido y verificado según evidencia |
+| AUD-21-07 | Navegación y liberación de recursos | Corregido y verificado según evidencia |
+| AUD-21-08 | Liberación del bloqueo MySQL durante reinicio | Corregido y verificado según evidencia |
+
+Ocho hallazgos atendidos, siete corregidos, un riesgo residual aceptado y cero bloqueos técnicos conocidos. El JWT continúa accesible a JavaScript del mismo origen y carece de revocación global. El propietario aceptó expresamente el riesgo y las [ocho limitaciones](PLAN_ETAPA_21.md#deuda-técnica-aceptada).
+
+Con 27 de 27 criterios conformes según la matriz publicada y 30 de 30 subetapas completadas, la etapa 21 queda cerrada formalmente. La publicación posterior del [cierre documental](tasks/history/021_03.md) corresponde al propietario.

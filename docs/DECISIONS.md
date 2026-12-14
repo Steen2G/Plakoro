@@ -234,3 +234,9 @@ La aprobación consolida D20-01 a D20-11 y sus apartados, incluida la resolució
 - D21-02. Gráficos provisionales funcionales, sustituibles y con licencia compatible. Se elige geometría propia.
 - D21-03. Principal exclusivamente de lectura. Sin cambios de datos, esquema, restricciones, cuentas, permisos ni credenciales. Escrituras de prueba solo aisladas.
 - D21-04. Conservar diagnóstico en / y servir el cliente independiente en /juego/.
+
+## 021_03 · Aprobación definitiva de la etapa 21
+
+El 14 de diciembre de 2026 el propietario aprobó formalmente el cierre de la etapa 21 — Cliente gráfico e interfaz de juego, el dictamen AUD_21_FINAL y las limitaciones documentadas. Versión técnica aprobada `adff2ff58507582f7ec31b9518ce97c8f6e7fdc2`.
+
+Se ratifican D21-01 a D21-04. Se conservan D20-01 a D20-11 y las resoluciones AUD-20-01 y AUD-20-02. El propietario acepta el riesgo residual AUD-21-04 y las [limitaciones DT21-01 a DT21-08](PLAN_ETAPA_21.md#deuda-técnica-aceptada). El JWT sigue accesible a scripts del mismo origen y el cierre local no revoca copias externas. La aprobación no modifica reglas ni autoriza nuevas implementaciones. Queda prohibido iniciar la etapa 22 sin autorización expresa del propietario.

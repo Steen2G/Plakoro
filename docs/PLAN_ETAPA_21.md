@@ -31,6 +31,31 @@
 | 21.27 | Adaptación de interfaz | Inspección a dos tamaños | Capturas de ambos anchos | Completada |
 | 21.28 | Seguridad del cliente | Revisar CSP, aislamiento y auditoría npm | security19 y npm audit | Completada |
 | 21.29 | Pruebas integrales | Regresiones y dos contextos | Informe 021_02 | Completada |
-| 21.30 | Auditoría y cierre | Publicación, auditoría externa y aprobación del propietario | AUDITORIA_ETAPA_21.md | Pendiente |
+| 21.30 | Auditoría y cierre | Publicación, auditoría externa y aprobación del propietario | AUD_21_FINAL y 021_03 | Completada |
 
-Ver [arquitectura y ejecución](ARCHITECTURE.md), [informe inicial](tasks/history/021_01.md), [validación 021_02](tasks/history/021_02.md) y [matriz de aceptación](AUDITORIA_ETAPA_21.md), [perfil](perfil21.png), [arena](arena21.png) y [vista compacta](compacta21.png). Las pruebas están en server/tests y server/tests/integration. La etapa 21 sigue abierta a revisión externa.
+Ver [arquitectura y ejecución](ARCHITECTURE.md), [informe inicial](tasks/history/021_01.md), [validación 021_02](tasks/history/021_02.md) y [matriz de aceptación](AUDITORIA_ETAPA_21.md), [perfil](perfil21.png), [arena](arena21.png) y [vista compacta](compacta21.png). Las pruebas están en server/tests y server/tests/integration.
+
+## Cierre formal · 021_03
+
+El 14 de diciembre de 2026 el propietario aprobó formalmente el cierre de la etapa 21 — Cliente gráfico e interfaz de juego, el dictamen AUD_21_FINAL y las limitaciones documentadas. Versión técnica aprobada `adff2ff58507582f7ec31b9518ce97c8f6e7fdc2`.
+
+Las subetapas 21.1 a 21.29 quedaron completadas y verificadas conforme a los informes. La publicación técnica en GitHub, la auditoría externa documental y estática, la aprobación expresa del propietario y el [registro documental](tasks/history/021_03.md) completan 21.30. El propietario publicará este cierre documental por separado.
+
+**30 de 30 subetapas completadas.**
+
+**Etapa 21 cerrada formalmente.**
+
+## Deuda técnica aceptada
+
+| ID | Limitación | Trazabilidad |
+|---|---|---|
+| DT21-01 | Recursos gráficos provisionales y reemplazables | Continuidad de DT20-01 |
+| DT21-02 | JavaScript del mismo origen puede acceder al JWT | AUD-21-04 |
+| DT21-03 | Sin revocación global de JWT | AUD-21-04 |
+| DT21-04 | Reloj visual sujeto a latencia y precisión de estimación | AUD-21-01 |
+| DT21-05 | El registro en memoria crece en partidas prolongadas | AUD-21-03 |
+| DT21-06 | Sin adaptación móvil definitiva | 21.27 |
+| DT21-07 | Pruebas de carga masiva pendientes | Equivalente a DT20-03 |
+| DT21-08 | Perfilado de memoria de larga duración pendiente | 21.29 |
+
+Las equivalencias mantienen la trazabilidad de la [deuda anterior](PLAN_ETAPA_20.md#deuda-técnica) sin duplicar el trabajo pendiente. La aceptación conserva las limitaciones y no autoriza su implementación ni el inicio de la etapa 22.

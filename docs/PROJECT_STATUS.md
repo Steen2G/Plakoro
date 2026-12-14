@@ -83,12 +83,20 @@ En 020_03 se aprobaron 599 pruebas unitarias, con 0 fallidas y 0 omitidas. Las s
 
 ## Etapa 21 · Intervención 021_01 · 14 de diciembre de 2026
 
-Etapa 21 técnicamente completada y pendiente de publicación, auditoría externa y aprobación formal del propietario.
+Al concluir 021_01 quedaban pendientes la publicación, la auditoría externa y la aprobación formal.
 
-El [plan vigente](PLAN_ETAPA_21.md) registra 21.1 a 21.29 y deja abierta 21.30. Cliente V1 en /juego/ y diagnóstico en /. Se verificaron 617 pruebas unitarias, las regresiones y un combate de siete turnos seguido de revancha en dos contextos de Chrome sobre QA. Principal verificada en solo lectura. [Informe y límites](tasks/history/021_01.md). La presentación sigue siendo provisional y se conserva la deuda del motor. Sin avance a etapa 22.
+En 021_01 se registraron las subetapas 21.1 a 21.29 y quedó abierta 21.30. Cliente V1 en /juego/ y diagnóstico en /. Se verificaron 617 pruebas unitarias, las regresiones y un combate de siete turnos seguido de revancha en dos contextos de Chrome sobre QA. Principal verificada en solo lectura. [Informe y límites](tasks/history/021_01.md). La presentación sigue siendo provisional y se conserva la deuda del motor. Sin avance a etapa 22.
 
 ## Etapa 21 · Intervención 021_02 · 14 de diciembre de 2026
 
-Etapa 21 técnicamente completada. Hallazgos de auditoría atendidos. Pendiente de publicación de 021_02, auditoría externa definitiva y aprobación formal del propietario.
+Al concluir 021_02 se habían atendido los hallazgos técnicos y quedaban pendientes la publicación, la auditoría externa definitiva y la aprobación formal.
 
 La [auditoría interna](AUDITORIA_ETAPA_21.md) documenta AUD-21-01 a 08, los 27 criterios y los límites de la V1. Pasaron 630 unitarias y las integraciones de registro, dados, salas, combate y ambos clientes. La huella de principal se mantuvo. QA quedó sin salas ni reservas activas. [Informe 021_02](tasks/history/021_02.md). Sin inicio de etapa 22.
+
+## Estado vigente · 021_03 · Cierre formal de la etapa 21
+
+El 14 de diciembre de 2026 el propietario aprobó formalmente el cierre de la etapa 21 — Cliente gráfico e interfaz de juego, el dictamen AUD_21_FINAL y las limitaciones documentadas. Versión técnica aprobada `adff2ff58507582f7ec31b9518ce97c8f6e7fdc2`.
+
+Las etapas 1 a 21 están completadas y cerradas. El cliente gráfico V1 está implementado en /juego/ y se conserva la interfaz provisional en /. Se mantiene el motor de combate aprobado sin cambios de reglas. Línea base histórica de 021_02 de 630 pruebas unitarias aprobadas. El [plan](PLAN_ETAPA_21.md) registra 30 de 30 subetapas completadas. Ver [auditoría](AUDITORIA_ETAPA_21.md) e [informe de cierre](tasks/history/021_03.md).
+
+La publicación de 021_03 corresponde al propietario. La etapa 22 no se ha iniciado. Esperar autorización expresa del propietario para iniciarla.
