@@ -23,7 +23,9 @@ function eventos(idPartida,despues=null,limite) {
     const args=[idPartida];
     if(despues) args.push(despues.fecha,despues.fecha,despues.id);
     args.push(pagina('eventos',limite));
-    return [`SELECT CAST(id_evento AS CHAR) id, DATE_FORMAT(fecha_evento,'%Y-%m-%d %H:%i:%s.%f') fecha,tipo_evento
+    return [`SELECT CAST(id_evento AS CHAR) id, DATE_FORMAT(fecha_evento,'%Y-%m-%d %H:%i:%s.%f') fecha,tipo_evento,
+        CASE WHEN tipo_evento IN ('TURNO_INICIADO','ATAQUE_DECLARADO','DADOS_LANZADOS','DANIO_APLICADO','CAMBIO_PS','ESTADO_APLICADO','ESTADO_ELIMINADO','TURNO_FINALIZADO') THEN datos
+        WHEN tipo_evento='OTRO' AND JSON_EXTRACT(datos,'$.moneda') IS NOT NULL THEN JSON_OBJECT('moneda',datos->>'$.moneda','estado',datos->>'$.estado') END detalle
         FROM partida_evento WHERE id_partida=?
         ${despues?'AND (fecha_evento>? OR (fecha_evento=? AND id_evento>?))':''}
         ORDER BY fecha_evento,id_evento LIMIT ?`,args];

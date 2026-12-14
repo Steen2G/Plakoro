@@ -43,7 +43,7 @@ Los dos importadores requieren una conexión administrativa separada y escriben 
 
 ## Componentes pendientes
 
-Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. El combate está en desarrollo. El cliente definitivo sigue pendiente.
+Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. El combate se integra en la interfaz provisional. El cliente definitivo sigue pendiente.
 
 ## Herramienta administrativa de perfiles existentes
 
@@ -273,8 +273,10 @@ Coordinar.timeline permite solicitudes de sala simultáneas entre barreras local
 
 En lobby se procesan los plazos vencidos por hora ascendente. El cierre del host absorbe cualquier salida simultánea. Si solo vence el invitado se concilia al host en esa misma transacción. El reinicio respeta los plazos de lobby existentes y acredita los intervalos de partida por heartbeat y transición. Reiniciar durante la misma interrupción no renueva la recuperación especial. Véase [persistencia](DATABASE.md#eliminación-con-varias-partidas).
 
-## Motor 20 · Declaración
+## Motor 20 · Resolución transaccional
 
-BattleService abre y cierra el turno en la transacción de la partida. RoomService coordina lecturas y comandos con Coordinar.room, sin invertir el orden de bloqueo. Combat proyecta eventos ordenados por id y valida participante, conexión, versión y fase. El incremento condicional de version_temporal invalida solicitudes anteriores y barridos obsoletos. Live reconstruye la vista autorizada después del commit, incluso tras reiniciar. No se emite la captura completa.
+Coordinar.room bloquea en el orden de 19. BattleService abre partida y turno en una transacción. Combat valida identidad, turno vigente, ambas conexiones, versión temporal y plazo antes de aceptar declarar o tirar. Turn.canonical deriva fase de turno y ataque. No hay una fase intermedia de resolución recuperable porque se confirma todo junto. La repetición encuentra versión o turno obsoleto. El bloqueo de partida serializa comandos, vencimiento y cierre. El árbitro local de Presence conserva el bloqueo exclusivo por esquema.
 
-Turn comprueba transiciones y contiene aritmética de pausa sin fijar duración. Energy usa crypto.randomInt y caras de V1. Solo las pruebas sustituyen el generador. StatusService aísla ventanas individuales. DamageService limita PS y detecta derrota única. Resolution ofrece cálculo y escritura interna transaccional con BattleService.finish. No hay invocación desde la API de resolución. Las partidas de este motor aún no generan estados ni efectos temporales. Antes de habilitarlos será necesario cargar el estado efectivo bajo bloqueo y aplicar D20.
+Energy usa crypto.randomInt. La numeración equiprobable del Pokédado sigue el orden de ORIENTACIONES_VALIDAS en seedAtaques. AttackRules valida los datos funcionales de V1 contra los JSON versionados y procesa únicamente efectos conocidos. StatusService y DamageService resuelven monedas y límites. Se trabaja con proyecciones separadas de la captura. CombatStore escribe acciones, tiradas, cambios de PS, estados y eventos. El motor invoca BattleService.finish al primer cero y publica el resultado después de confirmar. Los auxiliares anteriores de Resolution y de eventos de Turn quedan para pruebas de compatibilidad, sin comando público independiente.
+
+El plazo es absoluto mientras corre. El barrido de Presence observa vencimientos y conserva el tiempo restante al pausar. Tras caída se acredita hasta el último heartbeat o transición persistida, lo que sea más reciente, limitado por el instante de recuperación y el inicio del turno. Existe incertidumbre entre esa marca y una caída abrupta. La reconexión recompone el vencimiento a partir del saldo. La interfaz estima la cuenta atrás, el servidor decide. Live envía vistas filtradas tras confirmar y el cliente recupera la última vista por HTTP.

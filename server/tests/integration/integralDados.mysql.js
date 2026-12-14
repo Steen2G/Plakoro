@@ -10,7 +10,7 @@ const query = async (c, sql, args = []) => (await c.query(sql, args))[0];
 const catalogos = ['elementos', 'personajes', 'roles', 'personaje_debilidad'];
 const tablas = [...catalogos, 'personaje_dado_cara_fija', 'personaje_chip', 'personaje_chip_predeterminado',
     'usuarios', 'usuario_rol', 'usuario_personaje', 'perfil_personaje', 'perfil_chip', 'ataques',
-    'personaje_ataque', 'perfil_ataque', 'usuario_ataque_favorito', 'salas', 'partidas', 'partida_jugador'];
+    'personaje_ataque', 'perfil_ataque', 'usuario_ataque_favorito', 'salas', 'partidas', 'partida_jugador','sala_participante','partida_jugador_activo'];
 const esquema = 'test_integral_' + random();
 const salida = { esquema, casos: [] };
 

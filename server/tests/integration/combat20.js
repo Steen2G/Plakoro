@@ -7,7 +7,7 @@ const combat = require('../../services/Combat');
 const battle = require('../../services/BattleService');
 const { applyDamage } = require('../../services/Resolution');
 
-// El servicio carece de UPDATE(ps_actual). Ejercitar el adaptador con rollback en QA.
+// Inspección completa y prueba de la ruta interna de daño con reversión en QA.
 async function damageQA(partida, sala) {
   const path = require('node:path');
   const admin = require('dotenv').parse(
@@ -83,11 +83,18 @@ async function verify() {
     posicion: first.turno.permitidas[0],
     version: first.turno.version,
   };
+  const deadline = +first.turno.limite;
+  const freeze = deadline - 31000;
+  await room(null, { sala }, (x) => presence.sync(x, () => false, freeze));
+  assert.equal((await state(actor)).turno.saldo, 31000);
+  await room(null, { sala }, (x) => presence.sync(x, () => true, freeze + 2100));
+  assert.equal(+(await state(actor)).turno.limite, deadline + 2100);
   const declare = () => run(actor, 'declarar', a);
   await tick(false);
   await assert.rejects(declare());
   await tick(true);
   await assert.rejects(declare());
+  const beforeDeclaration = +(await state(actor)).turno.limite;
   a.version = (await state(actor)).turno.version;
   await assert.rejects(
     room(actor.id_usuario, { sala }, async (x) => {
@@ -108,6 +115,7 @@ async function verify() {
     ).length,
     1,
   );
+  assert.equal(+(await state(actor)).turno.limite, beforeDeclaration);
   await tick(false);
   await tick(true);
   assert.equal((await state(actor)).turno.posicion, a.posicion);
@@ -116,13 +124,100 @@ async function verify() {
     (await state(actor)).jugadores.map((j) => j.ps_actual),
     [120, 120],
   );
+  const snapshots = async () =>
+    sql('SELECT snapshot_json FROM partida_jugador WHERE id_partida=? ORDER BY orden_jugador', partida);
+  const original = await snapshots();
+  const launch = { sala, partida, turno: 1, version: (await state(actor)).turno.version };
+  await assert.rejects(
+    room(actor.id_usuario, { sala }, async (x) => {
+      await combat.launch(x, launch, () => true, battle.view);
+      throw Error('ROLLBACK_TIRADA');
+    }),
+    /ROLLBACK_TIRADA/,
+  );
+  assert.equal((await state(actor)).ultima, null);
+  let connected = true;
+  await assert.rejects(
+    room(actor.id_usuario, { sala }, async (x) => {
+      const write = x.q;
+      x.q = async (s, ...args) => {
+        const r = await write(s, ...args);
+        if (s.includes('INSERT INTO partida_tirada_dado')) connected = false;
+        return r;
+      };
+      await combat.launch(x, launch, () => connected, battle.view);
+    }),
+    (e) => e.status === 409,
+  );
+  assert.equal(connected, false);
+  assert.equal((await state(actor)).ultima, null);
+  const rolls = await Promise.allSettled(Array.from({ length: 6 }, () => run(actor, 'tirar', launch)));
+  assert.equal(rolls.filter((r) => r.status === 'fulfilled').length, 1);
+  const second = await state(h);
+  assert.equal(second.turno.numero, 2);
+  assert.equal(second.turno.dados, 3);
+  assert.deepEqual(
+    second.ultima.dados.map((d) => d.numero),
+    [1, 2],
+  );
+  const at = +second.turno.limite;
+  await room(null, { sala }, (x) => presence.sync(x, () => true, at - 1));
+  assert.equal((await state(h)).turno.numero, 2);
+  // Un vencimiento que coincide con una desconexión conserva el saldo del nuevo turno.
+  await assert.rejects(
+    room(null, { sala }, async (x) => {
+      await presence.sync(x, () => false, at);
+      const [game] = await x.q('SELECT turno_restante_ms FROM partidas WHERE id_partida=?', partida);
+      assert.equal(game.turno_restante_ms, 45000);
+      throw Error('REVERTIR_PAUSA');
+    }),
+    /REVERTIR_PAUSA/,
+  );
+  const rival = actor === h ? g : h;
+  const stale = { sala, partida, turno: 2, version: second.turno.version, posicion: 1 };
+  const race = await Promise.allSettled([
+    room(null, { sala }, (x) => presence.sync(x, () => true, at)),
+    room(rival.id_usuario, { sala }, (x) =>
+      combat.declare({ ...x, now: at }, stale, () => true, battle.view),
+    ),
+  ]);
+  assert.deepEqual(
+    race.map((r) => r.status),
+    ['fulfilled', 'rejected'],
+  );
+  assert.deepEqual(await snapshots(), original);
+  assert.equal((await state(h)).turno.numero, 3);
   await run(h, 'rendirse', { sala, partida });
   assert.equal((await run(g, 'partida', { sala, partida })).turno.fase, 'FINALIZADO');
   for (const u of [h, g]) await ready(u, sala);
   const next = await start(2);
   assert.equal((await state(h)).turno.fase, 'DECLARACION');
   await assert.rejects(declare());
-  await run(g, 'rendirse', { sala, partida: next });
+  const fresh = (await state(h)).turno;
+  const lead = fresh.activo === h.id_usuario ? h : g;
+  await run(lead, 'declarar', {
+    sala,
+    partida: next,
+    turno: 1,
+    version: fresh.version,
+    posicion: (await state(lead)).turno.permitidas[0],
+  });
+  const rollNext = { sala, partida: next, turno: 1, version: (await state(lead)).turno.version };
+  const ended = await Promise.allSettled([
+    run(lead, 'tirar', rollNext),
+    run(g, 'rendirse', { sala, partida: next }),
+  ]);
+  assert.equal(ended[1].status, 'fulfilled');
+  assert.equal(
+    (
+      await sql(
+        "SELECT id_evento FROM partida_evento WHERE id_partida=? AND tipo_evento='PARTIDA_FINALIZADA'",
+        next,
+      )
+    ).length,
+    1,
+  );
+  await assert.rejects(run(lead, 'tirar', rollNext));
   await run(h, 'cerrar', { sala, numero: 2 });
   console.log('Combate QA OK');
 }

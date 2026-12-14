@@ -19,10 +19,10 @@ test('Enekoro V1, selección inicial explícita, caras públicas sin configuraci
   };
   const original = structuredClone(s);
   const rng = t.mock.method(crypto, 'randomInt', (n) => n - 1);
-  for (const nums of [undefined, [1, 1], [1, 4], [1, 2, 3]]) assert.throws(() => roll(s, 1, nums));
+  for (const nums of [[2,3], [1, 1], [1, 4], [1, 2, 3]]) assert.throws(() => roll(s, 1, nums));
   assert.deepEqual(
-    roll(s, 1, [2, 3]),
-    [2, 3].map((numero) => ({ numero, energias: ['AGUA', 'FUEGO'] })),
+    roll(s, 1),
+    [1, 2].map((numero) => ({ numero, energias: ['AGUA', 'FUEGO'] })),
   );
   rng.mock.mockImplementation(() => 0);
   const normal = roll(s, 2);

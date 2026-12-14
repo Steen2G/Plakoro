@@ -54,10 +54,6 @@ Se aprobó restablecer los Enekoro de un perfil propio con la plantilla vigente.
 
 Las solicitudes protegidas requieren una cuenta activa y se resuelven con la identidad y los roles vigentes en MySQL. La eliminación lógica de cuentas y catálogo conserva esos registros. La eliminación de salas tiene alcance propio. Los usuarios se gestionan mediante su estado de cuenta y los recursos que tienen `activo` se retiran mediante ese atributo.
 
-## Pendiente de definición o confirmación
-
-Quedan pendientes las interacciones y secuencias recogidas en [D20](DECISIONS.md). Los catálogos y las tablas de partida por sí solos no especifican el procedimiento completo.
-
 ## Salas y partidas · Diseño aprobado, persistencia en 19.12
 
 ### 19.11.1 · Modalidades
@@ -271,7 +267,7 @@ La [arquitectura](ARCHITECTURE.md) recoge las cinco máquinas, los vencimientos 
 
 Venusaur, Charizard y Blastoise tienen 120 PS máximos base. Nuevos personajes reciben 120 por defecto y admiten otros valores positivos, incluidos superiores. El snapshot conserva la base capturada. Los PS actuales permanecen entre cero y el máximo efectivo de la partida, inclusive. Los futuros efectos sobre el máximo efectivo no modificarán catálogo, perfil ni captura. No se determina aún el incremento ni el ajuste de PS actuales por evolución o pasivas.
 
-## Combate aprobado en 020_01
+## Combate aprobado en 020_01 y 020_02
 
 Los tres personajes parten de 120 PS máximos base. Cada jugador mantiene cuatro ataques públicos y tres Enekoro de configuración privada. Se usan dos en el primer turno del jugador inicial y tres en turnos normales. El cuarto dado de posición, Pokédado, resuelve condiciones especiales. Las tiradas confirmadas son públicas para ambos. Sin fallo crítico. Si falta energía, el ataque no se realiza. NORMAL admite energía de cualquier elemento y nunca aparece en una cara. Puede existir una debilidad elemental. Los cambios de combate se limitan a la partida. Quedan fuera evoluciones y pasivas.
 
@@ -281,6 +277,10 @@ Los tres personajes parten de 120 PS máximos base. Cada jugador mantiene cuatro
 | Quemado | Causa 20 de daño y se elimina automáticamente en el turno correspondiente. |
 | Envenenado | Causa 10 por turno. Al final del turno propio, cara lo elimina. |
 | Dormido | Impide atacar. Al final del turno propio, cara lo elimina. |
-| Confundido | Permite declarar y tirar. Después de los dados, cara elimina la confusión y permite ejecutar normalmente. Cruz conserva el estado, cancela ataque y Pokédado y causa 20 de daño propio. |
+| Confundido | Permite declarar y tirar. Después de los dados y solo con energía suficiente, cara elimina la confusión y permite ejecutar normalmente. Cruz conserva el estado, cancela ataque y Pokédado y causa 20 de daño propio. |
 
-La aprobación de estas reglas no implica que todas estén habilitadas. Véase el [estado por componente](PLAN_ETAPA_20.md).
+El servidor elige al inicial. Se declaran ataques permitidos dentro de los 45 segundos y se solicita la tirada sin reiniciar el reloj. Turno global 1 usa Enekoro 1 y 2. Los demás usan 1, 2 y 3. A cada intento se añade un Pokédado de seis caras equiprobables. Cada símbolo se cuenta una vez. Cubrir primero elementos específicos, incluido ELEMENTO_PROPIO según la captura, y después NORMAL. Descartar sobrantes salvo la consulta expresa de energía obtenida por Hierba Lazo. Si falta energía, cerrar sin moneda de confusión.
+
+Sumar 20 de debilidad al daño directo coincidente. Ninguna fuente indirecta recibe ese incremento. Al llegar a cero PS se termina inmediatamente, sin retroceso, curación, monedas ni acciones pendientes. Cada ataque sigue su [definición y orden](MATRIZ_ATAQUES_20.md). Confusión es independiente. Los otros cuatro estados principales son exclusivos. Rechazar otro principal sin renovar el anterior salvo la sustitución expresa de Descanso. Parálisis y quemado afectan una vez y se retiran al inicio del turno propio posterior al afectado.
+
+El cierre es automático por ejecución, fallo, cancelación, impedimento o tiempo agotado. Vencer pierde el turno. Aplicar en orden estado principal, Drenadoras y Aqua Aro. Quemado o veneno causan daño al final del turno propio. Tras sobrevivir al veneno o terminar dormido se tira la moneda, incluso al usar Descanso. Drenadoras quita 10 y después cura 10 al origen por tres cierres del afectado sin renovación. Aqua Aro cura 20 durante tres cierres propios contando el primero desde su uso y reinicia el contador al reaplicar. Toda curación respeta el máximo. Si la partida sigue activa pasa al rival. Las pausas conservan el saldo. [Decisiones D20](DECISIONS.md).

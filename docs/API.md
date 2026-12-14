@@ -202,8 +202,18 @@ Socket.IO recibe el JWT mediante auth.token. Se asocia automáticamente a la ide
 
 Colección en server/tests/manual/Salas19.postman_collection.json. Definir token localmente y usar los identificadores devueltos por la instancia. Para iniciar se necesitan dos conexiones Socket.IO activas. El código de invitación no sustituye el JWT.
 
-## Combate 020_01
+## Combate 020_02
 
-POST /api/salas/declarar con JWT y objeto JSON estricto. Exige sala, partida, turno, version y posicion enteros. La versión inicial puede ser cero. Tomar los valores de la vista actual. Devuelve datos con id_partida, turno, posicion y la versión incrementada. Un campo extra da 400, actuar por el rival 403, falta de membresía 404 y una pausa, posición no permitida, repetición o versión obsoleta 409. Ante respuesta perdida volver a leer actual.
+Todas las rutas bajo /api/salas requieren JWT válido y cuenta activa. El cuerpo JSON es estricto. El usuario procede de la sesión. La versión inicial puede ser cero.
 
-GET /api/salas/actual, detalle partida y evento privado estado de Socket.IO incluyen turno en partidas nuevas. Contiene numero, activo (id de usuario), dados (cantidad), version, fase, posicion y permitidas (posiciones declarables por el receptor). Fases DECLARACION, DECLARADO y FINALIZADO. Solo se admite la declaración sin restricciones pendientes. No hay comandos de resultados ni tiradas. El log paginado conserva su contrato y expone los tipos de evento.
+| Operación | Entrada y resultado |
+|---|---|
+| GET actual | Sala propia y partida activa. Tomar id_sala, partida.id_partida y partida.turno. |
+| POST declarar | sala, partida, turno, version y posicion enteros. Devuelve id_partida, turno, posicion y nueva version. No renueva el plazo. |
+| POST tirar | sala, partida, turno y version actualizados. Devuelve id_partida, turno siguiente, version y ultima, o resultado de victoria e id_ganador. La resolución completa es atómica. |
+| GET partida | sala y partida. Detalle actual o final, incluidos jugadores, estados, PS y última tirada. |
+| GET eventos | sala y partida. Cursor fecha y evento, límite opcional. Cada evento incluye tipo_evento y detalle público cuando procede. |
+
+Turno contiene numero, activo (usuario), dados (cantidad), version, fase (DECLARACION, DECLARADO o FINALIZADO), posicion, limite UTC, saldo pausado en ms, permitidas y puede_tirar. Los jugadores ven los cuatro ataques de ambos y solo su propia configuración. Ultima expone Enekoro con número y símbolos, Pokédado con cara y orientación, moneda si procede, energía, estado, base, debilidad, total y efecto. Las monedas de cierre quedan en el registro. Un intento puede terminar FALLIDO_ENERGIA, CANCELADO_CONFUSION o EJECUTADO.
+
+Errores 400 para entradas no admitidas, 401 sin autenticación, 403 por actuar fuera de turno, 404 por falta de acceso y 409 por conflicto, pausa, plazo o versión anterior. Releer actual y eventos ante respuesta perdida. La repetición no vuelve a tirar. Socket.IO mantiene sala, estado privado y resultado. Las acciones se envían por HTTP. El cliente no puede enviar resultados ni suscribirse a partidas ajenas.

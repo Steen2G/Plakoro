@@ -1,7 +1,7 @@
 ﻿'use strict';
 const { canAttack } = require('./StatusService');
 
-// No calcular plazos sin duración aprobada. Preservar el saldo en las pausas.
+const duration = 45000;
 function remaining(deadline, now) {
   if (![deadline, now].every((n) => Number.isSafeInteger(n) && n >= 0))
     throw new Error('PLAZO_INVALIDO');
@@ -16,11 +16,11 @@ function options(player, status, effects) {
   if (!canAttack(status) || effects.some((e) => e.activo !== false && e.activo !== 0)) return [];
   return player.ataques.filter((a) => !a.condiciones.length).map((a) => a.posicion);
 }
-function phase(events, actor, player) {
+function phase(events, actor, player, numero = 1) {
   let current = null,
     posicion = null;
   for (const { tipo_evento, id_usuario, datos } of events) {
-    if (datos?.numero !== 1 || id_usuario !== actor) throw new Error('TURNO_INVALIDO');
+    if (datos?.numero !== numero || id_usuario !== actor) throw new Error('TURNO_INVALIDO');
     if (!current && tipo_evento === 'TURNO_INICIADO') current = 'DECLARACION';
     else if (
       current === 'DECLARACION' &&
@@ -35,4 +35,9 @@ function phase(events, actor, player) {
   }
   return { fase: current, posicion };
 }
-module.exports = { options, phase, remaining, resume };
+function canonical(t, declared, active) {
+  if (!active || t.estado !== 'EN_CURSO') return 'FINALIZADO';
+  if (declared && declared.estado !== 'DECLARADO') throw Error('TRANSICION_INVALIDA');
+  return declared ? 'DECLARADO' : 'DECLARACION';
+}
+module.exports = { canonical, duration, options, phase, remaining, resume };

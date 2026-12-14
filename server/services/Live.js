@@ -66,15 +66,15 @@ async function attach(app, http) {
   }
   async function publish(result) {
     if (!result?.id_ganador) return;
-    for (const s of active.get(result.id_ganador) || []) {
-      try {
-        const id = await auth(s);
-        if (s.connected && s.data.exp > Date.now() && id === result.id_ganador)
-          send(s, 'resultado', result);
-      } catch {
-        s.disconnect(true);
+    for (const recipient of result.participantes ?? [result.id_ganador])
+      for (const s of active.get(recipient) || []) {
+        try {
+          const id = await auth(s);
+          if (s.connected && s.data.exp > Date.now() && id === recipient) send(s, 'resultado', result);
+        } catch {
+          s.disconnect(true);
+        }
       }
-    }
   }
   app.locals.live = { online, publish, request: order.request };
   io.use(async (s, next) => {

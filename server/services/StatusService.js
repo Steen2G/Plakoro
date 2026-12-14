@@ -5,7 +5,7 @@ function canAttack(status) {
     throw new Error('ESTADO_DESCONOCIDO');
   return status !== 'PARALISIS' && status !== 'DORMIDO';
 }
-// Cada función representa una ventana individual. El orden entre ventanas sigue pendiente.
+// Cada función representa una ventana individual. AttackRules coordina el cierre.
 function afterDice(status) {
   if (status !== 'CONFUNDIDO') throw new Error('ESTADO_INVALIDO');
   const cara = coin();

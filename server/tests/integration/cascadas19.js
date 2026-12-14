@@ -91,7 +91,7 @@ async function audit() {
       }
     }
     for (const game of games) {
-      for (const n of [1, 2]) {
+      for (const n of [2, 3]) {
         const a = h.id_usuario,
           b = g.id_usuario;
         const { insertId: turn } = await q(

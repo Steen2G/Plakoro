@@ -109,6 +109,7 @@ async function run(uid, action, a = {}, online = () => false) {
       );
       return combat.project(q, game, detail, uid);
     }
+    if (action === 'tirar') return combat.launch(x, a, online, battle.view);
     if (action === 'declarar') return combat.declare(x, a, online, battle.view);
     if (action === 'iniciar') return battle.start(x, a.numero, online);
     if (['rendirse', 'abandonar'].includes(action)) {

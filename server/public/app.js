@@ -205,8 +205,43 @@ function showGame(p, b) {
     const actor = b.jugadores.find((j) => j.id_usuario === t.activo);
     el(p, 'h3', 'Turno ' + t.numero + ' · ' + actor.usuario + ' · ' + t.dados + ' Enekoro · ' + t.fase);
     if (t.posicion) el(p, 'p', 'Ataque declarado · ' + actor.ataques[t.posicion - 1].nombre);
-    if (t.fase !== 'FINALIZADO')
-      el(p, 'p', 'La tirada inicial aún no está habilitada. La declaración queda registrada.');
+    timer(p, t.limite);
+    if (t.saldo != null) el(p, 'p', 'Reloj en pausa · ' + Math.ceil(t.saldo / 1000) + ' s');
+    if (t.puede_tirar)
+      button(p, 'Lanzar dados', () =>
+        act('tirar', {
+          sala: current.id_sala,
+          partida: b.id_partida,
+          turno: t.numero,
+          version: t.version,
+        }),
+      );
+    if (b.ultima) {
+      const u = b.ultima;
+      el(p, 'h3', 'Tirada del turno ' + u.turno + ' · ' + u.estado);
+      el(p, 'p', u.dados.map((d) => 'Enekoro ' + d.numero + ' · ' + d.energias.join('+')).join(' / '));
+      el(
+        p,
+        'p',
+        'Pokédado ' +
+          u.pokedado.cara +
+          ' · ' +
+          u.pokedado.orientacion +
+          (u.moneda ? ' · Moneda ' + u.moneda : ''),
+      );
+      el(
+        p,
+        'p',
+        'Energía ' +
+          (u.energia.suficiente ? 'suficiente' : 'insuficiente') +
+          ' · ' +
+          u.energia.obtenida.join(' + ') +
+          ' · Daño directo ' +
+          u.total +
+          ' · Debilidad +' +
+          u.debilidad,
+      );
+    }
     for (const posicion of t.permitidas)
       button(p, 'Declarar ' + actor.ataques[posicion - 1].nombre, () =>
         act('declarar', {
@@ -224,7 +259,28 @@ function showGame(p, b) {
     el(box, 'h2', j.usuario + (j.id_usuario === b.id_usuario_inicial ? ' · Inicia' : ''));
     el(box, 'p', j.personaje + ' ' + (j.mote || '') + ' · ' + j.ps_actual + '/' + j.ps_maximos + ' PS');
     el(box, 'p', j.elemento + ' · Debilidad ' + j.debilidad);
-    el(box, 'p', j.ataques.map((a) => a.nombre).join(' · '));
+    const bar = el(box, 'progress');
+    bar.max = j.ps_maximos;
+    bar.value = j.ps_actual;
+    for (const e of j.estados ?? [])
+      el(
+        box,
+        'p',
+        e.tipo + ' desde el turno ' + e.turno + (e.restantes ? ' · Restan ' + e.restantes : ''),
+      );
+    for (const a of j.ataques)
+      el(
+        box,
+        'p',
+        a.nombre +
+          ' · ' +
+          Object.entries(a.costes)
+            .map(([k, n]) => n + ' ' + k)
+            .join(' + ') +
+          (a.condiciones.length ? ' · ' + a.condiciones.map((c) => c.tipo).join(', ') : '') +
+          (a.bloqueado ? ' · Regla pendiente' : ''),
+      );
+
     for (const d of j.enekoro || [])
       el(box, 'p', 'Dado ' + d.numero + ' · ' + d.caras.map((f) => f.energias.join('+')).join(' / '));
     if (!j.conectado) {
@@ -233,9 +289,32 @@ function showGame(p, b) {
     }
   }
   if (b.resultado) el(p, 'p', summary(b));
-  api('salas/eventos?sala=' + current.id_sala + '&partida=' + b.id_partida)
-    .then((es) => el(p, 'p', es.map((e) => e.tipo_evento).join(' → ')))
-    .catch((e) => note(e.message));
+  const list = el(p, 'details');
+  list.open = true;
+  el(list, 'summary', 'Registro de combate');
+  const url = 'salas/eventos?sala=' + current.id_sala + '&partida=' + b.id_partida;
+  async function log(after = '') {
+    const rows = await api(url + after);
+    for (const e of rows) {
+      const d = e.detalle;
+      el(
+        list,
+        'p',
+        e.tipo_evento +
+          (d
+            ? ' · ' +
+              [d.nombre, d.motivo, d.estado, d.fuente, d.cantidad, d.moneda, d.pokedado?.orientacion]
+                .filter((v) => v != null)
+                .join(' ')
+            : ''),
+      );
+    }
+    if (rows.length === 100) {
+      const last = rows.at(-1);
+      await log('&fecha=' + encodeURIComponent(last.fecha) + '&evento=' + last.id);
+    }
+  }
+  log().catch((e) => note(e.message));
 }
 function members(row, r) {
   row.replaceChildren();

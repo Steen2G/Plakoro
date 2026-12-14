@@ -69,6 +69,6 @@ MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 
 
 Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Entrega integral](tasks/history/019_24.md) publicada en 3954511. [Auditoría final](tasks/history/019_AUD_FINAL.md) con correcciones de integridad y presencia. Ajustes publicados, auditados y aprobados. Etapa 19 cerrada en df43b03.
 
-## Etapa 20 · Intervención 01
+## Etapa 20 · Intervención 02
 
-[Plan vigente](PLAN_ETAPA_20.md). Las partidas nuevas permiten declarar un ataque sin restricciones en el primer turno. El avance se conserva al reconectar. La resolución jugable espera las [decisiones D20](DECISIONS.md). La cuenta de servicio conserva los privilegios de 19. [Informe](tasks/TASK_REPORT.md).
+El propietario auditó favorablemente el [alcance parcial](tasks/history/020_01.md) en 8b96707. El motor permite jugar desde la apertura hasta la victoria, consultar resultados y volver a jugar en la misma sala. [Plan vigente](PLAN_ETAPA_20.md), [matriz](MATRIZ_ATAQUES_20.md) e [informe](tasks/TASK_REPORT.md). La etapa sigue abierta para auditoría externa y aprobación del propietario. Sin inicio de 21.

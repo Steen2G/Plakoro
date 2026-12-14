@@ -14,7 +14,7 @@ const query = async (c, sql, args = []) => (await c.query(sql, args))[0];
 const catalogos = ['elementos', 'personajes', 'personaje_debilidad', 'personaje_dado_cara_fija',
     'personaje_chip', 'personaje_chip_predeterminado', 'roles'];
 const altas = ['usuarios', 'usuario_rol', 'usuario_personaje', 'perfil_personaje', 'perfil_chip'];
-const tablas = [...catalogos, ...altas, 'salas', 'partidas', 'partida_jugador'];
+const tablas = [...catalogos, ...altas, 'salas', 'partidas', 'partida_jugador','sala_participante','partida_jugador_activo'];
 const esquema = 'test_authservice_' + random();
 const contexto = new AsyncLocalStorage();
 const salida = { esquema, casos: [] };
@@ -58,6 +58,7 @@ function instrumentar(pool) {
         const ctx = contexto.getStore() || {};
         ctx.hilo = c.threadId;
         return {
+            query: (...args) => c.query(...args),
             async beginTransaction() {
                 await c.beginTransaction();
                 await ctx.barrera?.();

@@ -92,6 +92,17 @@ async function sync(x, online, time = x.now, restart = null, version = x.p?.vers
   );
   if (connected.every(Boolean)) limit = null;
   const until = limit > time ? limit : null;
+  const next = until
+    ? 'RECUPERACION_SERVIDOR'
+    : connected.every(Boolean)
+      ? 'OPERATIVA'
+      : 'PAUSADA_DESCONEXION';
+  const win = await require('./Combat').clock(x, t, next, time);
+  if (win) {
+    for (const [i, m] of ms.entries())
+      if (!connected[i]) await change({ ...x, p: null }, m, false, time);
+    return win;
+  }
   let changed = false;
   for (const [i, m] of ms.entries()) {
     const on = connected[i];
@@ -117,11 +128,7 @@ async function sync(x, online, time = x.now, restart = null, version = x.p?.vers
     changed = true;
   }
   if (p && (changed || (!until && p.estado_operativo === 'RECUPERACION_SERVIDOR'))) {
-    const status = until
-      ? 'RECUPERACION_SERVIDOR'
-      : connected.every(Boolean)
-        ? 'OPERATIVA'
-        : 'PAUSADA_DESCONEXION';
+    const status = next;
     await q(
       'UPDATE partidas SET estado_operativo=?,recuperacion_hasta=?,version_temporal=version_temporal+1,transicion_utc=? WHERE id_partida=?',
       status,

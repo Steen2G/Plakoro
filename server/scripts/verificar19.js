@@ -30,15 +30,21 @@ async function verify() {
     const g = grants.find((row) =>
       row.includes('.' + String.fromCharCode(96) + table + String.fromCharCode(96) + ' '),
     );
+    const write = ['partida_ataque', 'partida_turno', 'partida_estado'].includes(table);
     assert(
-      g.includes('SELECT (') &&
-        !/INSERT|UPDATE/.test(g) &&
-        g.includes('DELETE') === (table === 'partida_ataque'),
+      g.includes('SELECT') &&
+        g.includes('UPDATE (') === write &&
+        g.includes('INSERT') === (table !== 'partida_efecto_temporal') &&
+        g.includes('DELETE') === ['partida_ataque', 'partida_turno'].includes(table),
     );
+    if (!write) assert(g.includes('SELECT (') && !g.includes('UPDATE'));
   }
   const snapshots = grants.find((g) => g.includes('.`partida_jugador` '));
   assert(
-    snapshots.includes('UPDATE (') && !snapshots.includes('snapshot') && !snapshots.includes('DELETE'),
+    snapshots.includes('UPDATE (') &&
+      snapshots.includes('ps_actual') &&
+      !snapshots.includes('snapshot') &&
+      !snapshots.includes('DELETE'),
   );
   assert.equal((await query('SELECT COUNT(*) n FROM perfil_chip'))[0].n, 108);
   console.log('Instancia, servicio local, roles, 29 concesiones y 108 asociaciones verificados');

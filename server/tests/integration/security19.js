@@ -222,6 +222,19 @@ async function test() {
   await until(() => [a, b].every((s) => s.view?.partida?.turno?.fase === 'DECLARADO'));
   assert.equal(b.view.partida.turno.posicion, intent.posicion);
   assert(!('enekoro' in b.view.partida.jugadores[0]));
+  assert.equal((await fetch(url + '/api/salas/actual')).status, 401);
+  await http('token-invalido', 'actual', null, 401);
+  await http(actor, 'tirar', { sala, partida, turno: 1, version: '1 OR 1=1' }, 400);
+  const roll = { sala, partida, turno: 1, version: a.view.partida.turno.version };
+  await http(actor, 'tirar', { ...roll, dados: [] }, 400);
+  await http(other, 'tirar', roll, 403);
+  await http(third, 'tirar', roll, 404);
+  const confirmed = await http(actor, 'tirar', roll);
+  assert.equal(confirmed.ultima.dados.length, 2);
+  await http(actor, 'tirar', roll, 409);
+  await until(() => [a, b].every((s) => s.view?.partida?.turno?.numero === 2));
+  assert.deepEqual(a.view.partida.ultima, b.view.partida.ultima);
+  assert(!JSON.stringify(a.view.partida.ultima).includes('id_chip'));
   await http(h, 'rendirse', { sala, partida });
   // Retener una lectura Socket.IO ya autorizada mientras entra la salida HTTP.
   const rooms = require('../../services/RoomService');

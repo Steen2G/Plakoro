@@ -3,6 +3,7 @@ const { verificarToken } = require('../middleware/authMiddleware');
 const { check } = require('../utils/Coordinar');
 const { run } = require('../services/RoomService');
 const required = {
+  tirar: ['sala', 'partida', 'turno', 'version'],
   declarar: ['sala', 'partida', 'turno', 'version', 'posicion'],
   crear: [],
   ingresar: ['codigo'],

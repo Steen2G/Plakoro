@@ -170,6 +170,18 @@ async function removeRoom(x) {
         'INTEGRIDAD',
       );
     }
+    // MySQL 26.7 puede omitir turnos cuando convergen las cascadas por jugador y partida.
+    const turns = await x.q(
+      'SELECT id_turno FROM partida_turno WHERE id_partida=? ORDER BY id_turno FOR UPDATE',
+      id,
+    );
+    for (const t of turns)
+      check(
+        (await x.q('DELETE FROM partida_turno WHERE id_turno=? AND id_partida=?', t.id_turno, id))
+          .affectedRows === 1,
+        500,
+        'INTEGRIDAD',
+      );
     const deletion = await x.q('DELETE FROM partidas WHERE id_partida=? AND id_sala=?', id, x.id);
     check(deletion.affectedRows === 1, 500, 'INTEGRIDAD');
     for (const table of [
@@ -212,7 +224,7 @@ async function finish(x, result, winner) {
   const loser = ms.find((m) => m.id_usuario !== winner);
   const expired = result === 'TIEMPO_AGOTADO';
   const out = await q(
-    `UPDATE partidas SET estado=?,estado_operativo='TERMINADA',resultado=?,id_ganador=?,fecha_fin=UTC_TIMESTAMP(6),
+    `UPDATE partidas SET estado=?,estado_operativo='TERMINADA',turno_restante_ms=NULL,resultado=?,id_ganador=?,fecha_fin=UTC_TIMESTAMP(6),
 motivo_expiracion=?,version_temporal=version_temporal+1,transicion_utc=UTC_TIMESTAMP(6),recuperacion_hasta=NULL
 WHERE id_partida=? AND sala_activa=?`,
     cancel ? 'CANCELADA' : 'FINALIZADA',
