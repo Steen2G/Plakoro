@@ -200,6 +200,24 @@ setInterval(
 function showGame(p, b) {
   el(p, 'h2', 'Partida ' + b.numero_partida + ' · ' + b.estado_operativo);
   timer(p, b.recuperacion_hasta);
+  const t = b.turno;
+  if (t) {
+    const actor = b.jugadores.find((j) => j.id_usuario === t.activo);
+    el(p, 'h3', 'Turno ' + t.numero + ' · ' + actor.usuario + ' · ' + t.dados + ' Enekoro · ' + t.fase);
+    if (t.posicion) el(p, 'p', 'Ataque declarado · ' + actor.ataques[t.posicion - 1].nombre);
+    if (t.fase !== 'FINALIZADO')
+      el(p, 'p', 'La tirada inicial aún no está habilitada. La declaración queda registrada.');
+    for (const posicion of t.permitidas)
+      button(p, 'Declarar ' + actor.ataques[posicion - 1].nombre, () =>
+        act('declarar', {
+          sala: current.id_sala,
+          partida: b.id_partida,
+          turno: t.numero,
+          version: t.version,
+          posicion,
+        }),
+      );
+  }
   const row = el(p, 'section');
   for (const j of b.jugadores) {
     const box = el(row, 'article');

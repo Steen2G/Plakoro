@@ -188,4 +188,21 @@ DF19-05 se concreta con PRIVADA_1V1 como única modalidad persistente. El propie
 
 ## Ejecución integral autorizada el 13 de diciembre de 2026
 
-El propietario autorizó el desarrollo continuo hasta 19.24, la interfaz provisional y la separación de privilegios. D19-01 a D19-13 y DF19-01 a DF19-72 conservan su alcance. Se adoptaron como decisiones técnicas el número esperado para reintentar inicios, una sola autoridad de presencia por esquema y la sincronización por vistas autorizadas. SEC-18.8-01 quedó resuelto localmente. Continúan fuera de alcance el despliegue público y el combate. La aprobación formal corresponde al propietario después de la auditoría.
+El propietario autorizó el desarrollo continuo hasta 19.24, la interfaz provisional y la separación de privilegios. D19-01 a D19-13 y DF19-01 a DF19-72 conservan su alcance. Se adoptaron como decisiones técnicas el número esperado para reintentar inicios, una sola autoridad de presencia por esquema y la sincronización por vistas autorizadas. SEC-18.8-01 quedó resuelto localmente. En 19 quedaron fuera el despliegue público y el combate. El propietario aprobó el cierre tras la auditoría de df43b03.
+
+## 020_01 · Decisiones D20 pendientes del propietario
+
+La autorización cubre el combate definido en [reglas](GAME_RULES.md). D19-12 difería el primer turno durante 19. Se abre ahora sin asignarle un plazo ficticio. Las propuestas siguientes no se aplican como reglas.
+
+| ID y mecánica | Regla y pregunta | Alternativas y recomendación técnica | Impacto |
+|---|---|---|---|
+| D20-01 Selección | Se tiran dos de tres al inicio. ¿Quién los selecciona y cuándo? | Elección del jugador o selección del servidor fija o aleatoria. Recomiendo confirmar la pareja antes del azar. | 20.9 y primera tirada |
+| D20-02 Posición | El cuarto dado permite efectos. ¿Qué caras, probabilidades y momento corresponden? | Distribución común o por personaje, tirada siempre o condicional. Recomiendo una tabla explícita versionada. | 20.11 y 16, todos los ataques tienen efecto |
+| D20-03 Energía | NORMAL es flexible. ¿Cómo se asignan excedentes, ELEMENTO_PROPIO y los símbolos dobles para efectos? | Cobertura agregada o asignación explícita. Recomiendo reservar requisitos específicos antes de flexibles y definir el uso del sobrante. | 20.10 y daño por energía |
+| D20-04 Ataques | Hay restricciones y efectos de catálogo. ¿Cuándo validar usos, retroceso, curación y condiciones compuestas? | Antes de declarar o al ejecutar según tipo. Recomiendo una secuencia por ataque que distinga fallo de ejecución y consumo de usos. | 20.8, 12 y 16 |
+| D20-05 Debilidad | Se conoce el elemento. ¿Qué daño modifica y en qué proporción? | Suma o multiplicador sobre base o total. Recomiendo especificar redondeo y excluir o incluir explícitamente daño indirecto. | 20.12 y 13 |
+| D20-06 Estados | Hay daños, bloqueos y monedas aprobados. ¿En qué ventana se aplican y retiran, cómo coexisten y qué ocurre con confusión sin energía? | Inicio o fin del turno afectado, sustitución o rechazo de incompatibles. Recomiendo una matriz de ventanas y prioridades compatible con la restricción SQL de estado principal. | 20.14 y 17 |
+| D20-07 Temporales | Los efectos no alteran capturas. ¿Qué duración, acumulación y prioridad tienen modificadores, Drenadoras y Acuaaro? | Renovar o acumular, contar turnos propios o globales. Recomiendo registrar origen y vencimiento por instancia. | 20.15 y 16 |
+| D20-08 Fin | Combate por turnos sin ataque por energía insuficiente. ¿Cuándo cambia el activo al fallar, cancelar u omitir? | Transición automática o finalización explícita. Recomiendo confirmar resolución y transición en una transacción. | 20.6 y 17 |
+| D20-09 Tiempo | Las pausas detienen el reloj. ¿Cuánto dura y qué ocurre al vencer? | Plazo por turno o fase, omisión o derrota. Recomiendo saldo oficial persistente separado de la reconexión. | 20.18 y fecha_limite |
+| D20-10 Resultado | El esquema admite ganador único. ¿Cómo resolver cero PS simultáneo y efectos pendientes? | Prioridad secuencial o empate con revisión del esquema. Recomiendo una prioridad explícita antes de publicar el resultado. | 20.19 y cierre de efectos |

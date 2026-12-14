@@ -11,7 +11,7 @@ En [18.7.9-E](tasks/history/018_7_9_E.md) se importaron las 36 asociaciones y se
 - El servidor expone autenticación, personajes, perfiles y motes, catálogo de ataques, ataques equipados y favoritos. Las rutas se detallan en [API.md](API.md).
 - Los importadores de ataques y dados están en `server/scripts/`. El de dados gestiona el catálogo, las caras fijas y las [plantillas administrativas](DATABASE.md#resolución-de-ejemplares). Los perfiles permanecen independientes.
 - `AuthService.js` crea los tres desbloqueos y perfiles e inicializa sus nueve Enekoro mediante `DiceService` dentro de una sola transacción de 44 filas.
-- El cliente y los servicios de partidas están pendientes de implementación. La [arquitectura](ARCHITECTURE.md) describe los componentes existentes.
+- Disponibles los servicios de partidas y el cliente provisional. La [arquitectura](ARCHITECTURE.md) describe los componentes existentes.
 
 ## Inicialización de perfiles en 18.7.9
 
@@ -57,9 +57,9 @@ SEC-18.8-02 a 05 resueltos en el alcance probado. SEC-18.8-01 permaneció abiert
 
 ## Etapa 19 · Sistema de salas y partidas
 
-El propietario cerró 19.10 el 12 de diciembre de 2026 tras la auditoría técnica y documental de ChatGPT en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. [Informe preservado](tasks/history/019_10.md). 15/15 criterios, 8/8 observaciones, nueve hallazgos y trece decisiones. Avance tras 19.10 de 1/15. Actualmente hay 2/15 cierres formales.
+El propietario cerró 19.10 el 12 de diciembre de 2026 tras la auditoría técnica y documental de ChatGPT en 58de0e23fc4e6fe32c531142cd2a333db2f996a9. [Informe preservado](tasks/history/019_10.md). 15/15 criterios, 8/8 observaciones, nueve hallazgos y trece decisiones. Avance tras 19.10 de 1/15.
 
-19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada y migrada, pendiente de auditoría y cierre. La intervención integral posterior cubre 19.13 a 19.24. D19-07 y CD19.11-04 resueltos. [Cierre documental anterior](tasks/history/019_11.md) publicado en 5d56f8dff07ff1e6549627b878121187fa327d72 tras verificar las 72 decisiones. La evidencia de 19.10 no se contabiliza de nuevo.
+19.11 cerrada por el propietario el 12 de diciembre de 2026. PEND-19.11-01 resuelta y aprobada. 19.12 implementada, migrada y aprobada. La intervención integral posterior cubre 19.13 a 19.24. D19-07 y CD19.11-04 resueltos. [Cierre documental anterior](tasks/history/019_11.md) publicado en 5d56f8dff07ff1e6549627b878121187fa327d72 tras verificar las 72 decisiones. La evidencia de 19.10 no se contabiliza de nuevo.
 
 ## 19.12 · Persistencia
 
@@ -67,4 +67,8 @@ MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 
 
 ## 19.13–24 · Integración local
 
-Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Entrega integral](tasks/history/019_24.md) publicada en 3954511. [Auditoría final](tasks/TASK_REPORT.md) con correcciones de integridad y presencia. Pendiente publicación de los ajustes y aprobación formal. Etapa 20 sin iniciar.
+Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Entrega integral](tasks/history/019_24.md) publicada en 3954511. [Auditoría final](tasks/history/019_AUD_FINAL.md) con correcciones de integridad y presencia. Ajustes publicados, auditados y aprobados. Etapa 19 cerrada en df43b03.
+
+## Etapa 20 · Intervención 01
+
+[Plan vigente](PLAN_ETAPA_20.md). Las partidas nuevas permiten declarar un ataque sin restricciones en el primer turno. El avance se conserva al reconectar. La resolución jugable espera las [decisiones D20](DECISIONS.md). La cuenta de servicio conserva los privilegios de 19. [Informe](tasks/TASK_REPORT.md).

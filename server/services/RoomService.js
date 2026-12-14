@@ -1,6 +1,7 @@
 const { randomInt } = require('crypto');
 const { check, room } = require('../utils/Coordinar');
 const battle = require('./BattleService');
+const combat = require('./Combat');
 const cursor = require('../utils/CursorPartida');
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const generate = () => Array.from({ length: 12 }, () => alphabet[randomInt(32)]).join('');
@@ -56,7 +57,11 @@ async function run(uid, action, a = {}, online = () => false) {
         : ms.some((m) => m.vence_lobby && +m.vence_lobby <= x.now);
       check(!expired, 409, 'PLAZO_VENCIDO');
     }
-    if (action === 'actual') return state(x);
+    if (action === 'actual') {
+      const data = state(x);
+      if (data?.partida) await combat.project(q, p, data.partida, uid);
+      return data;
+    }
     if (action === 'crear') {
       if (own) return { id_sala: own.id_sala };
       for (let i = 0; i < 5; i++) {
@@ -97,12 +102,14 @@ async function run(uid, action, a = {}, online = () => false) {
             ...cursor.eventos(a.partida, a.fecha ? { fecha: a.fecha, id: a.evento } : null, a.limite),
           )
         )[0];
-      return battle.view(
+      const detail = battle.view(
         game,
         await q('SELECT * FROM partida_jugador WHERE id_partida=? ORDER BY orden_jugador', a.partida),
         uid,
       );
+      return combat.project(q, game, detail, uid);
     }
+    if (action === 'declarar') return combat.declare(x, a, online, battle.view);
     if (action === 'iniciar') return battle.start(x, a.numero, online);
     if (['rendirse', 'abandonar'].includes(action)) {
       check(p?.id_partida === a.partida);

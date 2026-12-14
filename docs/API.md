@@ -201,3 +201,9 @@ El cursor de eventos utiliza fecha UTC con seis decimales de segundo e ID decima
 Socket.IO recibe el JWT mediante auth.token. Se asocia automáticamente a la identidad. No acepta órdenes del cliente. El evento sala comunica la vista común autorizada y estado la vista individual equivalente a actual. Un valor null revoca la vista. resultado informa al ganador tras confirmar el desenlace, incluso si el host eliminó la sala. Al reconectar, volver a consultar actual e historial. Las vistas pueden agrupar transiciones. El servidor limita a doce las conexiones locales por cuenta. La web mantiene el token en memoria por pestaña.
 
 Colección en server/tests/manual/Salas19.postman_collection.json. Definir token localmente y usar los identificadores devueltos por la instancia. Para iniciar se necesitan dos conexiones Socket.IO activas. El código de invitación no sustituye el JWT.
+
+## Combate 020_01
+
+POST /api/salas/declarar con JWT y objeto JSON estricto. Exige sala, partida, turno, version y posicion enteros. La versión inicial puede ser cero. Tomar los valores de la vista actual. Devuelve datos con id_partida, turno, posicion y la versión incrementada. Un campo extra da 400, actuar por el rival 403, falta de membresía 404 y una pausa, posición no permitida, repetición o versión obsoleta 409. Ante respuesta perdida volver a leer actual.
+
+GET /api/salas/actual, detalle partida y evento privado estado de Socket.IO incluyen turno en partidas nuevas. Contiene numero, activo (id de usuario), dados (cantidad), version, fase, posicion y permitidas (posiciones declarables por el receptor). Fases DECLARACION, DECLARADO y FINALIZADO. Solo se admite la declaración sin restricciones pendientes. No hay comandos de resultados ni tiradas. El log paginado conserva su contrato y expone los tipos de evento.

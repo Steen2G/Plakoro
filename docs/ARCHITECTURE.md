@@ -43,7 +43,7 @@ Los dos importadores requieren una conexión administrativa separada y escriben 
 
 ## Componentes pendientes
 
-Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. Siguen pendientes combate y cliente definitivo.
+Express y Socket.IO comparten HTTP en loopback. La web provisional reside en server/public. El combate está en desarrollo. El cliente definitivo sigue pendiente.
 
 ## Herramienta administrativa de perfiles existentes
 
@@ -272,3 +272,9 @@ Live mantiene conexiones en memoria y usa Presence para cambios y conciliación 
 Coordinar.timeline permite solicitudes de sala simultáneas entre barreras locales. Cada transición de socket o barrido conserva el instante observado, espera al lote anterior y termina sus emisiones antes del lote siguiente. El barrido congela los usuarios en línea antes de esperar MySQL y contrasta las versiones de ambos miembros, la identidad del invitado y la versión de partida al bloquear. Una vista atrasada de HTTP se descarta si ya comenzó otra consulta. La web usa el aviso de estado para releer la vista autorizada. La barrera abarca el proceso local y puede añadir espera entre salas.
 
 En lobby se procesan los plazos vencidos por hora ascendente. El cierre del host absorbe cualquier salida simultánea. Si solo vence el invitado se concilia al host en esa misma transacción. El reinicio respeta los plazos de lobby existentes y acredita los intervalos de partida por heartbeat y transición. Reiniciar durante la misma interrupción no renueva la recuperación especial. Véase [persistencia](DATABASE.md#eliminación-con-varias-partidas).
+
+## Motor 20 · Declaración
+
+BattleService abre y cierra el turno en la transacción de la partida. RoomService coordina lecturas y comandos con Coordinar.room, sin invertir el orden de bloqueo. Combat proyecta eventos ordenados por id y valida participante, conexión, versión y fase. El incremento condicional de version_temporal invalida solicitudes anteriores y barridos obsoletos. Live reconstruye la vista autorizada después del commit, incluso tras reiniciar. No se emite la captura completa.
+
+Turn comprueba transiciones y contiene aritmética de pausa sin fijar duración. Energy usa crypto.randomInt y caras de V1. Solo las pruebas sustituyen el generador. StatusService aísla ventanas individuales. DamageService limita PS y detecta derrota única. Resolution ofrece cálculo y escritura interna transaccional con BattleService.finish. No hay invocación desde la API de resolución. Las partidas de este motor aún no generan estados ni efectos temporales. Antes de habilitarlos será necesario cargar el estado efectivo bajo bloqueo y aplicar D20.

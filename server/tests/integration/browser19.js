@@ -85,6 +85,15 @@ async function test() {
   await wait(g, 'Partida 1 · OPERATIVA');
   assert.equal(await g.getByText('Dado 1 ·').count(), 1);
   console.log('web 1');
+  await wait(h, 'Partida 1 · OPERATIVA');
+  const actor = (await h.evaluate(() => current.partida.turno.permitidas.length)) ? h : g;
+  const other = actor === h ? g : h;
+  assert.equal(await other.getByRole('button', { name: /^Declarar / }).count(), 0);
+  await actor
+    .getByRole('button', { name: /^Declarar / })
+    .first()
+    .click();
+  await wait(other, 'Ataque declarado');
   await g.evaluate(() => socket.disconnect());
   await wait(h, 'PAUSADA_DESCONEXION');
   await g.evaluate(() => socket.connect());
@@ -105,6 +114,10 @@ async function test() {
     1,
   );
   console.log('web restart');
+  for (const page of [h, g]) {
+    await wait(page, 'Ataque declarado');
+    assert.equal(await page.getByRole('button', { name: /^Declarar / }).count(), 0);
+  }
   await click(g, 'Rendirse');
   await wait(h, 'Ganaste');
   await click(h, 'Historial');

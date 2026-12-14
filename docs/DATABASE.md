@@ -201,3 +201,9 @@ En MySQL 26.7.0, con las 54 FK activas, eliminar la sala directamente pudo dejar
 BattleService.removeRoom bloquea las partidas, elimina primero cada ataque por clave, verifica sus tiradas, elimina cada partida y comprueba todas sus dependencias. Al final comprueba las membresías. Cualquier resto provoca rollback. El aprovisionamiento incorpora scripts/permisosCierre19.js. Las dos cuentas tienen SELECT solo de identificadores en turno, ataque, estado, efecto temporal y tirada, además de DELETE en partida_ataque. Sin DELETE directo en partida_jugador. La estructura, los triggers y las migraciones no cambiaron.
 
 Mientras siga la misma interrupción, recuperacion_hasta conserva el límite original incluso después de su vencimiento. El estado operativo determina si la pausa especial sigue vigente. Se borra la marca al volver ambos a OPERATIVA o al terminar. La vista pública solo incluye un límite activo.
+
+## 020_01 · Sin migración
+
+partida_turno.fecha_limite exige una fecha y el plazo sigue sin definir. La apertura lógica utiliza partida_evento con id_turno nulo, TURNO_INICIADO con motor 1 y numero 1, ATAQUE_DECLARADO con numero y posicion, TURNO_FINALIZADO con numero y motivo. El jugador activo es id_usuario_inicial. La combinación de bloqueo de partida, fase y version_temporal evita duplicados. Las partidas anteriores sin marca se leen sin reconstruir ni inventar turnos.
+
+La cuenta de servicio de 19 permite los eventos y la versión. No permite UPDATE de ps_actual ni toda la persistencia de tiradas y estados. El adaptador de daño se ensayó con reversión administrativa en QA. Se requiere autorización específica para ampliar privilegios antes de activarlo. Sin cambios en snapshots, perfiles o esquema principal.

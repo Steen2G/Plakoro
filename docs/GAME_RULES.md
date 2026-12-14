@@ -56,7 +56,7 @@ Las solicitudes protegidas requieren una cuenta activa y se resuelven con la ide
 
 ## Pendiente de definición o confirmación
 
-Quedan pendientes la secuencia completa de una tirada durante el turno, el procedimiento para resolver los costes flexibles y la resolución de daño y efectos en combate. Los catálogos y las tablas de partida por sí solos no especifican el procedimiento completo.
+Quedan pendientes las interacciones y secuencias recogidas en [D20](DECISIONS.md). Los catálogos y las tablas de partida por sí solos no especifican el procedimiento completo.
 
 ## Salas y partidas · Diseño aprobado, persistencia en 19.12
 
@@ -270,3 +270,17 @@ La [arquitectura](ARCHITECTURE.md) recoge las cinco máquinas, los vencimientos 
 ## PS autorizados en 19.12
 
 Venusaur, Charizard y Blastoise tienen 120 PS máximos base. Nuevos personajes reciben 120 por defecto y admiten otros valores positivos, incluidos superiores. El snapshot conserva la base capturada. Los PS actuales permanecen entre cero y el máximo efectivo de la partida, inclusive. Los futuros efectos sobre el máximo efectivo no modificarán catálogo, perfil ni captura. No se determina aún el incremento ni el ajuste de PS actuales por evolución o pasivas.
+
+## Combate aprobado en 020_01
+
+Los tres personajes parten de 120 PS máximos base. Cada jugador mantiene cuatro ataques públicos y tres Enekoro de configuración privada. Se usan dos en el primer turno del jugador inicial y tres en turnos normales. El cuarto dado de posición, Pokédado, resuelve condiciones especiales. Las tiradas confirmadas son públicas para ambos. Sin fallo crítico. Si falta energía, el ataque no se realiza. NORMAL admite energía de cualquier elemento y nunca aparece en una cara. Puede existir una debilidad elemental. Los cambios de combate se limitan a la partida. Quedan fuera evoluciones y pasivas.
+
+| Estado | Regla |
+|---|---|
+| Parálisis | Impide atacar y tirar dados. Se elimina automáticamente en el turno correspondiente. |
+| Quemado | Causa 20 de daño y se elimina automáticamente en el turno correspondiente. |
+| Envenenado | Causa 10 por turno. Al final del turno propio, cara lo elimina. |
+| Dormido | Impide atacar. Al final del turno propio, cara lo elimina. |
+| Confundido | Permite declarar y tirar. Después de los dados, cara elimina la confusión y permite ejecutar normalmente. Cruz conserva el estado, cancela ataque y Pokédado y causa 20 de daño propio. |
+
+La aprobación de estas reglas no implica que todas estén habilitadas. Véase el [estado por componente](PLAN_ETAPA_20.md).

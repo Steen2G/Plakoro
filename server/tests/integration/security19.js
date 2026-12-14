@@ -192,17 +192,35 @@ async function test() {
   const game = await http(h, 'partida' + params);
   assert.equal(game.jugadores[0].enekoro.length, 3);
   assert(!('enekoro' in game.jugadores[1]));
-  const [initial] = await http(h, 'eventos' + params);
+  const [initial, opened] = await http(h, 'eventos' + params);
   assert.equal(initial.tipo_evento, 'PARTIDA_INICIADA');
+  assert.equal(opened.tipo_evento, 'TURNO_INICIADO');
   assert.deepEqual(
     await http(
       h,
       'eventos' + params + '&fecha=' + encodeURIComponent(initial.fecha) + '&evento=' + initial.id,
     ),
-    [],
+    [opened],
   );
   await http(h, 'eventos' + params + '&limite=0', null, 400);
   await until(() => a.view?.partida && b.view?.partida);
+  assert(!('enekoro' in b.view.partida.jugadores[0]));
+  const [actor, other] = game.id_usuario_inicial === h.id_usuario ? [h, g] : [g, h];
+  const t = (await http(actor, 'actual')).partida.turno;
+  assert.equal(t.dados, 2);
+  assert.equal((await http(other, 'actual')).partida.turno.permitidas.length, 0);
+  const intent = { sala, partida, turno: 1, version: t.version, posicion: t.permitidas[0] };
+  assert(intent.posicion);
+  for (const key of ['ps', 'ganador', 'dados', 'moneda', 'energia', 'dano', 'estado', 'tiempo'])
+    await http(actor, 'declarar', { ...intent, [key]: 1 }, 400);
+  await http(other, 'declarar', intent, 403);
+  await http(third, 'declarar', intent, 404);
+  await http(actor, 'declarar', { ...intent, posicion: 5 }, 409);
+  await http(actor, 'declarar', { ...intent, turno: 2 }, 409);
+  await http(actor, 'declarar', intent);
+  await http(actor, 'declarar', intent, 409);
+  await until(() => [a, b].every((s) => s.view?.partida?.turno?.fase === 'DECLARADO'));
+  assert.equal(b.view.partida.turno.posicion, intent.posicion);
   assert(!('enekoro' in b.view.partida.jugadores[0]));
   await http(h, 'rendirse', { sala, partida });
   // Retener una lectura Socket.IO ya autorizada mientras entra la salida HTTP.

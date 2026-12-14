@@ -2,6 +2,7 @@ const { randomInt } = require('crypto');
 const { check } = require('../utils/Coordinar');
 const { validarSnapshotV1 } = require('../utils/SnapshotV1');
 const dice = require('./DiceService');
+const combat = require('./Combat');
 async function profile(x, m) {
   const [s] = await x.q(
     `SELECT pp.id_usuario, pp.id_perfil,pp.id_pj,pp.mote,p.nombre personaje,p.imagen,p.sprite,
@@ -135,6 +136,7 @@ VALUES(?,?,?,?,?,?,1,?)`,
   await q("UPDATE partidas SET estado='EN_CURSO' WHERE id_partida=?", b);
   await q("UPDATE salas SET estado='EN_PARTIDA',ultimo_numero_partida=? WHERE id_sala=?", n, id);
   await event(x, 'PARTIDA_INICIADA', first);
+  await combat.begin(x, first);
   check(ms.every((m) => online(m.id_usuario)));
   return x.p;
 }
@@ -251,6 +253,7 @@ WHERE id_partida=? AND sala_activa=?`,
   );
   if (expired || result === 'RENDICION')
     await event(x, expired ? 'TIEMPO_AGOTADO' : 'JUGADOR_RENDIDO', loser.id_usuario);
+  await combat.close(x, result);
   await event(x, 'PARTIDA_FINALIZADA', winner);
   if (expired || result === 'ABANDONO') await leave(x, loser);
   return { id_partida: b, resultado: result, id_ganador: winner };

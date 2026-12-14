@@ -3,6 +3,7 @@ const { verificarToken } = require('../middleware/authMiddleware');
 const { check } = require('../utils/Coordinar');
 const { run } = require('../services/RoomService');
 const required = {
+  declarar: ['sala', 'partida', 'turno', 'version', 'posicion'],
   crear: [],
   ingresar: ['codigo'],
   perfil: ['sala', 'perfil'],
@@ -51,7 +52,7 @@ function validate(action, data, get) {
       valid(
         Number.isInteger(n) &&
           n <= 2147483647 &&
-          (n > 0 || (n === 0 && key === 'numero' && action !== 'iniciar')),
+          (n > 0 || (n === 0 && (key === 'version' || (key === 'numero' && action !== 'iniciar')))),
       );
       a[key] = n;
       continue;
