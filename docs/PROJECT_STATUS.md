@@ -69,6 +69,14 @@ MySQL conserva las 305 filas originales y las 108 asociaciones perfil_chip. Hay 
 
 Implementados lobby privado, preparación, inicio, snapshots, reconexión, expiración, historial y revanchas. La interfaz provisional se abre en http://127.0.0.1:3000 tras ejecutar npm start desde server con el puerto predeterminado. [Entrega integral](tasks/history/019_24.md) publicada en 3954511. [Auditoría final](tasks/history/019_AUD_FINAL.md) con correcciones de integridad y presencia. Ajustes publicados, auditados y aprobados. Etapa 19 cerrada en df43b03.
 
-## Etapa 20 · Intervención 03
+## Etapa 20 · Motor de combate · Cerrada y aprobada
 
-El propietario auditó favorablemente el [alcance parcial](tasks/history/020_01.md) en 8b96707. El motor permite jugar desde la apertura hasta la victoria, consultar resultados y volver a jugar en la misma sala. [Plan vigente](PLAN_ETAPA_20.md), [matriz](MATRIZ_ATAQUES_20.md) e [informe](tasks/TASK_REPORT.md). La revisión externa de [020_02](tasks/history/020_02.md) fue favorable condicionada. En 020_03 se resolvieron AUD-20-01 y AUD-20-02 con D20-11 y la ratificación de la duración de parálisis y quemado. Etapa 20 técnicamente completada y pendiente de publicación, auditoría externa definitiva y aprobación formal del propietario. Sin inicio de 21.
+El 14 de diciembre de 2026 el propietario aprobó el cierre formal de la etapa 20 — Motor de combate. El dictamen de auditoría externa fue **FAVORABLE**. Commit técnico aprobado `6e930e3bf37e5105233fe6d857637cc21f6b951e`.
+
+Se finalizaron las 24 subetapas, incluida 20.24. Quedaron aprobadas [020_01](tasks/history/020_01.md), [020_02](tasks/history/020_02.md) y [020_03](tasks/history/020_03.md). Se resolvieron AUD-20-01 y AUD-20-02 y se consolidaron las [decisiones D20-01 a D20-11](DECISIONS.md). No se identificaron bloqueos esenciales en el alcance auditado.
+
+### Línea base histórica de 020_03
+
+En 020_03 se aprobaron 599 pruebas unitarias, con 0 fallidas y 0 omitidas. Las suites de integración y regresión finalizaron satisfactoriamente. El motor incluía 17 ataques implementados y siete estados en tres categorías. Se registraron 29 tablas MySQL, 54 claves foráneas y 0 registros huérfanos. npm audit informó 0 vulnerabilidades.
+
+[Registro documental 020_04](tasks/history/020_04.md) y [deuda técnica del plan](PLAN_ETAPA_20.md#deuda-técnica). Las siete limitaciones no impiden el cierre aprobado. La etapa 21 no se ha iniciado y queda pendiente de autorización expresa del propietario.

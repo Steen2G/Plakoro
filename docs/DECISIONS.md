@@ -221,3 +221,9 @@ El propietario aprobó la clasificación de los siete estados y ratificó las ve
 - **AUD-20-01 resuelto.** CONFUNDIDO es ESPECIAL. Puede acompañar a cualquier PRINCIPAL y a los dos APLICADO. Reaplicarlo no crea otra instancia. No se presume exclusividad entre futuros especiales.
 - **AUD-20-02 resuelto.** PARALISIS impide declarar y tirar durante un turno propio. QUEMADO permite actuar y causa 20 al cierre propio. Ambos permanecen tras ese cierre y expiran al inicio del siguiente turno del afectado. Si el daño es letal, se detiene la partida antes de los demás efectos.
 - **D20-11 aprobada.** Solo PRINCIPAL limita la categoría a un estado. La duración y renovación de APLICADO se deciden por efecto. Véanse la [matriz de coexistencia](GAME_RULES.md#d20-11--coexistencia-de-estados) y las [excepciones del catálogo](MATRIZ_ATAQUES_20.md).
+
+## 020_04 · Cierre formal de la etapa 20
+
+El 14 de diciembre de 2026 el propietario aprobó el cierre formal de la etapa 20 — Motor de combate. El dictamen de auditoría externa fue **FAVORABLE**. Commit técnico aprobado `6e930e3bf37e5105233fe6d857637cc21f6b951e`.
+
+La aprobación consolida D20-01 a D20-11 y sus apartados, incluida la resolución de AUD-20-01 y AUD-20-02. Abarca las intervenciones 020_01, 020_02 y 020_03 y las 24 subetapas del [plan](PLAN_ETAPA_20.md). El registro no cambia las reglas del juego. La etapa 21 no se ha iniciado y queda pendiente de autorización expresa del propietario.
