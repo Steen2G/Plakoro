@@ -81,3 +81,19 @@ code {
   letter-spacing: 0.08em;
   color: #58e4c1;
 }
+
+.estado {
+  border-left: 4px solid currentColor;
+  padding: 0.25rem 0.6rem;
+  margin: 0.35rem 0;
+  background: #101924;
+}
+.estado[data-categoria='PRINCIPAL'] {
+  color: #ffbc95;
+}
+.estado[data-categoria='ESPECIAL'] {
+  color: #dabaff;
+}
+.estado[data-categoria='APLICADO'] {
+  color: #58e4c1;
+}

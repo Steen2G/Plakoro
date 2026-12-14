@@ -100,6 +100,47 @@ async function test() {
     .first()
     .click();
   await wait(other, 'Ataque declarado');
+  // Escenario sintético exclusivamente en la partida creada por estas dos sesiones de QA.
+  const { id_partida: id, turno: first } = await actor.evaluate(() => current.partida);
+  const source = await other.evaluate(() => me.id_usuario);
+  assert.equal(first.numero, 1);
+  assert.notEqual(first.activo, source);
+  const [db] = await sql('SELECT DATABASE() db');
+  assert(/^plakoro_test19_[a-f0-9]{12}$/.test(db.db));
+  await sql(
+    'INSERT INTO partida_estado(id_partida,id_usuario_afectado,id_usuario_aplicador,tipo_estado,turno_aplicacion,configuracion) VALUES ?',
+    ['QUEMADO', 'CONFUNDIDO', 'DRENADORAS', 'ACUAARO'].map((tipo, i) => [
+      id,
+      first.activo,
+      i === 3 ? first.activo : source,
+      tipo,
+      1,
+      JSON.stringify(i >= 2 ? { restantes: 3 } : {}),
+    ]),
+  );
+  const observed = (page) =>
+    page.evaluate(
+      (uid) => current.partida.jugadores.find((j) => j.id_usuario === uid).estados,
+      first.activo,
+    );
+  async function categories(page) {
+    await page.waitForFunction(() => document.querySelectorAll('.estado').length === 4);
+    assert.deepEqual(
+      await page.locator('.estado').evaluateAll((nodes) => nodes.map((n) => n.dataset.categoria)),
+      ['PRINCIPAL', 'ESPECIAL', 'APLICADO', 'APLICADO'],
+    );
+    assert(await page.locator('time').count());
+    const states = await observed(page);
+    assert.deepEqual(
+      states.map((e) => e.origen),
+      [source, source, source, first.activo],
+    );
+    assert.deepEqual(
+      states.slice(2).map((e) => e.restantes),
+      [3, 3],
+    );
+  }
+  for (const page of [h, g]) await categories(page);
   await g.evaluate(() => socket.disconnect());
   await wait(h, 'PAUSADA_DESCONEXION');
   await g.evaluate(() => socket.connect());
@@ -127,11 +168,18 @@ async function test() {
       versionBefore,
     );
     await wait(page, 'Ataque declarado');
+    await categories(page);
     assert.equal(await page.getByRole('button', { name: /^Declarar / }).count(), 0);
   }
   await click(actor, 'Lanzar dados');
   for (const page of [h, g]) await wait(page, 'Tirada del turno 1');
   const confirmed = await h.evaluate(() => current.partida.ultima);
+  const afterRoll = await observed(h);
+  assert.equal(afterRoll.find((e) => e.tipo === 'QUEMADO').expira, 3);
+  assert.deepEqual(
+    afterRoll.filter((e) => e.categoria === 'APLICADO').map((e) => e.restantes),
+    [2, 2],
+  );
   const beforeRollRestart = await h.evaluate(() => current.partida.turno.version);
   await stop();
   await launch();
@@ -144,7 +192,18 @@ async function test() {
       beforeRollRestart,
     );
     assert.deepEqual(await page.evaluate(() => current.partida.ultima), confirmed);
+    assert.deepEqual(await observed(page), afterRoll);
   }
+  await click(other, 'Declarar Giro Fuego');
+  await click(other, 'Lanzar dados');
+  for (const page of [h, g]) {
+    await page.waitForFunction(() => current.partida?.turno.numero === 3);
+    assert.deepEqual(
+      await observed(page),
+      afterRoll.filter((e) => e.tipo !== 'QUEMADO'),
+    );
+  }
+  console.log('D20-11 · tres categorías, recuperación y expiración OK');
   await click(g, 'Rendirse');
   await wait(h, 'Ganaste');
   await click(h, 'Historial');

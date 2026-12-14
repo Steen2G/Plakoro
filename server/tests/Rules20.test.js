@@ -163,3 +163,142 @@ test('Orden de cierre, renovación solo de Aqua Aro y tres activaciones', (t) =>
   rules.end(p, 8, [], r);
   assert.equal(p.estados.length, 0);
 });
+
+const status = require('../services/StatusService');
+const mainTypes = ['ENVENENADO', 'QUEMADO', 'PARALISIS', 'DORMIDO'];
+const independent = ['CONFUNDIDO', 'DRENADORAS', 'ACUAARO'];
+const types = (p) => p.estados.map((e) => e.tipo);
+function combination(...names) {
+  const p = player(1);
+  for (const name of names) {
+    assert(rules.apply(p, name, 1, name === 'ACUAARO' ? 1 : 2, []));
+    if (['ACUAARO', 'DRENADORAS'].includes(name)) p.estados.at(-1).restantes = 3;
+  }
+  return p;
+}
+test('D20-11 · categoría derivada y códigos desconocidos sin mutación', () => {
+  const p = combination('QUEMADO'),
+    before = structuredClone(p);
+  assert.deepEqual([...mainTypes, ...independent].map(status.category), [
+    'PRINCIPAL',
+    'PRINCIPAL',
+    'PRINCIPAL',
+    'PRINCIPAL',
+    'ESPECIAL',
+    'APLICADO',
+    'APLICADO',
+  ]);
+  for (const code of ['OTRO', 'constructor', '__proto__', 'CONFUNDIDO ', null, ['DORMIDO'], 42]) {
+    assert.throws(() => rules.apply(p, code, 2, 1, []), /ESTADO_DESCONOCIDO/);
+    assert.deepEqual(p, before);
+  }
+});
+for (const main of mainTypes)
+  test('D20-11 · exclusividad, coexistencia y orden de alta con ' + main, () => {
+    for (const names of [[main, ...independent], [...independent].reverse().concat(main)]) {
+      const p = combination(...names);
+      assert.deepEqual(types(p), names);
+      const before = structuredClone(p),
+        events = [];
+      for (const name of [...mainTypes, 'CONFUNDIDO', 'DRENADORAS']) {
+        assert.equal(rules.apply(p, name, 5, 1, events), false);
+        assert.deepEqual(p, before);
+      }
+      assert.deepEqual(events, []);
+    }
+  });
+test('Parálisis impide tirar y conserva confusión. Los aplicados cuentan el cierre omitido', (t) => {
+  const random = t.mock.method(crypto, 'randomInt', () => 0);
+  const p = combination('PARALISIS', ...independent),
+    r = player(2);
+  p.ataques = [attack('Pistola de agua')];
+  assert.equal(rules.enter(p, 2, []), 'PARALISIS');
+  assert.deepEqual(rules.allowed(p, new Set()), []);
+  assert.throws(() => rules.attempt(p, r, p.ataques[0], 2), /ATAQUE_IMPEDIDO/);
+  rules.end(p, 2, [], r);
+  assert.equal(random.mock.callCount(), 0);
+  assert.deepEqual(
+    p.estados.slice(2).map((e) => e.restantes),
+    [2, 2],
+  );
+  assert.equal(p.ps_actual, 110);
+  rules.enter(r, 3, []);
+  assert.deepEqual(types(p), ['PARALISIS', ...independent]);
+  rules.enter(p, 4, []);
+  assert.deepEqual(types(p), independent);
+  assert.deepEqual(rules.allowed(p, new Set()), [1]);
+});
+for (const main of ['QUEMADO', 'ENVENENADO'])
+  test('Confusión con ' + main + ' · falta de energía, cara y cierre independiente', (t) => {
+    const p = combination(main, ...independent),
+      r = player(2);
+    const rng = t.mock.method(crypto, 'randomInt', () => 0);
+    assert.equal(rules.attempt(p, r, attack('Ascuas'), 2).estado, 'FALLIDO_ENERGIA');
+    assert.equal(rng.mock.callCount(), 4);
+    assert.deepEqual(types(p), [main, ...independent]);
+    assert.equal(rules.attempt(p, r, attack('Pistola de agua'), 2).moneda, 'CARA');
+    assert.deepEqual(types(p), [main, 'DRENADORAS', 'ACUAARO']);
+    rng.mock.mockImplementation(() => 1);
+    const log = [];
+    rules.end(p, 2, log, r);
+    assert.equal(p.ps_actual, main === 'QUEMADO' ? 90 : 100);
+    rules.enter(p, 4, []);
+    rules.end(p, 4, log, r);
+    assert.equal(log.filter((e) => e.fuente === main).length, main === 'QUEMADO' ? 1 : 2);
+  });
+test('Descanso sustituye solo el principal y resuelve confusión y sueño en sus ventanas', (t) => {
+  const p = combination('ENVENENADO', ...independent),
+    r = player(2);
+  p.ps_actual = 40;
+  const rng = t.mock.method(crypto, 'randomInt', () => 0);
+  const out = rules.attempt(p, r, attack('Descanso'), 2);
+  assert.equal(out.moneda, 'CARA');
+  assert.equal(p.ps_actual, 120);
+  assert.deepEqual(types(p), ['DRENADORAS', 'ACUAARO', 'DORMIDO']);
+  rng.mock.mockImplementation(() => 1);
+  rules.end(p, 2, out.log, r);
+  assert.equal(out.log.find((e) => e.moneda).moneda, 'CRUZ');
+  assert.deepEqual(
+    p.estados.slice(0, 2).map((e) => e.restantes),
+    [2, 2],
+  );
+  assert.equal(rules.enter(p, 4, []), 'DORMIDO');
+});
+test('Expirar aplicados no elimina veneno ni confusión', (t) => {
+  t.mock.method(crypto, 'randomInt', () => 1);
+  const p = combination('ENVENENADO', ...independent);
+  for (const turn of [2, 4, 6]) rules.end(p, turn, [], player(2));
+  assert.deepEqual(types(p), ['ENVENENADO', 'CONFUNDIDO']);
+});
+test('Daño letal detiene el cierre antes de robar, curar o tirar otra moneda', (t) => {
+  const rng = t.mock.method(crypto, 'randomInt', () => 1);
+  for (const [main, hp] of [
+    ['QUEMADO', 20],
+    ['ENVENENADO', 10],
+    ['QUEMADO', 30],
+  ]) {
+    const p = combination(main, ...independent),
+      r = player(2),
+      log = [];
+    p.ps_actual = hp;
+    rules.end(p, 2, log, r);
+    assert.equal(p.ps_actual, 0);
+    assert.equal(r.ps_actual, 100);
+    assert.deepEqual(
+      log.map((e) => e.fuente),
+      hp === 30 ? [main, 'DRENADORAS'] : [main],
+    );
+  }
+  assert.equal(rng.mock.callCount(), 0);
+  const p = combination('QUEMADO', ...independent),
+    r = player(2);
+  p.ps_actual = 20;
+  const out = rules.attempt(p, r, attack('Pistola de agua'), 2);
+  assert.equal(out.estado, 'CANCELADO_CONFUSION');
+  assert.equal(p.ps_actual, 0);
+  assert.equal(r.ps_actual, 100);
+  assert.deepEqual(
+    out.log.map((e) => e.fuente),
+    ['CONFUNDIDO'],
+  );
+});

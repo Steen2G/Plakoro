@@ -6,7 +6,6 @@ const { damage } = require('./DamageService');
 const catalog = ['agua', 'fuego', 'normal', 'planta'].flatMap((name) =>
   require('../../database/ataques/ataques_' + name + '.json'),
 );
-const principal = ['QUEMADO', 'PARALISIS', 'DORMIDO', 'ENVENENADO'];
 function supported(a) {
   const ref = catalog.find((v) => v.nombre === a.nombre);
   const e = a.efectos[0];
@@ -37,7 +36,7 @@ function supported(a) {
   );
 }
 function allowed(player, used) {
-  if (player.estados.some((e) => principal.includes(e.tipo) && !status.canAttack(e.tipo))) return [];
+  if (player.estados.some((e) => !status.canAttack(e.tipo))) return [];
   return player.ataques
     .filter(
       (a) =>
@@ -72,19 +71,23 @@ function remove(player, e, log) {
   player.estados.splice(player.estados.indexOf(e), 1);
   log.push({ tipo: 'ESTADO_ELIMINADO', usuario: player.id_usuario, estado: e.tipo });
 }
-function apply(player, tipo, turn, from, log, replace = false) {
-  const existing = player.estados.find(
-    (e) => e.tipo === tipo || (principal.includes(tipo) && principal.includes(e.tipo)),
-  );
+function apply(player, tipo, turn, from, log) {
+  return applyEffect(player, tipo, turn, from, log, false);
+}
+// Las excepciones solo proceden de los manejadores de catálogo validados.
+function applyEffect(player, tipo, turn, from, log, replace) {
+  const categoria = status.category(tipo);
+  const existing = status.conflict(player.estados, tipo);
   if (existing && !replace) return false;
   if (existing) remove(player, existing, log);
-  const entry = { tipo, turno: turn, origen: from };
+  const entry = { tipo, categoria, turno: turn, origen: from };
   player.estados.push(entry);
   log.push({ tipo: 'ESTADO_APLICADO', usuario: player.id_usuario, estado: tipo });
   return true;
 }
 // Mutar únicamente las proyecciones de esta transacción, nunca la captura.
 function attempt(actor, target, attack, turn) {
+  if (actor.estados.some((e) => !status.canAttack(e.tipo))) throw Error('ATAQUE_IMPEDIDO');
   if (!supported(attack)) throw Error('ATAQUE_NO_IMPLEMENTADO');
   const dados = roll(actor, turn),
     pokedado = poke(),
@@ -132,7 +135,7 @@ function attempt(actor, target, attack, turn) {
   if (matches) {
     if (['ACUAARO', 'DRENADORAS'].includes(f.tipo)) {
       const recipient = f.tipo === 'ACUAARO' ? actor : target;
-      out.efecto = apply(recipient, f.tipo, turn, actor.id_usuario, log, f.tipo === 'ACUAARO');
+      out.efecto = applyEffect(recipient, f.tipo, turn, actor.id_usuario, log, f.tipo === 'ACUAARO');
       if (out.efecto) recipient.estados.at(-1).restantes = f.turnos_restantes ?? 3;
     }
     if (f.tipo === 'QUEMADO') out.efecto = apply(target, f.tipo, turn, actor.id_usuario, log);
@@ -147,7 +150,14 @@ function attempt(actor, target, attack, turn) {
           const old = actor.estados.find((v) => v.tipo === action.estado);
           if (old) remove(actor, old, log);
         } else if (action.tipo === 'DORMIDO')
-          apply(actor, action.tipo, turn, actor.id_usuario, log, action.sustituir_estado_principal);
+          applyEffect(
+            actor,
+            action.tipo,
+            turn,
+            actor.id_usuario,
+            log,
+            action.sustituir_estado_principal,
+          );
         else throw Error('EFECTO_INVALIDO');
       }
       out.efecto = true;
@@ -160,8 +170,8 @@ function attempt(actor, target, attack, turn) {
   return out;
 }
 function mainEnd(actor, turn, log) {
-  const e = actor.estados.find((v) => principal.includes(v.tipo));
-  if (!e) return;
+  const e = actor.estados.find((v) => status.isPrincipal(v.tipo));
+  if (!e || e.expira != null) return;
   if (['QUEMADO', 'ENVENENADO'].includes(e.tipo) && hit(actor, status.statusDamage(e.tipo), e.tipo, log))
     return;
   if (['DORMIDO', 'ENVENENADO'].includes(e.tipo)) {
@@ -189,7 +199,8 @@ function end(actor, turn, log, other) {
   }
 }
 function enter(actor, turn, log) {
-  for (const e of [...actor.estados]) if (e.expira === turn) remove(actor, e, log);
-  return actor.estados.find((e) => principal.includes(e.tipo) && !status.canAttack(e.tipo))?.tipo;
+  for (const e of [...actor.estados])
+    if (status.isPrincipal(e.tipo) && e.expira === turn) remove(actor, e, log);
+  return actor.estados.find((e) => !status.canAttack(e.tipo))?.tipo;
 }
 module.exports = { supported, allowed, attempt, apply, end, enter };

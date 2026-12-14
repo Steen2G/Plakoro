@@ -203,7 +203,7 @@ El propietario aprobó la intervención parcial 020_01 en 8b96707 y autorizó co
 | D20-03-A | Descartar sobrantes. Hierba Lazo cuenta toda la energía PLANTA obtenida. |
 | D20-04 | Comprobar restricciones conocidas antes de declarar y azar al resolver. Descanso consume su único uso solo al ejecutarse. |
 | D20-05 | +20 al daño directo por coincidencia con debilidad, nunca a fuentes indirectas ni acciones sin daño. |
-| D20-06 | Un principal entre parálisis, quemado, envenenado y dormido. Sin sustitución ni renovación salvo excepción explícita. Confusión separada según esquema. |
+| D20-06 | Un principal entre parálisis, quemado, envenenado y dormido. Sin sustitución ni renovación salvo excepción explícita. Confusión separada según esquema, ratificada en D20-11 (AUD-20-01). |
 | D20-06-A | Quemado 20 y veneno 10 al final del turno propio. Comprobar derrota antes de continuar. |
 | D20-06-B | Parálisis y quemado afectan una vez y se eliminan al empezar el turno propio posterior al afectado. |
 | D20-06-C | Sin energía no hay moneda de confusión. Con energía, cara cura y permite ejecutar, cruz cancela todo el ataque y causa 20 propios. |
@@ -213,3 +213,11 @@ El propietario aprobó la intervención parcial 020_01 en 8b96707 y autorizó co
 | D20-09-A | Vencer omite el turno con sus efectos de cierre. No supone derrota ni ataque automático. |
 | D20-10 | Resolver daños en orden. La primera llegada a cero decide el resultado. |
 | D20-10-A | Cierre inmediato, sin acciones posteriores, liberación de reservas y notificación tras confirmar. |
+
+## 020_03 · D20-11 y resolución de auditoría
+
+El propietario aprobó la clasificación de los siete estados y ratificó las ventanas de D20-06-B. Se conservan D20-01 a D20-10 con sus apartados.
+
+- **AUD-20-01 resuelto.** CONFUNDIDO es ESPECIAL. Puede acompañar a cualquier PRINCIPAL y a los dos APLICADO. Reaplicarlo no crea otra instancia. No se presume exclusividad entre futuros especiales.
+- **AUD-20-02 resuelto.** PARALISIS impide declarar y tirar durante un turno propio. QUEMADO permite actuar y causa 20 al cierre propio. Ambos permanecen tras ese cierre y expiran al inicio del siguiente turno del afectado. Si el daño es letal, se detiene la partida antes de los demás efectos.
+- **D20-11 aprobada.** Solo PRINCIPAL limita la categoría a un estado. La duración y renovación de APLICADO se deciden por efecto. Véanse la [matriz de coexistencia](GAME_RULES.md#d20-11--coexistencia-de-estados) y las [excepciones del catálogo](MATRIZ_ATAQUES_20.md).

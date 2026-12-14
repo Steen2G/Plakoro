@@ -1,6 +1,6 @@
 ﻿# Etapa 20 · Motor de combate
 
-Corte 020_02 del 14 de diciembre de 2026. El propietario aprobó el cierre de 19 en df43b03 y auditó [020_01](tasks/history/020_01.md) en 8b96707. La autorización incluye el motor, QA y ajustes necesarios de principal bajo respaldo. [Reglas](GAME_RULES.md), [decisiones](DECISIONS.md), [ataques](MATRIZ_ATAQUES_20.md) e [informe](tasks/TASK_REPORT.md).
+Corte 020_03 del 14 de diciembre de 2026. El propietario aprobó el cierre de 19 en df43b03 y auditó [020_01](tasks/history/020_01.md) en 8b96707. La revisión externa de [020_02](tasks/history/020_02.md) en 7fe8152 quedó condicionada a AUD-20-01 y AUD-20-02. El propietario ratificó ambas reglas. [Reglas](GAME_RULES.md), [decisiones](DECISIONS.md), [ataques](MATRIZ_ATAQUES_20.md) e [informe](tasks/TASK_REPORT.md).
 
 | Subetapa | Estado | Evidencia o límite |
 |---|---|---|
@@ -17,16 +17,16 @@ Corte 020_02 del 14 de diciembre de 2026. El propietario aprobó el cierre de 19
 | 20.11 Pokédado | Verificada | Seis caras y activación según orientación |
 | 20.12 Daño | Verificada | PS, curación, retroceso y corte letal |
 | 20.13 Debilidades | Verificada | +20 directo, exclusión de daño indirecto |
-| 20.14 Estados | Verificada | Dominio, quemado también en Chrome. Estados sin emisor actual probados en aislamiento |
-| 20.15 Temporales | Verificada | Drenadoras y Aqua Aro, orden y contadores en dominio |
+| 20.14 Estados | Verificada | D20-11, siete estados y tres categorías. Exclusividad, rechazo y expiración propia |
+| 20.15 Temporales | Verificada | Drenadoras y Aqua Aro simultáneos. Orden, renovación y persistencia de contadores |
 | 20.16 Especiales | Verificada | 17 pruebas nominales y concordancia de catálogo QA |
 | 20.17 Transición | Verificada | Alternancia, omisión y cierre automático |
 | 20.18 Reloj | Verificada | Límite, pausa, recuperación y carrera en QA |
 | 20.19 Derrota y victoria | Verificada | PS cero, historial y revancha en dos navegadores |
-| 20.20 Persistencia | Verificada | Reversión inducida, declaraciones y resultados tras reinicio |
+| 20.20 Persistencia | Verificada | Origen, contadores, declaración y resultado tras reinicio. Expiración posterior |
 | 20.21 API y Socket.IO | Verificada | JWT, intenciones estrictas, vistas y eventos |
-| 20.22 Interfaz provisional | Verificada | Dos sesiones Chrome hasta victoria y revancha |
+| 20.22 Interfaz provisional | Verificada | Tres categorías simultáneas en dos sesiones Chrome de QA, victoria y revancha |
 | 20.23 Pruebas y seguridad | Verificada | Suites locales, MySQL aislado y auditoría de dependencias |
-| 20.24 Auditoría y cierre | Parcial | Auditoría técnica local. Pendientes publicación, auditoría externa y decisión del propietario |
+| 20.24 Auditoría y cierre | Parcial | AUD-20-01 y AUD-20-02 resueltos. Preparada para auditoría externa definitiva |
 
-La etapa sigue abierta. No se inicia 21.
+**Etapa 20 técnicamente completada y pendiente de publicación, auditoría externa definitiva y aprobación formal del propietario.** Sin inicio de 21.

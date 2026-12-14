@@ -284,3 +284,15 @@ El servidor elige al inicial. Se declaran ataques permitidos dentro de los 45 se
 Sumar 20 de debilidad al daño directo coincidente. Ninguna fuente indirecta recibe ese incremento. Al llegar a cero PS se termina inmediatamente, sin retroceso, curación, monedas ni acciones pendientes. Cada ataque sigue su [definición y orden](MATRIZ_ATAQUES_20.md). Confusión es independiente. Los otros cuatro estados principales son exclusivos. Rechazar otro principal sin renovar el anterior salvo la sustitución expresa de Descanso. Parálisis y quemado afectan una vez y se retiran al inicio del turno propio posterior al afectado.
 
 El cierre es automático por ejecución, fallo, cancelación, impedimento o tiempo agotado. Vencer pierde el turno. Aplicar en orden estado principal, Drenadoras y Aqua Aro. Quemado o veneno causan daño al final del turno propio. Tras sobrevivir al veneno o terminar dormido se tira la moneda, incluso al usar Descanso. Drenadoras quita 10 y después cura 10 al origen por tres cierres del afectado sin renovación. Aqua Aro cura 20 durante tres cierres propios contando el primero desde su uso y reinicia el contador al reaplicar. Toda curación respeta el máximo. Si la partida sigue activa pasa al rival. Las pausas conservan el saldo. [Decisiones D20](DECISIONS.md).
+
+## D20-11 · Coexistencia de estados
+
+| Categoría | Códigos vigentes | Con PRINCIPAL | Con ESPECIAL | Con APLICADO |
+|---|---|---|---|---|
+| PRINCIPAL | ENVENENADO, QUEMADO, PARALISIS, DORMIDO | Máximo uno, sin renovar | Sí | Sí |
+| ESPECIAL | CONFUNDIDO | Sí | Sin duplicar CONFUNDIDO | Sí |
+| APLICADO | DRENADORAS, ACUAARO | Sí | Sí | Ambos simultáneos |
+
+Un personaje puede tener cuatro estados a la vez con el catálogo vigente. Rechazar un principal no altera los demás. Descanso puede sustituir el principal por DORMIDO y quitar CONFUNDIDO. Conserva los aplicados. Drenadoras no renueva su duración y Aqua Aro la reinicia al volver a usarse. No hay una regla común de acumulación para efectos futuros.
+
+Si el turno propio afectado es el 2, la parálisis lo omite o el quemado causa 20 al cierre. Durante el turno 3 del rival el estado sigue presente. Expira al comenzar el turno 4 del afectado. No se tira por confusión al omitir el ataque. Tanto la omisión como el vencimiento conservan el orden de cierre y el corte por daño letal.

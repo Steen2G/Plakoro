@@ -262,12 +262,17 @@ function showGame(p, b) {
     const bar = el(box, 'progress');
     bar.max = j.ps_maximos;
     bar.value = j.ps_actual;
-    for (const e of j.estados ?? [])
-      el(
-        box,
-        'p',
-        e.tipo + ' desde el turno ' + e.turno + (e.restantes ? ' · Restan ' + e.restantes : ''),
-      );
+    for (const e of j.estados ?? []) {
+      const counter =
+        e.restantes != null
+          ? ' · Restan ' + e.restantes
+          : e.expira != null
+            ? ' · Expira al iniciar el turno ' + e.expira
+            : '';
+      const badge = el(box, 'p', e.categoria + ' · ' + e.tipo + ' desde el turno ' + e.turno + counter);
+      badge.className = 'estado';
+      badge.dataset.categoria = e.categoria;
+    }
     for (const a of j.ataques)
       el(
         box,

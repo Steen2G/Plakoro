@@ -1,5 +1,6 @@
 ﻿'use strict';
 const { check } = require('../utils/Coordinar');
+const { category } = require('./StatusService');
 const { duration } = require('./Turn');
 async function current(q, id) {
   const [t] = await q(
@@ -55,6 +56,7 @@ async function states(q, id, players) {
       .filter((e) => e.id_usuario_afectado === j.id_usuario)
       .map((e) => ({
         tipo: e.tipo_estado,
+        categoria: category(e.tipo_estado),
         turno: e.turno_aplicacion,
         origen: e.id_usuario_aplicador,
         expira: e.configuracion?.expira,

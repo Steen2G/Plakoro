@@ -68,14 +68,142 @@ async function damageQA(partida, sala) {
     await c.end();
   }
 }
+// Cada escenario parte de la misma apertura y revierte también la finalización.
+async function statusQA(sala, partida, first) {
+  for (const principal of ['PARALISIS', 'QUEMADO']) {
+    await assert.rejects(
+      room(null, { sala }, async (x) => {
+        const { q, js } = x;
+        const source = first.turno.activo;
+        const target = js.find((j) => j.id_usuario !== source);
+        const uid = target.id_usuario;
+        for (const tipo of [principal, 'CONFUNDIDO', 'DRENADORAS', 'ACUAARO']) {
+          await q(
+            'INSERT INTO partida_estado(id_partida,id_usuario_afectado,id_usuario_aplicador,tipo_estado,turno_aplicacion,configuracion) VALUES(?,?,?,?,1,?)',
+            partida,
+            uid,
+            tipo === 'ACUAARO' ? uid : source,
+            tipo,
+            JSON.stringify(['DRENADORAS', 'ACUAARO'].includes(tipo) ? { restantes: 3 } : {}),
+          );
+        }
+        await assert.rejects(
+          q(
+            "INSERT INTO partida_estado(id_partida,id_usuario_afectado,tipo_estado,turno_aplicacion) VALUES(?,?,'DORMIDO',1)",
+            partida,
+            uid,
+          ),
+          (e) => e.code === 'ER_DUP_ENTRY',
+        );
+        const snapshot = () => combat.project(q, x.p, battle.view(x.p, js, uid), uid);
+        const states = async () =>
+          (await snapshot()).jugadores.find((j) => j.id_usuario === uid).estados;
+        const at = +first.turno.limite;
+        await combat.clock(x, at, 'OPERATIVA', at);
+        if (principal === 'PARALISIS') {
+          const third = await snapshot();
+          assert.equal(third.turno.numero, 3);
+          assert.equal(third.turno.activo, source);
+          const [skipped] = await q(
+            'SELECT estado,motivo_finalizacion FROM partida_turno WHERE id_partida=? AND numero_turno=2',
+            partida,
+          );
+          assert.deepEqual(skipped, { estado: 'OMITIDO', motivo_finalizacion: principal });
+          assert.equal(
+            (await q('SELECT id_ataque FROM partida_ataque WHERE id_partida=?', partida)).length,
+            0,
+          );
+          assert.equal((await states())[0].expira, 4);
+          assert.equal(target.ps_actual, 120);
+          const next = +third.turno.limite;
+          await combat.clock(x, next, 'OPERATIVA', next);
+          assert.equal((await snapshot()).turno.numero, 4);
+          const after = await states();
+          assert.deepEqual(
+            after.map((e) => e.tipo),
+            ['CONFUNDIDO', 'DRENADORAS', 'ACUAARO'],
+          );
+          assert.deepEqual(
+            after.slice(1).map((e) => e.restantes),
+            [2, 2],
+          );
+          const fourth = +(await snapshot()).turno.limite;
+          await combat.clock(x, fourth, 'OPERATIVA', fourth);
+          assert.deepEqual(
+            (await states()).slice(1).map((e) => e.restantes),
+            [1, 1],
+          );
+        } else {
+          const second = await snapshot();
+          assert.equal(second.turno.numero, 2);
+          assert(second.turno.permitidas.length);
+          await q(
+            'UPDATE partida_jugador SET ps_actual=20 WHERE id_partida=? AND id_usuario=?',
+            partida,
+            uid,
+          );
+          target.ps_actual = 20;
+          const next = +second.turno.limite;
+          const result = await combat.clock(x, next, 'OPERATIVA', next);
+          assert.equal(result.id_ganador, source);
+          assert.equal(result.resultado, 'VICTORIA');
+          assert.equal(target.ps_actual, 0);
+          assert.equal(
+            (await q('SELECT id_turno FROM partida_turno WHERE id_partida=?', partida)).length,
+            2,
+          );
+          const events = await q(
+            "SELECT datos FROM partida_evento WHERE id_partida=? AND tipo_evento IN ('DANIO_APLICADO','CAMBIO_PS')",
+            partida,
+          );
+          assert.deepEqual(
+            events.map((e) => e.datos.fuente),
+            ['QUEMADO'],
+          );
+          assert.equal(
+            (await q('SELECT id_usuario FROM partida_jugador_activo WHERE id_partida=?', partida))
+              .length,
+            0,
+          );
+        }
+        throw Error('REVERTIR_ESTADOS');
+      }),
+      /REVERTIR_ESTADOS/,
+    );
+    assert.equal(
+      (await sql('SELECT id_estado FROM partida_estado WHERE id_partida=?', partida)).length,
+      0,
+    );
+  }
+  console.log('D20-11 · omisión, vencimiento, expiración y quemado letal OK');
+}
 async function verify() {
   const { h, g, sala } = await pair();
+  const profileData = async () => {
+    const ids = [h.id_perfil, g.id_perfil];
+    const profiles = await sql(
+      'SELECT * FROM perfil_personaje WHERE id_perfil IN (?) ORDER BY id_perfil',
+      ids,
+    );
+    const attacks = await sql(
+      'SELECT * FROM perfil_ataque WHERE id_perfil IN (?) ORDER BY id_perfil,posicion',
+      ids,
+    );
+    const chips = await sql(
+      'SELECT * FROM perfil_chip WHERE id_perfil IN (?) ORDER BY id_perfil,id_chip',
+      ids,
+    );
+    assert.deepEqual([profiles.length, attacks.length, chips.length], [2, 8, 24]);
+    return { profiles, attacks, chips };
+  };
+  const baseline = await profileData();
   const start = async (numero) => (await run(h, 'iniciar', { sala, numero })).id_partida;
   const partida = await start(1);
   const state = async (u) => (await run(u, 'actual')).partida;
   const actor = (await state(h)).turno.activo === h.id_usuario ? h : g;
   const tick = (on) => room(null, { sala }, (x) => presence.sync(x, () => on));
   const first = await state(actor);
+  await statusQA(sala, partida, first);
   const a = {
     sala,
     partida,
@@ -219,6 +347,7 @@ async function verify() {
   );
   await assert.rejects(run(lead, 'tirar', rollNext));
   await run(h, 'cerrar', { sala, numero: 2 });
+  assert.deepEqual(await profileData(), baseline);
   console.log('Combate QA OK');
 }
 verify()

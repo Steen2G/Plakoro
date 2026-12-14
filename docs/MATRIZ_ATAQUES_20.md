@@ -1,4 +1,4 @@
-# Matriz del catálogo · 020_02
+# Matriz del catálogo · 020_03
 
 Identificadores observados en QA, sin dependencia de su numeración en otra instalación. El motor contrasta cada captura con los JSON de database/ataques. La correspondencia técnica de caras usa el orden de validación de seedAtaques, equiprobable del 1 al 6. De pie, de cabeza, lado izquierdo, lado derecho, boca arriba y boca abajo. Cada fila tiene una prueba «Catálogo · nombre» en Rules20.test.js.
 
@@ -23,3 +23,7 @@ Tras cubrir energía y resolver confusión, el daño directo suma debilidad una 
 | 15 | Drenadoras | PLANTA · EFECTO | 2 PLANTA | 0 | — | 1, 2, 3, 4, 5, 6 | Tres cierres del rival sin renovar, daño 10 y luego cura 10 al origen | Verificado en dominio |
 | 16 | Hierba Lazo | PLANTA · DANIO | 2 PLANTA | 10 | — | 1, 2, 3, 4, 5, 6 | Base más 10 por PLANTA obtenida, incluida la asignada | Verificado en dominio |
 | 17 | Giga Drenado | PLANTA · DANIO | 4 PLANTA | 40 | — | 1, 2, 3, 4, 5, 6 | Daño al rival y después cura 20 propios con tope | Verificado en dominio |
+
+## Aplicación de D20-11
+
+Ascuas y Envite Ígneo por orientación y Giro Fuego por ejecución intentan aplicar QUEMADO (PRINCIPAL). Un principal existente impide el alta sin renovación. Descanso sustituye expresamente el principal por DORMIDO, elimina CONFUNDIDO (ESPECIAL) y respeta los APLICADO. Drenadoras y Aqua Aro son APLICADO, independientes entre sí. Los 17 ataques no originan PARALISIS, ENVENENADO ni CONFUNDIDO. Para verificar esas combinaciones se usan escenarios controlados fuera de producción.

@@ -217,3 +217,7 @@ Todas las rutas bajo /api/salas requieren JWT válido y cuenta activa. El cuerpo
 Turno contiene numero, activo (usuario), dados (cantidad), version, fase (DECLARACION, DECLARADO o FINALIZADO), posicion, limite UTC, saldo pausado en ms, permitidas y puede_tirar. Los jugadores ven los cuatro ataques de ambos y solo su propia configuración. Ultima expone Enekoro con número y símbolos, Pokédado con cara y orientación, moneda si procede, energía, estado, base, debilidad, total y efecto. Las monedas de cierre quedan en el registro. Un intento puede terminar FALLIDO_ENERGIA, CANCELADO_CONFUSION o EJECUTADO.
 
 Errores 400 para entradas no admitidas, 401 sin autenticación, 403 por actuar fuera de turno, 404 por falta de acceso y 409 por conflicto, pausa, plazo o versión anterior. Releer actual y eventos ante respuesta perdida. La repetición no vuelve a tirar. Socket.IO mantiene sala, estado privado y resultado. Las acciones se envían por HTTP. El cliente no puede enviar resultados ni suscribirse a partidas ajenas.
+
+## 020_03 · Categoría de cada estado
+
+En actual, partida y la vista estado de Socket.IO, cada entrada de jugadores[].estados añade categoria con valor PRINCIPAL, ESPECIAL o APLICADO. Se conservan tipo, turno, origen y, cuando proceden, restantes o expira. El cliente presenta todas las entradas del jugador. No se admite ningún campo nuevo en los comandos ni se transmite la configuración de los dados rivales.
