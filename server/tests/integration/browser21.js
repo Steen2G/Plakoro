@@ -32,6 +32,13 @@ async function shot(p, name) {
       path: '../docs/' + name + '.png',
     });
 }
+async function inspect(p, name) {
+  if (process.env.VISUAL21)
+    await p.screenshot({
+      path: require('path').join(process.env.VISUAL21, name + '.png'),
+      mask: [p.locator('code')],
+    });
+}
 async function account(width) {
   const p = await browser.newPage({ viewport: { width, height: 900 } });
   p.setDefaultTimeout(18000);
@@ -46,14 +53,41 @@ async function account(width) {
         console.log('Transporte interrumpido durante reinicio previsto');
         return;
       }
+      if (m.text().includes('409') && m.location().url.includes('/restablecer')) return;
       errors.push(m.type());
-      console.log(m.text().slice(0, 65));
+      console.log('Error de consola en el navegador');
     }
   });
   p.on('response', (r) => {
     if (r.status() >= 400) console.log(r.status(), new URL(r.url()).pathname);
   });
+  await p.route('**/socket.io/socket.io.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body:
+        (await response.text()) +
+        '\n;const originalIO=window.io;window.io=(...args)=>(window.qaSocket=originalIO(...args));',
+    });
+  });
+  await p.route('**/api/personajes', async (route) => {
+    const response = await route.fetch(),
+      json = await response.json();
+    json.personajes.push({
+      ...json.personajes[0],
+      id_perfil: null,
+      nombre: 'Reserva',
+      nombre_visible: '<img src=x onerror=alert(1)>',
+      desbloqueado: false,
+    });
+    await route.fulfill({ response, json });
+  });
   await p.goto('http://127.0.0.1:' + http.address().port + '/juego/');
+  await inspect(p, 'acceso');
+  await p.keyboard.press('Tab');
+  assert(
+    await p.getByPlaceholder('Usuario o correo').evaluate((n) => n === document.activeElement),
+  );
   const name = 'Web' + crypto.randomUUID().slice(0, 12);
   for (const [key, v] of [
     ['Usuario o correo', name],
@@ -65,11 +99,19 @@ async function account(width) {
   await wait(p, 'Registro correcto');
   await click(p, 'Entrar');
   await wait(p, 'En línea');
+  await inspect(p, 'menu');
   await click(p, 'Mis personajes');
+  const locked = p.locator('dialog article').filter({ hasText: 'Bloqueado' });
+  assert.equal(await locked.locator('button,img').count(), 0);
+  assert.match(await locked.innerText(), /<img/);
+  await inspect(p, 'catalogo');
   await click(p, 'Configurar Charizard');
   await p.getByPlaceholder('Mote').fill('Brasa');
   await click(p, 'Guardar mote');
   await wait(p, 'Mote guardado');
+  await click(p, 'Guardar ataques');
+  await wait(p, 'Elige cuatro ataques distintos');
+  await inspect(p, 'validacion');
   for (const [i, label] of ['Giro Fuego', 'Ascuas', 'Puño Fuego', 'Lanzallamas'].entries())
     await p.locator('dialog select').nth(i).selectOption({ label });
   await click(p, 'Guardar ataques');
@@ -78,6 +120,7 @@ async function account(width) {
   await wait(p, 'Dados restablecidos');
   await click(p, 'Guardar Enekoro');
   await wait(p, 'Enekoro guardados');
+  await inspect(p, 'cartas');
   await p.locator('dialog').evaluate((n) => (n.scrollTop = 0));
   await shot(p, 'perfil21');
   await click(p, 'Volver');
@@ -108,6 +151,8 @@ async function test() {
     await wait(p, 'Retirar preparación');
   }
   assert.equal(await h.getByText('Brasa').count(), 0);
+  await inspect(h, 'lobby');
+  assert.equal(await g.getByRole('button', { name: 'Iniciar partida' }).count(), 0);
   await click(h, 'Iniciar partida');
   for (const p of [h, g]) {
     await wait(p, '2 Enekoro');
@@ -116,17 +161,74 @@ async function test() {
   }
   const actor = (await h.getByRole('button', { name: 'Ascuas' }).count()) ? h : g,
     other = actor === h ? g : h;
+  const [match] = await sql(
+    'SELECT id_partida FROM partidas JOIN salas USING(id_sala) WHERE codigo_invitacion=?',
+    code,
+  );
+  await sql(
+    'INSERT INTO partida_evento (id_partida,tipo_evento,descripcion) VALUES ?',
+    Array.from({ length: 105 }, () => [match.id_partida, 'OTRO', 'QA paginación']),
+  );
+  const sample = await actor.evaluate(async () => {
+    const { session } = await import('./net.mjs');
+    const headers = { Authorization: 'Bearer ' + session() };
+    const sent = performance.now();
+    const response = await fetch('/api/salas/actual', { headers });
+    const rtt = performance.now() - sent;
+    const { datos } = await response.json();
+    const blocked = await fetch('/api/dados/perfil/' + datos.id_perfil + '/restablecer', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    return {
+      rtt,
+      precision:
+        Number(response.headers.get('X-Plakoro-Time')) - Date.parse(response.headers.get('date')),
+      status: blocked.status,
+      private: datos.partida.jugadores.filter((j) => j.enekoro).length,
+    };
+  });
+  console.log('muestra', sample);
+  assert.equal(sample.status, 409);
+  assert.equal(sample.private, 1);
+  assert(Math.abs(sample.precision) < 1100);
+  await actor.locator('time').waitFor();
   await click(actor, 'Ascuas');
   await actor.getByRole('button', { name: 'Declarar Ascuas' }).evaluate((b) => {
     b.click();
     b.click();
   });
   await wait(actor, 'Lanzar dados');
+  await actor.locator('.log p').nth(100).waitFor();
+  await actor.locator('.log').evaluate((n) => (n.scrollTop = 41));
+  // Cortar el socket mientras el siguiente GET periódico aún está en vuelo.
+  await actor.evaluate(() => {
+    const real = window.fetch;
+    window.fetch = async (...args) => {
+      if (args[0] !== '/api/salas/actual') return real(...args);
+      window.fetch = real;
+      const response = await real(...args);
+      window.qaSocket.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return response;
+    };
+  });
+  await wait(actor, 'Reconectando');
+  await wait(actor, 'PAUSADA DESCONEXION');
+  assert(await actor.locator('main').evaluate((n) => n.inert));
+  assert.equal(await actor.locator('.log').evaluate((n) => n.scrollTop), 41);
+  await actor.evaluate(() => window.qaSocket.connect());
+  await wait(actor, 'En línea');
+  await wait(actor, 'Lanzar dados');
   await other.reload();
   await wait(other, 'En línea');
   const port = http.address().port;
   restarting = true;
   await stop();
+  stop = undefined;
+  const [lease] = await sql("SELECT IS_FREE_LOCK(CONCAT('pk19:',SHA2(DATABASE(),224))) available");
+  assert.equal(lease.available, 1);
   await launch(port);
   for (const p of [actor, other]) {
     await p.locator('.log').getByText('RECUPERACION', { exact: true }).first().waitFor();
@@ -164,6 +266,16 @@ async function test() {
   await other.mouse.move(5, 5);
   await shot(h, 'arena21');
   await shot(g, 'compacta21');
+  await g.emulateMedia({ reducedMotion: 'reduce' });
+  await g.setViewportSize({ width: 1280, height: 720 });
+  await inspect(g, 'mediana');
+  assert(
+    await g.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        getComputedStyle(document.querySelector('.badge')).animationName === 'none',
+    ),
+  );
   await click(h, 'Cartas');
   await h.getByRole('button', { name: '☆ Favorito' }).first().click();
   await click(h, '★ Quitar favorito');
@@ -177,10 +289,16 @@ async function test() {
   await actor.locator('.finish').filter({ hasText: 'Victoria' }).waitFor();
   await other.locator('.finish').filter({ hasText: 'Derrota' }).waitFor();
   for (const p of [actor, other]) assert.equal(await p.locator('canvas').count(), 0);
+  await inspect(actor, 'resultado');
   await click(h, 'Historial');
   await h.getByRole('button', { name: /Partida 1/ }).click();
   await h.locator('.log p').first().waitFor();
   await wait(h, ' · 0/120 PS');
+  await h.locator('.log p').filter({ hasText: 'PARTIDA FINALIZADA' }).waitFor();
+  const ids = await h.locator('.log p').evaluateAll((nodes) => nodes.map((n) => n.dataset.id));
+  assert(ids.length > 100);
+  assert.equal(new Set(ids).size, ids.length);
+  await inspect(h, 'historial');
   assert.equal(await h.locator('.log p').filter({ hasText: 'DADOS LANZADOS' }).count(), 7);
   await click(h, 'Volver al lobby');
   for (const p of [h, g]) await click(p, 'Prepararme');
@@ -194,6 +312,7 @@ async function test() {
   assert.equal((await sql('SELECT id_sala FROM salas WHERE codigo_invitacion=?', code)).length, 0);
   await click(h, 'Cerrar sesión');
   await wait(h, 'Registrar');
+  assert.equal(await h.evaluate(() => sessionStorage.length), 0);
   assert.deepEqual(errors, []);
   console.log('E2E 21 OK');
 }

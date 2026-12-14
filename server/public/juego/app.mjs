@@ -79,7 +79,11 @@ async function boot() {
   button(nav, 'Cerrar sesión', logout, 'quiet');
   status(false);
   sync = watch(render, status, error, (b) => {
-    if (room?.partida?.id_partida === b.id_partida) note(summary(b, me.id_usuario));
+    if (
+      room?.partida?.id_partida === b.id_partida &&
+      ['ABANDONO', 'TIEMPO_AGOTADO'].includes(b.resultado)
+    )
+      note(summary(b, me.id_usuario));
   });
   await sync();
 }
@@ -87,7 +91,7 @@ async function act(path, args = {}) {
   if (!online) throw Error('Espera a recuperar la conexión');
   try {
     const res = await api('salas/' + path, args);
-    if (res?.resultado) return summary(res, me.id_usuario);
+    if (res?.resultado === 'ABANDONO') return summary(res, me.id_usuario);
   } finally {
     await sync();
   }
@@ -116,6 +120,7 @@ function reset() {
   dialog.querySelector('section').replaceChildren();
   main.replaceChildren();
 }
+let animatedResult;
 function lobby(r) {
   const valid = begin(),
     sala = r.id_sala,
@@ -164,7 +169,8 @@ function lobby(r) {
     'danger',
   );
   if (!numero) return;
-  const list = el(main, 'article');
+  const list = el(main, 'article'),
+    beginPage = latest();
   async function detail(id) {
     const b = await api('salas/partida?sala=' + sala + '&partida=' + id);
     if (!valid()) return;
@@ -177,8 +183,9 @@ function lobby(r) {
     arena.show(b);
   }
   async function history(before) {
+    const current = beginPage();
     const rows = await api('salas/historial?sala=' + sala + (before ? '&antes=' + before : ''));
-    if (!valid()) return;
+    if (!valid() || !current()) return;
     list.replaceChildren();
     el(list, 'h3', 'Historial de la sala');
     for (const b of rows)
@@ -191,7 +198,15 @@ function lobby(r) {
     if (rows.length === 20) button(list, 'Anteriores', () => history(rows.at(-1).numero_partida));
     if (!before && rows[0]) {
       const b = await api('salas/partida?sala=' + sala + '&partida=' + rows[0].id_partida);
-      if (valid()) el(list, 'h2', summary(b, me.id_usuario), 'finish');
+      if (valid() && current()) {
+        const result = el(list, 'h2', summary(b, me.id_usuario), 'finish');
+        if (animatedResult !== b.id_partida) {
+          animatedResult = b.id_partida;
+          result.classList.add(
+            !b.id_ganador ? 'cancelled' : b.id_ganador === me.id_usuario ? 'win' : 'loss',
+          );
+        }
+      }
     }
   }
   button(main, 'Historial', () => history());
@@ -226,6 +241,7 @@ function render(r) {
   } else reset();
   switch (page(r)) {
     case 'inicio':
+      animatedResult = null;
       menu();
       break;
     case 'sala':
@@ -242,6 +258,13 @@ function render(r) {
     }
   }
 }
+addEventListener('pagehide', () => {
+  sync?.destroy();
+  reset();
+});
+addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});
 if (session())
   boot().catch((e) => {
     error(e);

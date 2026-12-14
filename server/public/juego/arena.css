@@ -206,10 +206,26 @@ summary {
   color: #96efd6;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .finish,
-  .coin,
-  .badge {
-    animation: enter 0.42s ease-out;
+  .finish.win,
+  .finish.cancelled {
+    animation: enter 0.48s ease-out;
+  }
+  .finish.loss {
+    animation: fall 0.48s ease-out;
+  }
+  @keyframes fall {
+    from {
+      opacity: 0.25;
+      transform: translateY(-12px);
+    }
+  }
+  .coin {
+    animation: flip 0.45s ease-out;
+  }
+  @keyframes flip {
+    from {
+      transform: rotateX(85deg);
+    }
   }
   @keyframes enter {
     from {
@@ -253,4 +269,24 @@ dialog[open] section {
 .busy button,
 .busy canvas {
   pointer-events: none;
+}
+
+button:focus-visible,
+summary:focus-visible,
+.log:focus-visible {
+  outline: 3px solid #ffda80;
+  outline-offset: 2px;
+}
+.finish.loss {
+  color: #ffa991;
+}
+.layout > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.log {
+  overflow-anchor: none;
+}
+.coin::before {
+  content: '◉ ';
 }

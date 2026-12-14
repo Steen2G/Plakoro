@@ -86,3 +86,9 @@ En 020_03 se aprobaron 599 pruebas unitarias, con 0 fallidas y 0 omitidas. Las s
 Etapa 21 técnicamente completada y pendiente de publicación, auditoría externa y aprobación formal del propietario.
 
 El [plan vigente](PLAN_ETAPA_21.md) registra 21.1 a 21.29 y deja abierta 21.30. Cliente V1 en /juego/ y diagnóstico en /. Se verificaron 617 pruebas unitarias, las regresiones y un combate de siete turnos seguido de revancha en dos contextos de Chrome sobre QA. Principal verificada en solo lectura. [Informe y límites](tasks/history/021_01.md). La presentación sigue siendo provisional y se conserva la deuda del motor. Sin avance a etapa 22.
+
+## Etapa 21 · Intervención 021_02 · 14 de diciembre de 2026
+
+Etapa 21 técnicamente completada. Hallazgos de auditoría atendidos. Pendiente de publicación de 021_02, auditoría externa definitiva y aprobación formal del propietario.
+
+La [auditoría interna](AUDITORIA_ETAPA_21.md) documenta AUD-21-01 a 08, los 27 criterios y los límites de la V1. Pasaron 630 unitarias y las integraciones de registro, dados, salas, combate y ambos clientes. La huella de principal se mantuvo. QA quedó sin salas ni reservas activas. [Informe 021_02](tasks/history/021_02.md). Sin inicio de etapa 22.

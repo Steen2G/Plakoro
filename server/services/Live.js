@@ -10,9 +10,9 @@ function auth(socket) {
   const req = { headers: { authorization: 'Bearer ' + token } };
   return new Promise((resolve, reject) => {
     const fail = () => reject(Error('JWT'));
-    verificarToken(req, { status: () => ({ json: fail }) }, () => resolve(req.usuario.id_usuario)).catch(
-      fail,
-    );
+    verificarToken(req, { status: () => ({ json: fail }) }, () =>
+      resolve(req.usuario.id_usuario),
+    ).catch(fail);
   });
 }
 async function attach(app, http) {
@@ -31,7 +31,8 @@ async function attach(app, http) {
   });
   const active = new Map();
   const order = timeline();
-  const online = (id) => [...(active.get(id) || [])].some((s) => s.connected && s.data.exp > Date.now());
+  const online = (id) =>
+    [...(active.get(id) || [])].some((s) => s.connected && s.data.exp > Date.now());
   const send = (s, k, v) => {
     try {
       s.emit(k, v);
@@ -70,7 +71,8 @@ async function attach(app, http) {
       for (const s of active.get(recipient) || []) {
         try {
           const id = await auth(s);
-          if (s.connected && s.data.exp > Date.now() && id === recipient) send(s, 'resultado', result);
+          if (s.connected && s.data.exp > Date.now() && id === recipient)
+            send(s, 'resultado', result);
         } catch {
           s.disconnect(true);
         }
@@ -145,7 +147,7 @@ async function attach(app, http) {
   return async () => {
     stopping = true;
     clearInterval(tick);
-    io.close();
+    await io.close();
     await order.exclusive(() => {});
     await stop();
   };

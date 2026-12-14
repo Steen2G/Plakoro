@@ -53,7 +53,8 @@ async function change(x, m, on, t, deadline, spent) {
     spent ??
     Math.min(
       plazos.partida,
-      j.consumo_ms + (!j.conectado && j.vence_reconexion ? Math.max(0, t - j.desconexion_desde) : 0),
+      j.consumo_ms +
+        (!j.conectado && j.vence_reconexion ? Math.max(0, t - j.desconexion_desde) : 0),
     );
   const from = on ? null : new Date(deadline ?? t);
   const end = on ? null : new Date(+from + plazos.partida - cost);
@@ -72,13 +73,15 @@ async function change(x, m, on, t, deadline, spent) {
 async function sync(x, online, time = x.now, restart = null, version = x.p?.version_temporal) {
   const { r, p, q, ms, js } = x;
   if (!r) return;
-  const t = restart && p ? Math.min(time, Math.max(restart.heartbeat, +(p?.transicion_utc || 0))) : time;
+  const t =
+    restart && p ? Math.min(time, Math.max(restart.heartbeat, +(p?.transicion_utc || 0))) : time;
   const expired = await expire(x, t, version);
   if (expired) {
     // Si solo salió el invitado, aún hay que aplicar el cambio del host.
     const host = ms.find((m) => m.es_host);
     if (expired.id_ganador === r.id_host || (expired.salida && expired.salida !== r.id_host)) {
-      const on = !restart && online(host.id_usuario) && x.users.get(host.id_usuario).estado === 'ACTIVO';
+      const on =
+        !restart && online(host.id_usuario) && x.users.get(host.id_usuario).estado === 'ACTIVO';
       if (+on !== host.conectado) await change({ ...x, p: null }, host, on, time);
     }
     return expired;
@@ -166,7 +169,10 @@ async function boot() {
   // Solo un servidor puede interpretar presencia y reinicios en este esquema.
   const lease = await pool.getConnection();
   try {
-    const [lock] = await rows(lease, "SELECT GET_LOCK(CONCAT('pk19:',SHA2(DATABASE(),224)),0) held");
+    const [lock] = await rows(
+      lease,
+      "SELECT GET_LOCK(CONCAT('pk19:',SHA2(DATABASE(),224)),0) held",
+    );
     if (lock.held !== 1) throw Error('SERVIDOR_ACTIVO');
     lease.on('error', () => {
       console.error('BLOQUEO_PERDIDO');
@@ -202,6 +208,13 @@ async function boot() {
           'UPDATE servidor_estado SET apagado_utc=UTC_TIMESTAMP(6) WHERE id_ejecucion=?',
           key,
         );
+        // destroy() no espera a que MySQL cierre la sesión. Confirmar la
+        // liberación en la misma conexión antes de permitir otro arranque.
+        const [lock] = await rows(
+          lease,
+          "SELECT RELEASE_LOCK(CONCAT('pk19:',SHA2(DATABASE(),224))) released",
+        );
+        if (lock.released !== 1) throw Error('BLOQUEO_PERDIDO');
       } finally {
         lease.destroy();
       }

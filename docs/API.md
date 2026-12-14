@@ -221,3 +221,9 @@ Errores 400 para entradas no admitidas, 401 sin autenticación, 403 por actuar f
 ## 020_03 · Categoría de cada estado
 
 En actual, partida y la vista estado de Socket.IO, cada entrada de jugadores[].estados añade categoria con valor PRINCIPAL, ESPECIAL o APLICADO. Se conservan tipo, turno, origen y, cuando proceden, restantes o expira. El cliente presenta todas las entradas del jugador. No se admite ningún campo nuevo en los comandos ni se transmite la configuración de los dados rivales.
+
+## Referencia temporal de sala · 021_02
+
+GET /api/salas/actual añade en respuestas correctas la cabecera X-Plakoro-Time con la hora del servidor en milisegundos Unix justo antes de enviar el JSON. No se agrega al cuerpo, a las vistas Socket.IO ni a comandos. El cliente gráfico usa el punto medio del intervalo monotónico entre la petición y la recepción de cabeceras. Date sigue disponible a resolución de segundos. El valor solo orienta la presentación. Los plazos y la aceptación de acciones siguen en el servidor.
+
+GET /api/salas/eventos conserva la paginación ascendente. El cliente reutiliza la fecha textual completa y el ID decimal de la última fila publicada, sin conversión a Date ni Number. Reinicia el cursor al crear otra vista de partida.

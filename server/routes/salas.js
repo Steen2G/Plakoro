@@ -82,6 +82,7 @@ for (const [get, schema] of [
               console.error('EMISION_FALLIDA');
             }
           }
+          if (action === 'actual') res.set('X-Plakoro-Time', String(Date.now()));
           res.json({ estado: 'OK', datos: data });
         };
         await (live ? live.request(perform) : perform());

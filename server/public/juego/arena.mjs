@@ -1,4 +1,4 @@
-import { changes, cost, label, zones, summary } from './model.mjs';
+import { canChoose, executedBy, changes, cost, label, zones, summary } from './model.mjs';
 const palette = { FUEGO: 0xff956a, AGUA: 0x70dafe, PLANTA: 0x86e7ac, NORMAL: 0xffd778 };
 const tint = (k) => palette[k] ?? 0xd3bdff;
 function pulse(scene, target, props) {
@@ -26,7 +26,7 @@ function draw(s, b, id, old, pick, selected) {
   const rect = (x, y, w, h, c) => s.add.rectangle(x, y, w, h, c);
   const flash = (target, kind) => {
     if (events.includes(kind))
-      pulse(s, target, { alpha: { from: 0.25, to: 1 }, scaleY: { from: 0.3, to: 1 } });
+      pulse(s, target, { alpha: { from: 0.25, to: 1 }, scaleY: { from: 0.3, to: target.scaleY } });
   };
   rect(500, 250, 1000, 500, 0x102639);
   s.add.circle(500, 250, 220).setStrokeStyle(2, 0x2b4958);
@@ -42,14 +42,18 @@ function draw(s, b, id, old, pick, selected) {
       s.add.star(0, 0, 6, 25, 43, c),
       text(0, 0, j.personaje.slice(0, 2), 24, '#102639'),
     ]);
-    if (events.includes('tirar') && old.turno.activo === j.id_usuario)
-      pulse(s, token, { x: { from: 128, to: 76 } });
+    if (executedBy(old, b, j.id_usuario)) pulse(s, token, { x: { from: 128, to: 76 } });
     text(228, y - 44, j.mote || j.personaje, 23, '#ffffff', 184);
     text(228, y - 14, j.elemento + ' / débil a ' + j.debilidad, 16, '#c0dce4', 194);
     rect(228, y + 16, 180, 10, 0x375162);
     const bar = rect(138, y + 16, 180, 10, c).setOrigin(0, 0.5);
     bar.scaleX = j.ps_actual / j.ps_maximos;
     const delta = prev ? j.ps_actual - prev.ps_actual : 0;
+    if (delta)
+      pulse(s, token, {
+        alpha: { from: 0.4, to: 1 },
+        scale: { from: delta > 0 ? 0.7 : 1.16, to: 1 },
+      });
     if (delta) pulse(s, bar, { scaleX: { from: prev.ps_actual / j.ps_maximos, to: bar.scaleX } });
     text(
       228,
@@ -64,8 +68,8 @@ function draw(s, b, id, old, pick, selected) {
     );
     for (const a of j.ataques) {
       const x = 416 + (a.posicion - 1) * 163,
-        can = turn?.permitidas.includes(a.posicion) && i;
-      const confirmed = active && turn.posicion === a.posicion;
+        can = i && canChoose(b, id, a.posicion);
+      const confirmed = !b.resultado && active && turn?.posicion === a.posicion;
       const tile = rect(x, y, 153, 126, confirmed ? 0x70432a : 0x203e52).setStrokeStyle(
         3,
         confirmed
@@ -92,6 +96,7 @@ function draw(s, b, id, old, pick, selected) {
         14,
         '#ffda7a',
       );
+      if (confirmed && events.includes('declarar')) pulse(s, tile, { scale: { from: 0.7, to: 1 } });
       if (can)
         tile.setInteractive({ useHandCursor: true }).on('pointerdown', () => pick(a.posicion));
     }
@@ -106,7 +111,7 @@ function draw(s, b, id, old, pick, selected) {
       pulse(s, status, { alpha: { from: 0, to: 1 } });
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         for (const state of prev.estados ?? [])
-          if (!j.estados.some((e) => e.tipo === state.tipo)) {
+          if (!j.estados?.some((e) => e.tipo === state.tipo)) {
             const gone = text(828, i ? 323 : 177, '− ' + label(state.tipo), 16, '#ffe2b8', 180);
             s.tweens.add({
               targets: gone,
@@ -121,14 +126,19 @@ function draw(s, b, id, old, pick, selected) {
   const actor = b.jugadores.find((j) => j.id_usuario === turn?.activo);
   const starter = b.jugadores.find((j) => j.id_usuario === b.id_usuario_inicial);
   const coin = s.add.circle(50, 250, 33, 0xffcc61);
-  flash(coin, 'inicio');
+  if (events.includes('inicio') && turn?.numero === 1 && !turn.posicion && !b.resultado)
+    pulse(s, coin, { scaleX: { from: 0.05, to: 1 }, y: { from: 207, to: 250 } });
   text(50, 250, '1º', 26, '#142738');
-  text(196, 225, 'Inicia · ' + starter.usuario, 16, '#ffda77', 206);
+  text(196, 225, 'Inicia · ' + (starter?.usuario ?? '—'), 16, '#ffda77', 206);
   flash(
     text(
       196,
       252,
-      b.resultado ? summary(b, id) : 'Turno ' + turn.numero + ' · ' + actor.usuario,
+      b.resultado
+        ? summary(b, id)
+        : turn
+          ? 'Turno ' + turn.numero + ' · ' + (actor?.usuario ?? '—')
+          : 'En espera',
       20,
       '#ffffff',
       210,
@@ -139,7 +149,9 @@ function draw(s, b, id, old, pick, selected) {
     text(
       196,
       280,
-      !b.resultado && turn.posicion ? '◆ ' + actor.ataques[turn.posicion - 1].nombre : '',
+      !b.resultado && turn?.posicion
+        ? '◆ ' + (actor?.ataques?.[turn.posicion - 1]?.nombre ?? '—')
+        : '',
       18,
       '#ffc486',
       204,
@@ -149,11 +161,14 @@ function draw(s, b, id, old, pick, selected) {
   const dice = u ? u.dados.map((d) => d.energias.join(' + ')) : Array(turn?.dados ?? 0).fill('—');
   dice.forEach((v, i) => {
     const x = 380 + i * 126;
-    flash(rect(x, 250, 116, 78, 0xd2faee), 'tirar');
-    text(x, 233, 'ENEKORO ' + (i + 1), 13, '#326766');
+    const die = rect(x, 250, 116, 78, 0xd2faee);
+    if (events.includes('tirar'))
+      pulse(s, die, { angle: { from: -20, to: 0 }, scale: { from: 0.6, to: 1 } });
+    text(x, 233, (u ? 'T' + u.turno + ' · ' : '') + 'ENEKORO ' + (i + 1), 13, '#326766');
     flash(text(x, 263, v, 18, '#15334a', 109), 'tirar');
   });
-  flash(rect(845, 250, 253, 78, 0xffd191), 'tirar');
+  const poke = rect(845, 250, 253, 78, 0xffd191);
+  if (events.includes('tirar')) pulse(s, poke, { scaleX: { from: 0.15, to: 1 } });
   text(845, 233, u ? 'T' + u.turno + ' · POKÉDADO ' + u.pokedado.cara : 'POKÉDADO', 16, '#4f341a');
   flash(
     text(
