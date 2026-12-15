@@ -34,6 +34,45 @@ export function battle(parent, sala, id, act) {
   log.tabIndex = 0;
   log.setAttribute('aria-label', 'Registro de combate');
   let b, chosen, timer;
+  // Conservar la ventana en vivo mientras se consulta una página anterior.
+  const history = el(side, 'div', '', 'past');
+  const first = button(side, 'Desde el inicio', () => page());
+  const next = button(side, 'Página siguiente', () => page(after));
+  const live = button(side, 'Últimos eventos', () => toggle(false));
+  let after,
+    overflow = false,
+    reading = false;
+  const controller = new AbortController();
+  function toggle(past) {
+    reading = past;
+    log.hidden = past;
+    history.hidden = !past;
+    first.hidden = !overflow;
+    live.hidden = !past;
+    next.hidden = !past || !after;
+    if (!past) {
+      history.replaceChildren();
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+  toggle(false);
+  async function page(cursor) {
+    const query = cursor
+      ? '&fecha=' + encodeURIComponent(cursor.fecha) + '&evento=' + cursor.id
+      : '';
+    const rows = await api(
+      'salas/eventos?sala=' + sala + '&partida=' + b.id_partida + '&limite=101' + query,
+      undefined,
+      'GET',
+      { signal: controller.signal },
+    );
+    controller.signal.throwIfAborted();
+    history.replaceChildren();
+    for (const row of rows.slice(0, 100)) el(history, 'p', describe(row, b)).dataset.id = row.id;
+    after = rows.length > 100 ? rows[99] : null;
+    toggle(true);
+    history.scrollTop = 0;
+  }
   const feed = stream(
     (cursor, signal) =>
       api('salas/eventos?sala=' + sala + '&partida=' + b.id_partida + cursor, undefined, 'GET', {
@@ -48,6 +87,13 @@ export function battle(parent, sala, id, act) {
         if (continuation && !b.resultado && e.detalle?.moneda) line.className = 'coin';
       }
       log.append(fragment);
+      const previous = log.scrollTop;
+      while (log.childElementCount > 200) {
+        log.firstElementChild.remove();
+        overflow = true;
+      }
+      if (overflow) first.hidden = false;
+      if (!stick && !reading) log.scrollTop = previous;
       if (stick) log.scrollTop = log.scrollHeight;
     },
     error,
@@ -171,6 +217,7 @@ export function battle(parent, sala, id, act) {
     show,
     retry: feed.retry,
     destroy() {
+      controller.abort();
       feed.destroy();
       clearInterval(timer);
       board.destroy();

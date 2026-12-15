@@ -1,3 +1,4 @@
+const sessions = require('../services/Sessions');
 const jwt = require('jsonwebtoken');
 
 const {
@@ -24,7 +25,7 @@ async function registrar(req, res) {
             DATOS_INVALIDOS: [400, 'Los datos enviados no son válidos.'],
             NOMBRE_INVALIDO: [400, 'El nombre de usuario debe tener entre 3 y 30 caracteres.'],
             CORREO_INVALIDO: [400, 'El correo electrónico no es válido.'],
-            PASSWORD_INVALIDA: [400, 'La contraseña debe tener al menos 8 caracteres.'],
+            PASSWORD_INVALIDA: [400, 'La contraseña debe tener al menos 8 caracteres y como máximo 72 bytes.'],
             NOMBRE_USUARIO_EXISTENTE: [409, 'El nombre de usuario ya está registrado.'],
             CORREO_EXISTENTE: [409, 'El correo electrónico ya está registrado.'],
             REGISTRO_DUPLICADO: [409, 'El nombre de usuario o correo ya está registrado.'],
@@ -65,14 +66,19 @@ async function login(req, res) {
             },
             process.env.JWT_SECRET,
             {
+                jwtid: require('node:crypto').randomUUID(),
                 expiresIn: process.env.JWT_EXPIRES_IN || '8h'
             }
         );
 
+        sessions.register(token, sessions.cookie(req.headers));
+        res.cookie(sessions.name, token, {
+            ...sessions.options(req),
+            expires: new Date(jwt.decode(token).exp * 1000)
+        });
         return res.status(200).json({
             estado: 'OK',
             mensaje: 'Inicio de sesión correcto.',
-            token,
             usuario
         });
 

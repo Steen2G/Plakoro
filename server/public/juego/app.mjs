@@ -13,6 +13,8 @@ let me,
   sync,
   room,
   arena,
+  historyRequest,
+  leaving = false,
   online = false;
 $('#close').onclick = () => dialog.close();
 dialog.onclose = () => document.body.insertBefore(notice, main);
@@ -28,7 +30,7 @@ function login() {
   button(box, 'Entrar', async () => {
     const res = await api('auth/login', { identificador: name.value, password: pass.value });
     pass.value = '';
-    remember(res.token);
+    remember(res.usuario.id_usuario);
     await boot();
   });
   el(box, 'h3', '¿Primera partida?');
@@ -77,6 +79,7 @@ async function boot() {
     'quiet',
   );
   button(nav, 'Cerrar sesión', logout, 'quiet');
+  button(nav, 'Cerrar todas las sesiones', () => logout(true), 'danger');
   status(false);
   sync = watch(render, status, error, (b) => {
     if (
@@ -89,11 +92,14 @@ async function boot() {
 }
 async function act(path, args = {}) {
   if (!online) throw Error('Espera a recuperar la conexión');
+  leaving = ['cerrar', 'salir', 'abandonar'].includes(path);
+  if (leaving) historyRequest?.abort();
   try {
     const res = await api('salas/' + path, args);
     if (res?.resultado === 'ABANDONO') return summary(res, me.id_usuario);
   } finally {
     await sync();
+    leaving = false;
   }
 }
 function menu() {
@@ -113,6 +119,7 @@ function menu() {
   button(box, 'Ingresar', () => act('ingresar', { codigo: code.value }), 'quiet');
 }
 function reset() {
+  historyRequest?.abort();
   begin();
   arena?.destroy();
   arena = null;
@@ -122,6 +129,7 @@ function reset() {
 }
 let animatedResult;
 function lobby(r) {
+  historyRequest?.abort();
   const valid = begin(),
     sala = r.id_sala,
     numero = r.ultimo_numero_partida,
@@ -183,8 +191,24 @@ function lobby(r) {
     arena.show(b);
   }
   async function history(before) {
+    if (leaving) return;
+    historyRequest?.abort();
+    historyRequest = new AbortController();
+    const { signal } = historyRequest;
+    try {
+      await loadHistory(before, signal);
+    } catch (e) {
+      if (!signal.aborted) throw e;
+    }
+  }
+  async function loadHistory(before, signal) {
     const current = beginPage();
-    const rows = await api('salas/historial?sala=' + sala + (before ? '&antes=' + before : ''));
+    const rows = await api(
+      'salas/historial?sala=' + sala + (before ? '&antes=' + before : ''),
+      undefined,
+      'GET',
+      { signal },
+    );
     if (!valid() || !current()) return;
     list.replaceChildren();
     el(list, 'h3', 'Historial de la sala');
@@ -197,7 +221,12 @@ function lobby(r) {
       );
     if (rows.length === 20) button(list, 'Anteriores', () => history(rows.at(-1).numero_partida));
     if (!before && rows[0]) {
-      const b = await api('salas/partida?sala=' + sala + '&partida=' + rows[0].id_partida);
+      const b = await api(
+        'salas/partida?sala=' + sala + '&partida=' + rows[0].id_partida,
+        undefined,
+        'GET',
+        { signal },
+      );
       if (valid() && current()) {
         const result = el(list, 'h2', summary(b, me.id_usuario), 'finish');
         if (animatedResult !== b.id_partida) {

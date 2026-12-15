@@ -64,8 +64,11 @@ function transport(t) {
   });
   t.mock.method(global, 'clearTimeout', (fn) => timers.delete(fn));
   t.mock.method(global, 'fetch', (path, options) => {
-    assert.equal(path, '/api/salas/actual');
-    assert.equal(options.method, 'GET');
+    if (path === '/api/auth/logout') assert.equal(options.method, 'POST');
+    else {
+      assert.equal(path, '/api/salas/actual');
+      assert.equal(options.method, 'GET');
+    }
     const p = Promise.withResolvers();
     requests.push({ ...p, signal: options.signal });
     return p.promise;
@@ -151,7 +154,9 @@ for (const status of [401, 403])
 test('AUD-21-04 · cierre explícito cancela y no publica una lectura tardía', async (t) => {
   const { sync, requests, h, timers, views } = transport(t);
   const p = sync();
-  net.logout();
+  const closing = net.logout();
+  requests[1].resolve(Response.json({ estado: 'OK' }));
+  await closing;
   respond(requests[0], 1);
   await p;
   assert.deepEqual(views, []);
@@ -286,9 +291,13 @@ test('AUD-21-05 · escena sin turno, tirada, PS, aplicación, retirada, duplicad
       },
     },
     children: {
-      removeAll() {
-        texts.length = 0;
-      },
+      list: [
+        {
+          destroy() {
+            texts.length = 0;
+          },
+        },
+      ],
     },
     tweens: {
       killAll() {

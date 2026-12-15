@@ -1,33 +1,40 @@
 const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
+const { valid } = require('./Sessions');
+const { local, limiter } = require('../middleware/limits');
 const { verificarToken } = require('../middleware/authMiddleware');
 const rooms = require('./RoomService');
 const presence = require('./Presence');
 const { room, timeline } = require('../utils/Coordinar');
 function auth(socket) {
   const token = socket.handshake.auth?.token;
-  if (typeof token !== 'string' || token.length > 4096) throw Error('JWT');
-  const req = { headers: { authorization: 'Bearer ' + token } };
+  const headers = {
+    cookie: socket.request.headers.cookie,
+    'x-plakoro-user': socket.handshake.auth?.user,
+  };
+  if (token !== undefined) {
+    if (typeof token !== 'string' || token.length > 4096) throw Error('JWT');
+    headers.authorization = 'Bearer ' + token;
+  }
+  const req = { headers };
   return new Promise((resolve, reject) => {
     const fail = () => reject(Error('JWT'));
-    verificarToken(req, { status: () => ({ json: fail }) }, () =>
-      resolve(req.usuario.id_usuario),
-    ).catch(fail);
+    verificarToken(req, { status: () => ({ json: fail }) }, () => {
+      socket.data.exp = req.expires;
+      socket.data.hash = req.sessionHash;
+      resolve(req.usuario.id_usuario);
+    }).catch(fail);
   });
 }
 async function attach(app, http) {
   const stop = await presence.boot();
+  const allow = limiter(180);
   const io = new Server(http, {
     maxHttpBufferSize: 8192,
     pingInterval: 5000,
     pingTimeout: 5000,
+    connectTimeout: 5000,
     allowRequest: (req, cb) =>
-      cb(
-        null,
-        !req.headers.origin ||
-          (req.headers.origin === 'http://' + req.headers.host &&
-            /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host)),
-      ),
+      cb(null, local(req) && allow(req.socket.remoteAddress) && io.engine.clientsCount < 128),
   });
   const active = new Map();
   const order = timeline();
@@ -41,12 +48,26 @@ async function attach(app, http) {
       console.error('EMISION_FALLIDA');
     }
   };
-  async function refresh(s) {
+  async function refresh(s, view = {}) {
     try {
       const id = await auth(s);
-      const data = await rooms.run(id, 'actual');
-      const value = JSON.stringify(data);
-      if (s.connected && s.data.exp > Date.now() && s.data.last !== value) {
+      // El barrido exclusivo agrupa sockets por cuenta. Revalidar cada sesión,
+      // compartir la lectura únicamente dentro de su grupo y de este barrido.
+      if (view.id !== id) {
+        view.data = await rooms.run(id, 'actual');
+        view.id = id;
+      }
+      const data = view.data;
+      const value = require('node:crypto')
+        .createHash('sha256')
+        .update(JSON.stringify(data))
+        .digest('hex');
+      if (
+        s.connected &&
+        s.data.exp > Date.now() &&
+        valid(s.data.hash, id) &&
+        s.data.last !== value
+      ) {
         const shared = data
           ? {
               id_sala: data.id_sala,
@@ -71,18 +92,25 @@ async function attach(app, http) {
       for (const s of active.get(recipient) || []) {
         try {
           const id = await auth(s);
-          if (s.connected && s.data.exp > Date.now() && id === recipient)
+          if (s.connected && s.data.exp > Date.now() && id === recipient && valid(s.data.hash, id))
             send(s, 'resultado', result);
         } catch {
           s.disconnect(true);
         }
       }
   }
-  app.locals.live = { online, publish, request: order.request };
+  app.locals.live = {
+    revoke(id, hash) {
+      for (const s of active.get(id) || []) if (!hash || hash === s.data.hash) s.disconnect(true);
+    },
+    online,
+    publish,
+    request: order.request,
+  };
   io.use(async (s, next) => {
     try {
       s.data.id = await auth(s);
-      s.data.exp = jwt.decode(s.handshake.auth.token).exp * 1000;
+
       if (s.data.exp <= Date.now() || (active.get(s.data.id)?.size || 0) >= 12) throw Error();
       next();
     } catch {
@@ -136,7 +164,8 @@ async function attach(app, http) {
       const views = [...active.values()].flatMap((group) => [...group]);
       await order.exclusive(async () => {
         await presence.sweep((id) => connected.has(id), publish, null, observed);
-        for (const s of views) if (s.connected) await refresh(s);
+        const view = {};
+        for (const s of views) if (s.connected) await refresh(s, view);
       });
     } catch {
       console.error('SINCRONIZACION');

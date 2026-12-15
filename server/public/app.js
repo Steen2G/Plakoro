@@ -1,7 +1,7 @@
 const $ = (s) => document.querySelector(s),
   main = $('main'),
   note = (t) => ($('#notice').textContent = t);
-let token,
+let signedIn,
   me,
   socket,
   profiles = [],
@@ -46,27 +46,41 @@ function select(p, list, id) {
   }
   return s;
 }
-async function api(path, data, method = 'POST') {
+async function api(path, data, method = 'POST', sample) {
+  const sent = performance.now();
   const r = await fetch('/api/' + path, {
     method: data ? method : 'GET',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(me ? { 'X-Plakoro-User': String(me.id_usuario) } : {}),
     },
     body: JSON.stringify(data),
   });
+  const received = performance.now();
+  const stamp = Number(r.headers.get('X-Plakoro-Time'));
+  if (stamp > 0) sample?.(stamp - (sent + received) / 2);
   const j = await r.json();
   if (!r.ok) {
-    if (r.status === 401 && token) logout();
+    if (r.status === 401 && signedIn) logout(false, true);
     throw Error(j.mensaje || j.codigo || 'Sin acceso');
   }
   return Object.hasOwn(j, 'datos') ? j.datos : j;
 }
-let readVersion = 0;
+let readVersion = 0,
+  offset = NaN;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && signedIn) refresh().catch((e) => note(e.message));
+});
 async function refresh() {
   const version = ++readVersion;
-  const r = await api('salas/actual');
-  if (version === readVersion) render(r);
+  let sample;
+  const r = await api('salas/actual', undefined, 'GET', (v) => {
+    sample = v;
+  });
+  if (version === readVersion) {
+    if (Number.isFinite(sample)) offset = sample;
+    render(r);
+  }
 }
 async function act(path, args = {}) {
   const result = await api('salas/' + path, args);
@@ -81,8 +95,16 @@ function summary(p) {
     (p.id_ganador ? (p.id_ganador === me.id_usuario ? 'Ganaste' : 'Ganó tu rival') : 'Sin ganador')
   );
 }
-function logout() {
-  token = null;
+async function logout(all = false, invalid = false) {
+  if (!invalid) {
+    const res = await fetch('/api/auth/' + (all ? 'logout-all' : 'logout'), {
+      method: 'POST',
+      headers: { 'X-Plakoro-User': String(me.id_usuario) },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok && res.status !== 401) throw Error('No se pudo cerrar la sesión.');
+  }
+  signedIn = null;
   socket?.disconnect();
   location.reload();
 }
@@ -93,27 +115,32 @@ function login() {
     pass = input(p, 'Contraseña', 'password');
   button(p, 'Entrar', async () => {
     const j = await api('auth/login', { identificador: name.value, password: pass.value });
-    token = j.token;
+    signedIn = true;
     me = j.usuario;
     pass.value = '';
     profiles = (await api('auth/personajes')).personajes;
     $('#session').textContent = me.nombre_usuario;
     button($('#session'), 'Cerrar sesión', logout);
-    socket = io({ auth: { token } });
+    button($('#session'), 'Cerrar todas las sesiones', () => logout(true), true);
+    socket = io({ auth: { user: String(me.id_usuario) } });
     socket.on('estado', () => refresh().catch((e) => note(e.message)));
     socket.on('resultado', (p) => {
       latest = p;
       note(summary(p));
     });
     socket.on('disconnect', (reason) =>
-      reason === 'io server disconnect' ? logout() : note('Sin conexión. Recuperando sala…'),
+      reason === 'io server disconnect'
+        ? logout(false, true)
+        : note('Sin conexión. Recuperando sala…'),
     );
     socket.on('connect', () => {
       note('');
       refresh().catch((e) => note(e.message));
     });
     socket.on('connect_error', (e) =>
-      e.message === 'ACCESO_DENEGADO' ? logout() : note('Conexión rechazada. Vuelve a iniciar sesión.'),
+      e.message === 'ACCESO_DENEGADO'
+        ? logout(false, true)
+        : note('Conexión rechazada. Vuelve a iniciar sesión.'),
     );
     await refresh();
   });
@@ -193,7 +220,9 @@ setInterval(
       .querySelectorAll('time')
       .forEach(
         (n) =>
-          (n.textContent = Math.max(0, Math.ceil((Date.parse(n.dateTime) - Date.now()) / 1000)) + ' s'),
+          (n.textContent =
+            Math.max(0, Math.ceil((Date.parse(n.dateTime) - (performance.now() + offset)) / 1000)) +
+            ' s'),
       ),
   250,
 );
@@ -203,7 +232,11 @@ function showGame(p, b) {
   const t = b.turno;
   if (t) {
     const actor = b.jugadores.find((j) => j.id_usuario === t.activo);
-    el(p, 'h3', 'Turno ' + t.numero + ' · ' + actor.usuario + ' · ' + t.dados + ' Enekoro · ' + t.fase);
+    el(
+      p,
+      'h3',
+      'Turno ' + t.numero + ' · ' + actor.usuario + ' · ' + t.dados + ' Enekoro · ' + t.fase,
+    );
     if (t.posicion) el(p, 'p', 'Ataque declarado · ' + actor.ataques[t.posicion - 1].nombre);
     timer(p, t.limite);
     if (t.saldo != null) el(p, 'p', 'Reloj en pausa · ' + Math.ceil(t.saldo / 1000) + ' s');
@@ -219,7 +252,11 @@ function showGame(p, b) {
     if (b.ultima) {
       const u = b.ultima;
       el(p, 'h3', 'Tirada del turno ' + u.turno + ' · ' + u.estado);
-      el(p, 'p', u.dados.map((d) => 'Enekoro ' + d.numero + ' · ' + d.energias.join('+')).join(' / '));
+      el(
+        p,
+        'p',
+        u.dados.map((d) => 'Enekoro ' + d.numero + ' · ' + d.energias.join('+')).join(' / '),
+      );
       el(
         p,
         'p',
@@ -257,7 +294,11 @@ function showGame(p, b) {
   for (const j of b.jugadores) {
     const box = el(row, 'article');
     el(box, 'h2', j.usuario + (j.id_usuario === b.id_usuario_inicial ? ' · Inicia' : ''));
-    el(box, 'p', j.personaje + ' ' + (j.mote || '') + ' · ' + j.ps_actual + '/' + j.ps_maximos + ' PS');
+    el(
+      box,
+      'p',
+      j.personaje + ' ' + (j.mote || '') + ' · ' + j.ps_actual + '/' + j.ps_maximos + ' PS',
+    );
     el(box, 'p', j.elemento + ' · Debilidad ' + j.debilidad);
     const bar = el(box, 'progress');
     bar.max = j.ps_maximos;
@@ -269,7 +310,11 @@ function showGame(p, b) {
           : e.expira != null
             ? ' · Expira al iniciar el turno ' + e.expira
             : '';
-      const badge = el(box, 'p', e.categoria + ' · ' + e.tipo + ' desde el turno ' + e.turno + counter);
+      const badge = el(
+        box,
+        'p',
+        e.categoria + ' · ' + e.tipo + ' desde el turno ' + e.turno + counter,
+      );
       badge.className = 'estado';
       badge.dataset.categoria = e.categoria;
     }
@@ -287,7 +332,11 @@ function showGame(p, b) {
       );
 
     for (const d of j.enekoro || [])
-      el(box, 'p', 'Dado ' + d.numero + ' · ' + d.caras.map((f) => f.energias.join('+')).join(' / '));
+      el(
+        box,
+        'p',
+        'Dado ' + d.numero + ' · ' + d.caras.map((f) => f.energias.join('+')).join(' / '),
+      );
     if (!j.conectado) {
       el(box, 'p', 'Desconectado');
       timer(box, j.vence_reconexion);
@@ -299,7 +348,11 @@ function showGame(p, b) {
   el(list, 'summary', 'Registro de combate');
   const url = 'salas/eventos?sala=' + current.id_sala + '&partida=' + b.id_partida;
   async function log(after = '') {
-    const rows = await api(url + after);
+    const rows = await api(url + '&limite=101' + after);
+    if (!list.isConnected) return;
+    list.replaceChildren(list.firstElementChild);
+    const more = rows.length > 100;
+    if (more) rows.pop();
     for (const e of rows) {
       const d = e.detalle;
       el(
@@ -308,15 +361,26 @@ function showGame(p, b) {
         e.tipo_evento +
           (d
             ? ' · ' +
-              [d.nombre, d.motivo, d.estado, d.fuente, d.cantidad, d.moneda, d.pokedado?.orientacion]
+              [
+                d.nombre,
+                d.motivo,
+                d.estado,
+                d.fuente,
+                d.cantidad,
+                d.moneda,
+                d.pokedado?.orientacion,
+              ]
                 .filter((v) => v != null)
                 .join(' ')
             : ''),
       );
     }
-    if (rows.length === 100) {
+    if (after) button(list, 'Desde el inicio', () => log());
+    if (more) {
       const last = rows.at(-1);
-      await log('&fecha=' + encodeURIComponent(last.fecha) + '&evento=' + last.id);
+      button(list, 'Página siguiente', () =>
+        log('&fecha=' + encodeURIComponent(last.fecha) + '&evento=' + last.id),
+      );
     }
   }
   log().catch((e) => note(e.message));
@@ -331,7 +395,7 @@ function members(row, r) {
   }
 }
 function render(r) {
-  if (!token || (current !== undefined && JSON.stringify(r) === JSON.stringify(current))) return;
+  if (!signedIn || (current !== undefined && JSON.stringify(r) === JSON.stringify(current))) return;
   // Una actualización del rival no debe descartar el formulario en edición.
   const prepared = (data) =>
     data.miembros.find((m) => m.id_usuario === me.id_usuario).estado_preparacion;

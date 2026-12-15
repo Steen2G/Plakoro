@@ -35,4 +35,6 @@ router.get('/verify', verificarToken, (req, res) => {
 // Consultar personajes desbloqueados del usuario
 router.get('/personajes', verificarToken, listarPersonajes);
 
+router.post(['/logout', '/logout-all'], verificarToken, require('../services/Sessions').revoke);
+
 module.exports = router;

@@ -74,6 +74,11 @@ for (const [get, schema] of [
         const a = validate(action, get ? req.query : req.body, get);
         const live = req.app.locals.live;
         const perform = async () => {
+          check(
+            require('../services/Sessions').valid(req.sessionHash, req.usuario.id_usuario),
+            401,
+            'SESION_INVALIDA',
+          );
           const data = await run(req.usuario.id_usuario, action, a, live?.online);
           if (!get) {
             try {

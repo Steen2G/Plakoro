@@ -11,7 +11,7 @@ const catalogos = ['elementos', 'personajes', 'personaje_dado_cara_fija',
     'personaje_chip', 'personaje_chip_predeterminado'];
 const tablas = [...catalogos, 'usuarios', 'usuario_personaje', 'perfil_personaje', 'perfil_chip',
     'ataques', 'personaje_ataque', 'perfil_ataque', 'usuario_ataque_favorito', 'salas',
-    'partidas', 'partida_jugador'];
+    'partidas', 'partida_jugador','sala_participante','partida_jugador_activo'];
 const esquema = 'test_perfiles_' + random();
 const salida = { esquema, casos: [] };
 
@@ -98,7 +98,8 @@ function instrumentar(pool, ctx = {}) {
             async execute(sql, args) {
                 if (!/^\s*SELECT/i.test(sql)) ctx.dml = (ctx.dml || 0) + 1;
                 const promesa = c.execute(sql, args);
-                if (/FROM perfil_personaje/.test(sql)) ctx.lectura?.();
+                // Coordinar y el inicializador bloquean primero al usuario.
+                if (/FROM usuarios .*FOR UPDATE/i.test(sql)) ctx.lectura?.();
                 const res = await promesa.catch(e => {
                     salida.errorSQL = e.code;
                     throw e;

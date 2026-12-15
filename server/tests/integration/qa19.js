@@ -5,6 +5,21 @@ const env = require('dotenv').config({ path: file, override: true, quiet: true }
 assert(!env.error && ['127.0.0.1', 'localhost', '::1'].includes(env.parsed.DB_HOST));
 assert(/^plakoro_test19_[a-f0-9]{12}$/.test(process.env.DB_NAME));
 assert.equal(process.env.DB_USER, 'pk_qa_' + process.env.DB_NAME.slice(-12));
+for (const key of [
+  'DB_HOST',
+  'DB_PORT',
+  'DB_USER',
+  'DB_NAME',
+  'DB_PASSWORD',
+  'JWT_SECRET',
+  'PLAKORO_RSA_FILE',
+])
+  assert(env.parsed[key] && process.env[key] === env.parsed[key]);
+require('node:child_process').execFileSync(
+  process.execPath,
+  [require.resolve('./check22'), '--qa'],
+  { stdio: 'ignore', timeout: 10000, windowsHide: true },
+);
 const pool = require('../../database/connection');
 const sql = async (s, ...a) => (await pool.query(s, a))[0];
 const api = require('../../services/RoomService');

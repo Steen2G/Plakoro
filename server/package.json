@@ -9,6 +9,8 @@
     "seed:ataques": "node scripts/seedAtaques.js",
     "seed:dados": "node scripts/seedDados.js",
     "test": "node --test tests/*.test.js",
+    "test:22": "node tests/integration/security22.js && node tests/integration/integridad19.js",
+    "load:22": "node --expose-gc tests/integration/load22.js",
     "test:21": "node tests/integration/browser21.js && node tests/integration/integridad19.js",
     "test:20": "node tests/integration/combat20.js && node tests/integration/security19.js && node tests/integration/browser19.js && node tests/integration/integridad19.js",
     "test:19": "node tests/integration/qa19.js && node tests/integration/matrix19.js && node tests/integration/cascadas19.js && node tests/integration/presencia19.js && node tests/integration/security19.js && node tests/integration/browser19.js && node tests/integration/integridad19.js"
@@ -19,7 +21,6 @@
   "type": "commonjs",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
@@ -29,7 +30,7 @@
   },
   "devDependencies": {
     "playwright-core": "^1.66.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "socket.io-client": "^4.8.4"
   }
 }

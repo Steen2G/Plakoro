@@ -1,7 +1,7 @@
 if (require.main === module) require('dotenv').config({ quiet: true });
 
 const express = require('express');
-const cors = require('cors');
+const { local, bounded, limiter } = require('./middleware/limits');
 
 // ==================================================
 // IMPORTAR RUTAS
@@ -24,41 +24,32 @@ const PORT = process.env.PORT || 3000;
 // MIDDLEWARES GENERALES
 // ==================================================
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_ORIGIN,
-  }),
-);
-
 app.disable('x-powered-by');
+const sensitiveLimit = limiter(30),
+  writes = limiter(300),
+  reads = limiter(6000);
 app.use((req, res, next) => {
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || ''))
-    return res.sendStatus(403);
-  next();
-});
-const attempts = new Map();
-app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('Cross-Origin-Resource-Policy', 'same-origin');
   res.set('Cache-Control', 'no-store');
+  if (!local(req)) return res.status(403).json({ estado: 'ERROR', codigo: 'ORIGEN' });
   res.set(
     'Content-Security-Policy',
-    "default-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'; object-src 'none'; base-uri 'none'" +
+    "default-src 'self'; connect-src 'self' ws://" +
+      req.headers.host +
+      "; frame-ancestors 'none'; object-src 'none'; base-uri 'none'" +
       (req.path.startsWith('/juego/') ? "; img-src 'self' data:" : ''),
   );
-  if (req.method !== 'GET') {
-    const sensitive = ['/api/salas/ingresar', '/api/auth/login', '/api/auth/register'].includes(
-      req.path.toLowerCase().replace(/\/$/, ''),
-    );
-    const key = req.ip + ':' + sensitive;
-    const now = Date.now();
-    const list = (attempts.get(key) || []).filter((t) => t > now - 60000);
-    if (list.length >= (sensitive ? 30 : 300))
-      return res.status(429).json({ estado: 'ERROR', codigo: 'LIMITE' });
-    list.push(now);
-    attempts.set(key, list);
-  }
+  const sensitive = /^\/api\/(salas\/ingresar|auth\/(login|register))\/?$/i.test(req.path);
+  const limit = ['GET', 'HEAD'].includes(req.method) ? reads : sensitive ? sensitiveLimit : writes;
+  if (!limit(req.ip)) return res.status(429).json({ estado: 'ERROR', codigo: 'LIMITE' });
   next();
 });
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '32kb', inflate: false }));
+app.use((req, res, next) =>
+  bounded(req.body) ? next() : res.status(400).json({ estado: 'ERROR', codigo: 'DATOS_INVALIDOS' }),
+);
 app.get('/juego/phaser.js', (req, res) =>
   res.sendFile(require('path').join(__dirname, 'node_modules/phaser/dist/phaser.min.js')),
 );
@@ -145,7 +136,9 @@ if (require.main === module) {
   require('./services/Live')
     .attach(app, http)
     .then((stop) => {
-      http.listen(Number(PORT), '127.0.0.1', () => console.log('Plakoro local ' + http.address().port));
+      http.listen(Number(PORT), '127.0.0.1', () =>
+        console.log('Plakoro local ' + http.address().port),
+      );
       for (const signal of ['SIGINT', 'SIGTERM'])
         process.once(signal, () => stop().finally(() => process.exit()));
     })

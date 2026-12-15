@@ -7,7 +7,8 @@ function pulse(scene, target, props) {
 }
 function draw(s, b, id, old, pick, selected) {
   s.tweens.killAll();
-  s.children.removeAll(true);
+  // DisplayList.removeAll(true) omite callbacks y deja texturas vivas.
+  for (const child of [...s.children.list]) child.destroy();
   const events = changes(old, b),
     turn = b.turno,
     u = b.ultima;
@@ -182,42 +183,69 @@ function draw(s, b, id, old, pick, selected) {
     'tirar',
   );
 }
-export function mount(parent, id, pick) {
-  let scene,
-    current,
-    previous,
-    chosen,
-    closed = false;
-  const paint = () => {
-    if (scene && current && !closed) {
-      draw(scene, current, id, previous, pick, chosen);
-      previous = current;
-    }
-  };
-  const game = new Phaser.Game({
+// Phaser instala observadores globales al crear Game. Conservar un solo motor
+// por documento, sin referencias a la vista de partida cuando está inactivo.
+let engine;
+function createEngine() {
+  const host = globalThis.document?.createElement?.('div');
+  const state = { host };
+  state.game = new Phaser.Game({
     type: Phaser.CANVAS,
     width: 1000,
     height: 500,
-    parent,
+    parent: host,
     banner: false,
     audio: { noAudio: true },
     scene: {
       create() {
-        scene = this;
-        paint();
+        if (state.closed) return;
+        state.scene = this;
+        state.paint?.();
       },
     },
   });
+  return state;
+}
+export function mount(parent, id, pick) {
+  const state = (engine ??= createEngine());
+  if (state.host) parent.append(state.host);
+  let current,
+    previous,
+    chosen,
+    closed = false;
+  const paint = () => {
+    if (state.scene && current && !closed) {
+      draw(state.scene, current, id, previous, pick, chosen);
+      previous = current;
+    }
+  };
+  state.paint = paint;
+  if (state.scene) {
+    state.game.loop?.wake();
+    state.game.scale?.refresh();
+  }
   return {
     show(b, n) {
+      if (closed) return;
       current = b;
       chosen = n;
       paint();
     },
     destroy() {
+      if (closed) return;
       closed = true;
-      game.destroy(true);
-      scene = current = previous = null;
+      state.paint = null;
+      current = previous = pick = null;
+      state.host?.remove();
+      if (!state.scene || !state.game.loop) {
+        state.closed = true;
+        state.game.destroy(true);
+        engine = null;
+        return;
+      }
+      state.scene.tweens.killAll();
+      for (const child of [...state.scene.children.list]) child.destroy();
+      state.game.loop.sleep();
     },
   };
 }

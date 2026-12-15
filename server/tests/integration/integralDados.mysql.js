@@ -207,7 +207,8 @@ async function escenarios(db, pool, control) {
     });
     try {
         await caso('I09', async () => {
-            process.env.JWT_SECRET = random() + random();
+            process.env.DB_NAME = 'plakoro_fixture22';
+    process.env.JWT_SECRET = random() + random();
             const app = express();
             app.use(express.json());
             app.use('/api/auth', require('../../routes/authRoutes'));
@@ -219,7 +220,7 @@ async function escenarios(db, pool, control) {
             eq(res.status, 200);
             const body = await res.json();
             eq(body.usuario.id_usuario, u);
-            token = body.token;
+            token = require('./session22')(res,body);
         });
         await caso('I10', async () => {
             const claims = jwt.verify(token, process.env.JWT_SECRET);

@@ -5,7 +5,7 @@ const DiceService = require('./DiceService');
 // Registrar un nuevo usuario
 async function registrarUsuario(datos) {
 
-    const { nombre_usuario, correo, password } = datos;
+    const { nombre_usuario, correo, password } = datos ?? {};
 
     // Validar que los campos sean cadenas
     if (
@@ -37,7 +37,7 @@ async function registrarUsuario(datos) {
     }
 
     // Validar contraseña
-    if (password.length < 8) {
+    if (password.length < 8 || Buffer.byteLength(password) > 72) {
         throw new Error('PASSWORD_INVALIDA');
     }
 
@@ -184,14 +184,14 @@ async function registrarUsuario(datos) {
 // Iniciar sesión
 async function iniciarSesion(datos) {
 
-    const { identificador, password } = datos;
+    const { identificador, password } = datos ?? {};
 
     // Validar datos recibidos
     if (
         typeof identificador !== 'string' ||
         typeof password !== 'string' ||
         identificador.trim() === '' ||
-        password.length === 0
+        identificador.length > 120 || password.length === 0 || Buffer.byteLength(password) > 72
     ) {
         throw new Error('CREDENCIALES_INVALIDAS');
     }

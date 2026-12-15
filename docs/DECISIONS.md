@@ -240,3 +240,52 @@ La aprobación consolida D20-01 a D20-11 y sus apartados, incluida la resolució
 El 14 de diciembre de 2026 el propietario aprobó formalmente el cierre de la etapa 21 — Cliente gráfico e interfaz de juego, el dictamen AUD_21_FINAL y las limitaciones documentadas. Versión técnica aprobada `adff2ff58507582f7ec31b9518ce97c8f6e7fdc2`.
 
 Se ratifican D21-01 a D21-04. Se conservan D20-01 a D20-11 y las resoluciones AUD-20-01 y AUD-20-02. El propietario acepta el riesgo residual AUD-21-04 y las [limitaciones DT21-01 a DT21-08](PLAN_ETAPA_21.md#deuda-técnica-aceptada). El JWT sigue accesible a scripts del mismo origen y el cierre local no revoca copias externas. La aprobación no modifica reglas ni autoriza nuevas implementaciones. Queda prohibido iniciar la etapa 22 sin autorización expresa del propietario.
+
+## 022_01 · 14 de diciembre de 2026
+
+**D22-01 — Objetivo funcional**
+
+Ejecutar la etapa 22 de consolidación técnica, seguridad y rendimiento.
+
+**D22-02 — Ejecución autónoma integral**
+
+Se autoriza la ejecución continua de todas las subetapas comprendidas entre 22.1 y 22.32, excepto las actividades reservadas al propietario y a ChatGPT: publicación, auditoría externa y aprobación formal definitiva.
+
+No solicitar confirmaciones intermedias para operaciones ordinarias comprendidas en el alcance.
+
+**D22-03 — Protección de MySQL principal**
+
+La base de datos principal `plakoro` permanece protegida.
+
+Se permiten exclusivamente consultas de lectura necesarias para comprobar su integridad y conservación.
+
+Quedan prohibidos sobre la principal:
+
+- INSERT, UPDATE, DELETE, REPLACE y TRUNCATE.
+- CREATE, ALTER y DROP.
+- Migraciones de esquema.
+- Modificaciones de índices, restricciones, triggers y procedimientos.
+- Cambios de usuarios, privilegios y credenciales.
+- Importaciones, restauraciones y reinicializaciones.
+- Pruebas funcionales que produzcan escrituras directas o indirectas.
+- Pruebas de carga o estrés.
+
+Las operaciones mutables se ejecutarán exclusivamente en esquemas de pruebas aislados y debidamente verificados.
+
+Se permite preparar migraciones y probarlas en entornos aislados, pero no aplicarlas a MySQL principal.
+
+**D22-04 — Arquitectura compatible**
+
+Se autorizan las modificaciones, refactorizaciones, reorganizaciones, optimizaciones, dependencias y correcciones necesarias para completar la etapa, siempre que sean compatibles con las reglas y decisiones arquitectónicas aprobadas.
+
+Se permite mejorar la implementación de autenticación y sesiones dentro de la arquitectura existente, incluyendo mecanismos de protección, expiración y revocación de credenciales de sesión.
+
+No se autorizan cambios incompatibles de arquitectura, nuevas reglas del juego, servicios externos obligatorios, cambios de privilegios ni exposición pública de servicios.
+
+**D22-05 — Pruebas de carga aisladas**
+
+Se autorizan pruebas locales de carga, estrés, concurrencia, estabilidad prolongada y perfilado de memoria, exclusivamente en entornos aislados.
+
+No dirigir tráfico de prueba hacia servicios públicos ni hacia la base principal.
+
+Establecer límites de recursos, duración, concurrencia y criterios de interrupción seguros.

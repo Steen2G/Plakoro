@@ -23,7 +23,8 @@ async function test() {
       const s = Object.values(g)[0];
       return (
         s.startsWith('GRANT USAGE ON *.*') ||
-        (s.includes('ON `' + process.env.DB_NAME + '`.') && !/GRANT OPTION|ALTER|CREATE|DROP/.test(s))
+        (s.includes('ON `' + process.env.DB_NAME + '`.') &&
+          !/GRANT OPTION|ALTER|CREATE|DROP/.test(s))
       );
     }),
   );
@@ -40,10 +41,12 @@ async function test() {
   const { h, g, sala, codigo } = await pair();
   const third = await create();
   function token(u, ttl = 600) {
-    return jwt.sign(
-      { id_usuario: u.id_usuario, nombre_usuario: u.nombre_usuario, roles: [] },
-      process.env.JWT_SECRET,
-      { expiresIn: ttl },
+    return require('../../services/Sessions').register(
+      jwt.sign(
+        { id_usuario: u.id_usuario, nombre_usuario: u.nombre_usuario, roles: [] },
+        process.env.JWT_SECRET,
+        { expiresIn: ttl, jwtid: require('crypto').randomUUID() },
+      ),
     );
   }
   async function http(u, op, body, expected = 200) {
@@ -98,7 +101,9 @@ async function test() {
     await http(third, 'actual', null, 403);
     await connect(third, true);
   } finally {
-    await manager.execute("UPDATE usuarios SET estado='ACTIVO' WHERE id_usuario=?", [third.id_usuario]);
+    await manager.execute("UPDATE usuarios SET estado='ACTIVO' WHERE id_usuario=?", [
+      third.id_usuario,
+    ]);
     await manager.end();
   }
   await http(token(g, -1), 'actual', null, 401);
@@ -181,7 +186,11 @@ async function test() {
   console.log('C19-20 OK');
   await http(h, 'cerrar', { sala, numero: 0 }, 409);
   await assert.rejects(
-    require('../../services/AttackService').configurarAtaquesPerfil(h.id_usuario, h.id_perfil, h.ids),
+    require('../../services/AttackService').configurarAtaquesPerfil(
+      h.id_usuario,
+      h.id_perfil,
+      h.ids,
+    ),
     /USUARIO_EN_PARTIDA/,
   );
   await assert.rejects(

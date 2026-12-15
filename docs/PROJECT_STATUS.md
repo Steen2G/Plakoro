@@ -99,4 +99,8 @@ El 14 de diciembre de 2026 el propietario aprobó formalmente el cierre de la et
 
 Las etapas 1 a 21 están completadas y cerradas. El cliente gráfico V1 está implementado en /juego/ y se conserva la interfaz provisional en /. Se mantiene el motor de combate aprobado sin cambios de reglas. Línea base histórica de 021_02 de 630 pruebas unitarias aprobadas. El [plan](PLAN_ETAPA_21.md) registra 30 de 30 subetapas completadas. Ver [auditoría](AUDITORIA_ETAPA_21.md) e [informe de cierre](tasks/history/021_03.md).
 
-La publicación de 021_03 corresponde al propietario. La etapa 22 no se ha iniciado. Esperar autorización expresa del propietario para iniciarla.
+Cierre publicado en 0d3689f.
+
+## 022_01 · Etapa 22
+
+Autorizada según D22-01 a 05. [Plan](PLAN_ETAPA_22.md), [auditoría interna](AUDITORIA_ETAPA_22.md) e [informe](tasks/TASK_REPORT.md). 22.1–31 completadas técnicamente en el árbol y QA, con 636 pruebas unitarias aprobadas. Sin despliegue ni cambios en principal. 22.32 pendiente. Faltan publicación, auditoría externa y aprobación del propietario. Etapa 23 sin iniciar.

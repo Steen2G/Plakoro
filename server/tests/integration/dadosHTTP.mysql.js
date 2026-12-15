@@ -45,6 +45,7 @@ async function main() {
             return body.codigo;
         }
         eq(body.estado,'OK');
+        if(url==='auth/login')tokens.push(require('./session22')(res,body));
         return body.datos || body;
     }
     const perfil = i => usuarios[i].perfiles[0].id_perfil;
@@ -66,7 +67,7 @@ async function main() {
         if(rows[0].db!==meta.db){c.destroy();throw Error('BASE');}
         if(!fallo) return c;
         return {
-            beginTransaction:()=>c.beginTransaction(),commit:()=>c.commit(),
+            query:(...args)=>c.query(...args),beginTransaction:()=>c.beginTransaction(),commit:()=>c.commit(),
             rollback:()=>c.rollback(),release:()=>c.release(),
             async execute(s,args) {
                 const res=await c.execute(s,args);
@@ -94,8 +95,8 @@ async function main() {
             for(const u of usuarios){
                 const body=await http('auth/login',200,-1,'POST',JSON.stringify({
                     identificador:u.nombre_usuario,password:u.password}));
-                assert(body.usuario.id_usuario===u.id_usuario && body.token);
-                tokens.push(body.token);
+                assert(body.usuario.id_usuario===u.id_usuario && !body.token);
+
             }
         });
         await caso('T03',()=>http(ruta(0),401,-1));

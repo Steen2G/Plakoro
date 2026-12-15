@@ -12,7 +12,7 @@ const query = async (c, sql, args = []) => (await c.query(sql, args))[0];
 const catalogos = ['elementos', 'personajes', 'roles', 'personaje_debilidad'];
 const tablas = [...catalogos, 'personaje_dado_cara_fija', 'personaje_chip', 'personaje_chip_predeterminado',
     'usuarios', 'usuario_rol', 'usuario_personaje', 'perfil_personaje', 'perfil_chip', 'ataques',
-    'personaje_ataque', 'perfil_ataque', 'usuario_ataque_favorito', 'salas', 'partidas', 'partida_jugador'];
+    'personaje_ataque', 'perfil_ataque', 'usuario_ataque_favorito', 'salas', 'partidas', 'partida_jugador','sala_participante','partida_jugador_activo'];
 const esquema = 'test_autenticacion_' + random();
 const salida = { esquema, casos: [] };
 
@@ -126,6 +126,7 @@ function instrumentar(pool, observador) {
 }
 
 async function probarHTTP(db, obs) {
+    process.env.DB_NAME = 'plakoro_fixture22';
     process.env.JWT_SECRET = random() + random();
     process.env.JWT_EXPIRES_IN = '1h';
     const app = express();
@@ -189,6 +190,8 @@ async function escenarios(db, obs, origen) {
         if (res.status !== codigo) salida.falloHTTP = { metodo, ruta, recibido: res.status, codigo };
         eq(res.status, codigo);
         const body = await res.json();
+        if (ruta === '/api/auth/login' && res.ok)
+            Object.defineProperty(body,'token',{value:require('./session22')(res,body)});
         if (codigo >= 400) {
             eq(Object.keys(body).sort(), ['estado','mensaje']);
             eq(body.estado,'ERROR');
@@ -277,7 +280,7 @@ async function escenarios(db, obs, origen) {
         await agregar('JUGADOR');
     });
     const firmado = (id_usuario, expiresIn = 60) =>
-        jwt.sign({ ...identidad(['ADMIN']), id_usuario },process.env.JWT_SECRET,{ expiresIn });
+        require('../../services/Sessions').register(jwt.sign({ ...identidad(['ADMIN']), id_usuario },process.env.JWT_SECRET,{ expiresIn }));
     await caso('I17', async () => {
         const [fila] = await sql('SELECT MAX(id_usuario)+1 id FROM usuarios');
         await verificarJWT(firmado(fila.id),401);
@@ -305,7 +308,7 @@ async function escenarios(db, obs, origen) {
     await caso('I22', async () => {
         const publico = { id_usuario: u, nombre_usuario: datos.nombre_usuario, correo: datos.correo };
         eq(alta, { estado: 'OK', mensaje: 'Usuario registrado correctamente.', usuario: publico });
-        eq(Object.keys(sesion).sort(), ['estado','mensaje','token','usuario']);
+        eq(Object.keys(sesion).sort(), ['estado','mensaje','usuario']);
         eq(sesion.usuario, { ...publico, roles: ['JUGADOR'] });
         eq(sesion.mensaje,'Inicio de sesión correcto.');
         await http('/api/auth/register',409,null,'POST',datos);

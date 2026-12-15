@@ -408,6 +408,7 @@ async function escenarios(db, obs, acceso) {
 
     const sql = (s, p) => query(db, s, p);
 
+    process.env.DB_NAME = 'plakoro_fixture22';
     process.env.JWT_SECRET = random() + random();
     process.env.JWT_EXPIRES_IN = '1h';
 
@@ -521,7 +522,7 @@ async function escenarios(db, obs, acceso) {
 
     function token(usuario) {
 
-        return jwt.sign(
+        return require('../../services/Sessions').register(jwt.sign(
             {
                 id_usuario: usuario.id_usuario,
                 nombre_usuario: usuario.nombre_usuario,
@@ -532,7 +533,7 @@ async function escenarios(db, obs, acceso) {
                 algorithm: 'HS256',
                 expiresIn: '1h'
             }
-        );
+        ));
     }
 
     const tokenU = token(usuario1);

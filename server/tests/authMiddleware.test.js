@@ -27,7 +27,9 @@ const eq = assert.deepEqual;
 const identidad = { id_usuario: 73, nombre_usuario: 'Inicial', roles: ['ADMIN'] };
 const firma = (cambios = {}, opciones = {}, clave = secreto) =>
     jwt.sign({ ...identidad, ...cambios }, clave, { expiresIn: '1h', ...opciones });
-const vigente = 'Bearer ' + firma();
+process.env.DB_NAME = 'plakoro_unit22';
+const active = claims => require('../services/Sessions').register(firma(claims,{jwtid:require('node:crypto').randomUUID()}));
+const vigente = 'Bearer ' + active();
 const usuario = { id_usuario: 73, nombre_usuario: 'Actual', roles: ['JUGADOR'] };
 function asignar(...roles) {
     filas = (roles.length ? roles : [null]).map(nombre_rol => ({
@@ -94,7 +96,7 @@ test('A10 INT positivo y estructura del JWT', async () => {
     await rechazar('Bearer ' + jwt.sign(identidad, secreto));
     eq(consultas.length, 0);
     filas[0].id_usuario = 2147483647;
-    eq((await pedir('Bearer ' + firma({ id_usuario: 2147483647 }))).llamadas, 1);
+    eq((await pedir('Bearer ' + active({ id_usuario: 2147483647 }))).llamadas, 1);
 });
 test('A11 inexistente', async () => { filas = []; await rechazar(vigente); });
 test('A12 suspendido', async () => { filas[0].estado = 'SUSPENDIDO'; await rechazar(vigente,403); });
@@ -114,7 +116,7 @@ test('A17 baja de ADMIN', async () => {
     eq((await pedir()).usuario.roles, ['JUGADOR']);
 });
 test('A18 alta posterior de rol', async () => {
-    const token = 'Bearer ' + firma({ roles: [] });
+    const token = 'Bearer ' + active({ roles: [] });
     asignar();
     eq((await pedir(token)).usuario.roles, []);
     asignar('ADMIN');

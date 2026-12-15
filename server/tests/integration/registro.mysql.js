@@ -127,7 +127,8 @@ async function main() {
         const ruta = require.resolve('../../database/connection');
         assert(!require.cache[ruta]);
         require.cache[ruta] = { loaded: true, exports: instrumentar(pool) };
-        process.env.JWT_SECRET = random() + random();
+        process.env.DB_NAME = 'plakoro_fixture22';
+    process.env.JWT_SECRET = random() + random();
         const app = express();
         app.use(express.json());
         app.use('/api/auth', require('../../routes/authRoutes'));
@@ -166,13 +167,15 @@ async function escenarios(db, url) {
         salida.casos.push({ ...r, ms: Date.now() - inicio });
     };
     const nuevo = () => ({ nombre_usuario: random(), correo: random() + '@example.invalid', password: random() });
-    async function http(ruta, cuerpo, codigo, token) {
+    async function http(ruta, cuerpo, codigo, bearer) {
         const res = await fetch(url + ruta, {
             method: cuerpo ? 'POST' : 'GET', body: JSON.stringify(cuerpo),
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token || '') }
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (bearer || '') }
         });
         eq(res.status, codigo);
-        return res.json();
+        const body = await res.json();
+        if (ruta === 'login' && res.ok) token = require('./session22')(res,body);
+        return body;
     }
     async function huella(lista = tablas) {
         const sumas = [];
@@ -238,7 +241,7 @@ async function escenarios(db, url) {
     await caso('I09', async () => {
         const body = await login();
         eq(body.usuario.id_usuario, u);
-        token = body.token;
+        assert(token);
     });
     await caso('I10', async () => {
         const claims = jwt.verify(token, process.env.JWT_SECRET);

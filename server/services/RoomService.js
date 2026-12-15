@@ -21,14 +21,16 @@ function state(x) {
   return {
     ...r,
     id_perfil: me.id_perfil,
-    miembros: ms.map(({ id_usuario, nombre, es_host, conectado, estado_preparacion, vence_lobby }) => ({
-      id_usuario,
-      nombre,
-      es_host,
-      conectado,
-      estado_preparacion,
-      vence_lobby,
-    })),
+    miembros: ms.map(
+      ({ id_usuario, nombre, es_host, conectado, estado_preparacion, vence_lobby }) => ({
+        id_usuario,
+        nombre,
+        es_host,
+        conectado,
+        estado_preparacion,
+        vence_lobby,
+      }),
+    ),
     partida: p ? battle.view(p, js, uid) : null,
   };
 }
@@ -90,7 +92,8 @@ async function run(uid, action, a = {}, online = () => false) {
       return (await x.c.query(...cursor.historial(id, uid, a.antes, a.limite)))[0];
     if (['partida', 'eventos'].includes(action)) {
       const [game] = await q(
-        'SELECT p.* FROM partidas p JOIN partida_jugador j USING(id_partida) WHERE p.id_sala=? AND p.id_partida=? AND j.id_usuario=?',
+        (action === 'eventos' ? 'SELECT p.id_partida' : 'SELECT p.*') +
+          ' FROM partidas p JOIN partida_jugador j USING(id_partida) WHERE p.id_sala=? AND p.id_partida=? AND j.id_usuario=?',
         id,
         a.partida,
         uid,
@@ -99,12 +102,19 @@ async function run(uid, action, a = {}, online = () => false) {
       if (action === 'eventos')
         return (
           await x.c.query(
-            ...cursor.eventos(a.partida, a.fecha ? { fecha: a.fecha, id: a.evento } : null, a.limite),
+            ...cursor.eventos(
+              a.partida,
+              a.fecha ? { fecha: a.fecha, id: a.evento } : null,
+              a.limite,
+            ),
           )
         )[0];
       const detail = battle.view(
         game,
-        await q('SELECT * FROM partida_jugador WHERE id_partida=? ORDER BY orden_jugador', a.partida),
+        await q(
+          'SELECT * FROM partida_jugador WHERE id_partida=? ORDER BY orden_jugador',
+          a.partida,
+        ),
         uid,
       );
       return combat.project(q, game, detail, uid);

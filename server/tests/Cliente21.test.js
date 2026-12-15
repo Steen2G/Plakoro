@@ -85,7 +85,8 @@ test('21 · portador por pestaña, errores y limpieza de sesión', async (t) => 
   };
   global.location = { reload() {} };
   t.mock.method(global, 'fetch', async (url, req) => {
-    assert.equal(req.headers.Authorization, 'Bearer prueba');
+    assert.equal(req.headers.Authorization, undefined);
+    assert.equal(req.headers['X-Plakoro-User'], 'prueba');
     return Response.json({ codigo: 'TOKEN_INVALIDO' }, { status: 401 });
   });
   net.remember('prueba');

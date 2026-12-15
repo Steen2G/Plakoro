@@ -15,7 +15,7 @@
 
 ## Continuidad
 
-El repositorio es la referencia permanente. Al abrir una conversación, recupera el contexto desde el seguimiento versionado. En cada tarea revisa este archivo, todos los documentos enlazados arriba, el [historial](docs/tasks/history/) y el plan maestro vigente ([etapa 21](docs/PLAN_ETAPA_21.md) y su [antecedente](docs/PLAN_ETAPA_20.md)). Distingue lo implementado, lo aprobado, lo propuesto y lo pendiente. Una consigna histórica no renueva autorizaciones.
+El repositorio es la referencia permanente. Al abrir una conversación, recupera el contexto desde el seguimiento versionado. En cada tarea revisa este archivo, todos los documentos enlazados arriba, el [historial](docs/tasks/history/) y el plan maestro vigente ([etapa 22](docs/PLAN_ETAPA_22.md), [21](docs/PLAN_ETAPA_21.md) y [20](docs/PLAN_ETAPA_20.md)). Distingue lo implementado, lo aprobado, lo propuesto y lo pendiente. Una consigna histórica no renueva autorizaciones.
 
 ## Autonomía de ejecución de Codex
 
@@ -69,3 +69,5 @@ Prioriza implementación funcional, correcciones y pruebas sobre documentación 
 
 ## Ejecución continua
 Inspeccionar, implementar, probar, corregir, verificar y continuar. Avanzar entre subetapas autorizadas sin pausas ni permisos por archivo. Etapa 19 cerrada y aprobada en df43b03. La intervención 020_03 formaliza D20-11 y resuelve AUD-20-01 y AUD-20-02. Consultar docs/DECISIONS.md y mantener StatusService como fuente de categorías. Consultar docs/MATRIZ_ATAQUES_20.md y el informe vigente. La autorización de permisos mínimos de 020_02 no se extiende a cambios posteriores de la principal. Mantener pruebas mutables aisladas. El 14 de diciembre de 2026 el propietario aprobó el cierre formal de la etapa 20 — Motor de combate. El dictamen de auditoría externa fue **FAVORABLE**. Commit técnico aprobado `6e930e3bf37e5105233fe6d857637cc21f6b951e`. El propietario autorizó 021_01 según D21-01 a D21-04. Consultar el plan 21 y el informe vigente. El 14 de diciembre de 2026 el propietario aprobó el cierre formal de la etapa 21 y sus limitaciones tras el dictamen favorable AUD_21_FINAL. Versión técnica aprobada `adff2ff58507582f7ec31b9518ce97c8f6e7fdc2`. Consultar docs/tasks/history/021_03.md. No iniciar la etapa 22 sin autorización expresa del propietario.
+
+Autorizada 022_01 según docs/PLAN_ETAPA_22.md. Consultar D22-01 a 05. 22.32 reservada. No iniciar etapa 23.

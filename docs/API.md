@@ -1,10 +1,14 @@
 # API HTTP
 
-Inventario de las rutas montadas por `server/server.js` y definidas en `server/routes/`. Los cuerpos de solicitud usan JSON. Las rutas protegidas esperan el encabezado `Authorization: Bearer <token>`. El middleware devuelve 401 si falta el token, es inválido o ha caducado.
+Inventario de las rutas montadas por `server/server.js` y definidas en `server/routes/`. Los cuerpos de solicitud usan JSON. Las rutas protegidas aceptan la cookie HttpOnly de sesión o un único Bearer vigente registrado, nunca ambos. El middleware devuelve 401 si falta el token, es inválido o ha caducado.
 
 ## Autenticación de rutas protegidas
 
-Desde 18.7.10-A se exige una única cabecera Authorization con un único JWT Bearer. Se verifica HS256, la expiración obligatoria, el formato del nombre y los roles del emisor y un identificador numérico entero positivo dentro del rango INT con signo. Un token inválido o vencido se rechaza antes de consultar MySQL. No se modificó la duración configurada por el login.
+Desde 022_01 el navegador envía automáticamente la cookie de host plakoro_session, Path=/, SameSite=Strict, HttpOnly y Secure si se usa TLS directo. Usar el mismo origen. En clientes de API conservar el almacén de cookies y quitar Authorization al usarlo. Se mantiene el transporte Bearer para clientes que gestionen la misma sesión registrada. Las credenciales anteriores a 022_01 requieren un nuevo login. El servidor rechaza orígenes ajenos y solicitudes de navegador entre sitios o puertos. El identificador opcional X-Plakoro-User evita aplicar operaciones desde una pestaña cuya cuenta haya cambiado. No concede acceso.
+
+POST /api/auth/logout cierra la sesión presentada y POST /api/auth/logout-all revoca las de la cuenta verificada. Devuelven 200 con estado OK y borran la cookie. Al iniciar sesión se reemplaza la anterior del navegador, compartida por sus pestañas. Usar contextos independientes para dos jugadores. Un fallo de transporte requiere comprobar el resultado antes de asumir que el cierre se confirmó.
+
+Se verifica HS256, la expiración obligatoria, el formato del nombre y los roles del emisor y un identificador numérico entero positivo dentro del rango INT con signo. Un token inválido o vencido se rechaza antes de consultar MySQL. No se modificó la duración configurada por el login.
 
 Tras la verificación, una consulta obtiene el nombre, el estado y los roles actuales. Una cuenta activa puede tener cero roles. Los roles del JWT reflejan su emisión y pueden diferir de los devueltos por `/api/auth/verify`. Los cambios confirmados se observan en la siguiente solicitud. Una suspensión impide el acceso y una reactivación permite reutilizar el mismo JWT vigente. No se interrumpen las peticiones que ya pasaron el control.
 
@@ -12,7 +16,7 @@ Los códigos son internos. El cuerpo de error conserva únicamente `estado` igua
 
 | HTTP | Código interno | Motivo |
 | --- | --- | --- |
-| 401 | TOKEN_REQUERIDO | Cabecera ausente o vacía |
+| 401 | TOKEN_REQUERIDO | Credencial ausente o vacía |
 | 401 | TOKEN_INVALIDO | Formato, firma, algoritmo o contenido incorrecto |
 | 401 | TOKEN_EXPIRADO | Expiración alcanzada |
 | 401 | USUARIO_NO_AUTENTICADO | Usuario ausente, mismo mensaje público que para token inválido |
@@ -27,9 +31,9 @@ Los códigos son internos. El cuerpo de error conserva únicamente `estado` igua
 | --- | --- | --- |
 | GET | `/api/health` | 200 con el estado del servidor y de la conexión a MySQL. |
 | POST | `/api/auth/register` | Recibe `nombre_usuario`, `correo` y `password`. Devuelve 201 con `usuario`. |
-| POST | `/api/auth/login` | Recibe `identificador` (usuario o correo) y `password`. Devuelve 200 con `token` y `usuario`. |
+| POST | `/api/auth/login` | Recibe `identificador` (usuario o correo) y `password`. Devuelve 200 con `usuario` y Set-Cookie. El JWT queda fuera del JSON. |
 
-El registro valida un nombre de 3 a 30 caracteres, un correo con formato válido de hasta 120 caracteres y una contraseña de al menos 8 caracteres. Los duplicados de usuario o correo producen un 409. El inicio de sesión devuelve 401 ante credenciales inválidas y 403 ante una cuenta suspendida con credenciales correctas.
+El registro valida un nombre de 3 a 30 caracteres, un correo con formato válido de hasta 120 caracteres y una contraseña de al menos 8 caracteres y hasta 72 bytes UTF-8. Los duplicados de usuario o correo producen un 409. El inicio de sesión devuelve 401 ante credenciales inválidas y 403 ante una cuenta suspendida con credenciales correctas.
 
 Desde 18.7.9-G, `POST /api/auth/register` devuelve 201 tras confirmar el rol JUGADOR, los tres desbloqueos y perfiles y las 36 asociaciones de dados. Devuelve `estado` igual a `OK`, `mensaje` igual a «Usuario registrado correctamente.» y `usuario` con solo `id_usuario`, `nombre_usuario` y `correo`. Los nueve Enekoro quedan guardados y se omiten del cuerpo.
 
@@ -198,9 +202,9 @@ Prefijo `/api/salas/` con JWT. POST recibe un objeto JSON y GET utiliza parámet
 
 El cursor de eventos utiliza fecha UTC con seis decimales de segundo e ID decimal de la última fila. El cliente obtiene ambos como fecha e id. Los errores incluyen 400 por formato, 401 por JWT, 403 por rol o suspensión, 404 por falta de acceso, 409 por estado incompatible, 413 por tamaño, 429 por frecuencia y 500 por fallo interno. Las escrituras comparten una ventana por IP de 60 s con 30 intentos para ingreso, registro y login en conjunto y 300 para el resto. Cuerpo JSON limitado a 32 KiB.
 
-Socket.IO recibe el JWT mediante auth.token. Se asocia automáticamente a la identidad. No acepta órdenes del cliente. El evento sala comunica la vista común autorizada y estado la vista individual equivalente a actual. Un valor null revoca la vista. resultado informa al ganador tras confirmar el desenlace, incluso si el host eliminó la sala. Al reconectar, volver a consultar actual e historial. Las vistas pueden agrupar transiciones. El servidor limita a doce las conexiones locales por cuenta. La web mantiene el token en memoria por pestaña.
+Socket.IO usa la cookie y admite auth.token solo como transporte exclusivo de una sesión registrada. auth.user, cuando se incluye, debe coincidir con el ID en texto. Se asocia automáticamente a la identidad. No acepta órdenes del cliente. El evento sala comunica la vista común autorizada y estado la vista individual equivalente a actual. Un valor null revoca la vista. resultado informa al ganador tras confirmar el desenlace, incluso si el host eliminó la sala. Al reconectar, volver a consultar actual e historial. Las vistas pueden agrupar transiciones. El servidor limita a doce las conexiones locales por cuenta. El navegador solo conserva el identificador de usuario en sessionStorage.
 
-Colección en server/tests/manual/Salas19.postman_collection.json. Definir token localmente y usar los identificadores devueltos por la instancia. Para iniciar se necesitan dos conexiones Socket.IO activas. El código de invitación no sustituye el JWT.
+Colección en server/tests/manual/Salas19.postman_collection.json. Usar una sesión local vigente sin duplicar la cookie y usar los identificadores devueltos por la instancia. Para iniciar se necesitan dos conexiones Socket.IO activas. El código de invitación no sustituye el JWT.
 
 ## Combate 020_02
 

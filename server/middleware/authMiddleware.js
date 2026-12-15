@@ -1,3 +1,4 @@
+const sessions = require('../services/Sessions');
 const jwt = require('jsonwebtoken');
 const pool = require('../database/connection');
 
@@ -33,13 +34,15 @@ function contenidoValido(datos) {
 }
 
 async function verificarToken(req, res, next) {
-    const authorization = req.headers.authorization;
+    const cookie = sessions.cookie(req.headers);
+    if (cookie === null || (cookie && req.headers.authorization !== undefined)) return denegar(res, 'TOKEN_INVALIDO');
+    const authorization = cookie ? 'Bearer ' + cookie : req.headers.authorization;
     // Node puede conservar solo la primera cabecera Authorization en req.headers.
     if (req.headersDistinct?.authorization?.length > 1) {
         return denegar(res, 'TOKEN_INVALIDO');
     }
     if (!authorization) return denegar(res, 'TOKEN_REQUERIDO');
-    if (typeof authorization !== 'string' || !/^Bearer [^\s,]+$/.test(authorization)) {
+    if (typeof authorization !== 'string' || authorization.length > 4103 || !/^Bearer [^\s,]+$/.test(authorization)) {
         return denegar(res, 'TOKEN_INVALIDO');
     }
 
@@ -55,6 +58,8 @@ async function verificarToken(req, res, next) {
     if (!contenidoValido(datos)) return denegar(res, 'TOKEN_INVALIDO');
 
     try {
+        const hash = sessions.digest(authorization.slice(7));
+        if (!sessions.valid(hash, datos.id_usuario)) return denegar(res, 'TOKEN_INVALIDO');
         // LEFT JOIN conserva las cuentas activas sin roles asignados.
         const [filas] = await pool.execute(
             `SELECT u.id_usuario, u.nombre_usuario, u.estado, r.nombre_rol
@@ -71,6 +76,11 @@ async function verificarToken(req, res, next) {
         if (usuario.estado === 'SUSPENDIDO') return denegar(res, 'USUARIO_SUSPENDIDO');
         if (usuario.estado !== 'ACTIVO') return denegar(res, 'ESTADO_NO_PERMITIDO');
 
+        if (!sessions.valid(hash, usuario.id_usuario) ||
+            (req.headers['x-plakoro-user'] && req.headers['x-plakoro-user'] !== String(usuario.id_usuario)))
+            return denegar(res, 'TOKEN_INVALIDO');
+        req.sessionHash = hash;
+        req.expires = datos.exp * 1000;
         req.usuario = {
             id_usuario: usuario.id_usuario,
             nombre_usuario: usuario.nombre_usuario,

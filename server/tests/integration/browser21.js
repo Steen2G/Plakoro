@@ -167,11 +167,27 @@ async function test() {
   );
   await sql(
     'INSERT INTO partida_evento (id_partida,tipo_evento,descripcion) VALUES ?',
-    Array.from({ length: 105 }, () => [match.id_partida, 'OTRO', 'QA paginación']),
+    Array.from({ length: 305 }, () => [match.id_partida, 'OTRO', 'QA paginación']),
+  );
+  const [plan] = await sql(
+    'EXPLAIN FORMAT=TRADITIONAL SELECT id_evento FROM partida_evento WHERE id_partida=? ORDER BY fecha_evento,id_evento LIMIT 100',
+    match.id_partida,
+  );
+  const [columns] = await sql('SELECT * FROM partidas WHERE id_partida=?', match.id_partida);
+  console.log(
+    'SQL QA',
+    plan.key,
+    plan.type,
+    plan.Extra,
+    Object.keys(columns).length,
+    Buffer.byteLength(JSON.stringify(columns)),
+    Buffer.byteLength(JSON.stringify({ id_partida: columns.id_partida })),
   );
   const sample = await actor.evaluate(async () => {
     const { session } = await import('./net.mjs');
-    const headers = { Authorization: 'Bearer ' + session() };
+    const headers = { 'X-Plakoro-User': session() };
+    if (document.cookie.includes('plakoro_session') || !/^\d+$/.test(session()))
+      throw Error('Credencial visible');
     const sent = performance.now();
     const response = await fetch('/api/salas/actual', { headers });
     const rtt = performance.now() - sent;
@@ -200,7 +216,8 @@ async function test() {
     b.click();
   });
   await wait(actor, 'Lanzar dados');
-  await actor.locator('.log p').nth(100).waitFor();
+  await actor.locator('.log p').nth(199).waitFor();
+  await actor.locator('.log p').filter({ hasText: 'ATAQUE DECLARADO' }).last().waitFor();
   await actor.locator('.log').evaluate((n) => (n.scrollTop = 41));
   // Cortar el socket mientras el siguiente GET periódico aún está en vuelo.
   await actor.evaluate(() => {
@@ -296,10 +313,61 @@ async function test() {
   await wait(h, ' · 0/120 PS');
   await h.locator('.log p').filter({ hasText: 'PARTIDA FINALIZADA' }).waitFor();
   const ids = await h.locator('.log p').evaluateAll((nodes) => nodes.map((n) => n.dataset.id));
-  assert(ids.length > 100);
+  assert.equal(ids.length, 200);
+  await click(h, 'Desde el inicio');
+  const recovered = [];
+  for (;;) {
+    recovered.push(
+      ...(await h.locator('.past p').evaluateAll((nodes) => nodes.map((n) => n.dataset.id))),
+    );
+    if (!(await h.getByRole('button', { name: 'Página siguiente', exact: true }).isVisible()))
+      break;
+    await click(h, 'Página siguiente');
+  }
+  const expected = await sql(
+    'SELECT CAST(id_evento AS CHAR) id FROM partida_evento WHERE id_partida=? ORDER BY fecha_evento,id_evento',
+    match.id_partida,
+  );
+  assert.deepEqual(
+    recovered,
+    expected.map((r) => r.id),
+  );
+  assert.deepEqual(ids, recovered.slice(-200));
+  await click(h, 'Últimos eventos');
   assert.equal(new Set(ids).size, ids.length);
   await inspect(h, 'historial');
   assert.equal(await h.locator('.log p').filter({ hasText: 'DADOS LANZADOS' }).count(), 7);
+  if (process.env.PROFILE22 === '1') {
+    const cdp = await h.context().newCDPSession(h);
+    const start = performance.now();
+    async function sample() {
+      await cdp.send('HeapProfiler.collectGarbage');
+      const { usedSize } = await cdp.send('Runtime.getHeapUsage');
+      const { nodes, jsEventListeners } = await cdp.send('Memory.getDOMCounters');
+      console.log(
+        'Chrome',
+        Math.round(performance.now() - start),
+        usedSize,
+        nodes,
+        jsEventListeners,
+        await h.locator('canvas').count(),
+      );
+    }
+    await sample();
+    for (let i = 0; i < 12; i++) {
+      await click(h, 'Desde el inicio');
+      await click(h, 'Página siguiente');
+      await click(h, 'Últimos eventos');
+      await click(h, 'Volver al lobby');
+      await click(h, 'Historial');
+      await h.getByRole('button', { name: /Partida 1/ }).click();
+      await h.locator('.log p').filter({ hasText: 'PARTIDA FINALIZADA' }).waitFor();
+      assert.equal(await h.locator('.log p').count(), 200);
+      if (i % 3 === 2) await sample();
+      await h.waitForTimeout(4000);
+    }
+    await cdp.detach();
+  }
   await click(h, 'Volver al lobby');
   for (const p of [h, g]) await click(p, 'Prepararme');
   await click(h, 'Revancha');
@@ -313,6 +381,7 @@ async function test() {
   await click(h, 'Cerrar sesión');
   await wait(h, 'Registrar');
   assert.equal(await h.evaluate(() => sessionStorage.length), 0);
+  assert(!(await h.context().cookies()).some((c) => c.name === 'plakoro_session'));
   assert.deepEqual(errors, []);
   console.log('E2E 21 OK');
 }

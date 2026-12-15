@@ -47,6 +47,7 @@ async function main(){
         dados[0].chips[0]=d.chips_sin_equipar.find(c=>c.tipo_chip==='CIRCULAR').id_chip;
         const jwtLocal = jwt.sign({id_usuario:a.id_usuario,nombre_usuario:a.nombre_usuario,roles:['JUGADOR']},
             process.env.JWT_SECRET,{expiresIn:90});
+        require('../../services/Sessions').register(jwtLocal);
         const vars = {jwtLocal,perfil:p.id_perfil,pj:p.id_pj,ajeno:b.perfiles[0].id_perfil,
             configuracion:JSON.stringify({dados})};
         const entorno = {name:'Local',values:Object.entries(vars).map(([key,value])=>({key,value:String(value),enabled:true}))};

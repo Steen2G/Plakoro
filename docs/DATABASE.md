@@ -215,3 +215,7 @@ Recuperación ante fallo de GRANT, detener el servicio, comparar SHOW GRANTS con
 ## 020_03 · Compatibilidad con D20-11
 
 partida_estado conserva los siete códigos. principal_activo con uq_estado_principal_activo impide dos principales simultáneos y la unicidad por tipo activo impide duplicados. CONFUNDIDO, DRENADORAS y ACUAARO no ocupan el principal. La categoría se deriva al leer. Se conservan turno_aplicacion, id_usuario_aplicador y los campos expira y restantes de configuracion. Sin migración, ajustes de permisos ni escrituras en principal. Al ampliar el catálogo en otra intervención, contrastar el registro de dominio con el enum y las restricciones existentes.
+
+## 022_01 · Estado local de sesión
+
+No hay migración MySQL. El servidor crea fuera del árbol, en .plakoro dentro de LOCALAPPDATA o del directorio de usuario, un fichero SQLite sessions-v1 por huella del nombre de esquema. La tabla sessions guarda la huella SHA-256 del JWT como clave primaria, uid y caducidad en milisegundos, con índices de usuario y expiración. El fichero requiere acceso privado de lectura y escritura para la misma identidad del proceso en cada arranque. Se crea al primer uso mediante Sessions.js. El fallo del registro impide autenticar. Una base nueva vacía invalida todo. No restaurar una copia anterior, pues podría reactivar sesiones. Mantener separado cada entorno y no compartir el origen local con aplicaciones no confiables. La instalación futura requiere actualizar servidor y clientes juntos y volver a iniciar sesión. Ningún cambio de cuentas o privilegios.
