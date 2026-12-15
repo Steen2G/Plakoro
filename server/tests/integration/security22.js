@@ -93,10 +93,39 @@ async function main() {
   }
   const active = await login();
   const group = [];
-  for (let i = 0; i < 12; i++) group.push(await socket(active));
+  async function burst() {
+    const outcomes = await Promise.all(
+      Array.from({ length: 24 }, async () => {
+        const s = require('socket.io-client').io(base, {
+          extraHeaders: active,
+          forceNew: true,
+          reconnection: false,
+          transports: ['websocket'],
+        });
+        clients.push(s);
+        return Promise.race([
+          once(s, 'connect', { signal: AbortSignal.timeout(8000) }).then(() => s),
+          once(s, 'connect_error').then(([e]) => {
+            assert.equal(e.message, 'ACCESO_DENEGADO');
+            return null;
+          }),
+        ]);
+      }),
+    );
+    const accepted = outcomes.filter(Boolean);
+    assert.equal(accepted.length, 12);
+    assert.equal(app.locals.live.counts().slots, 12);
+    return accepted;
+  }
+  group.push(...(await burst()));
   await socket(active, true);
   group.forEach((s) => s.disconnect());
+  for (let i = 0; i < 100 && app.locals.live.counts().slots; i++)
+    await new Promise((r) => setTimeout(r, 20));
+  assert.equal(app.locals.live.counts().slots, 0);
+  await burst();
   await call('logout-all', 200, active, {});
+  assert.equal(app.locals.live.counts().slots, 0);
   await call('login', 400, {}, Array(129).fill(1));
   await call('login', 413, {}, { x: 'x'.repeat(32768) });
   console.log('Rotación, origen, tamaños, logout local/global y rechazo HTTP/Socket OK');

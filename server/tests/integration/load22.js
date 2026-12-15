@@ -12,7 +12,7 @@ let stop,
   base,
   events = 0;
 const long = process.argv.includes('--soak');
-const deadline = performance.now() + (long ? 390000 : 90000);
+const deadline = performance.now() + (long ? 500000 : 90000);
 async function request(path, headers, body) {
   const r = await fetch(base + '/api/' + path, {
     method: body ? 'POST' : 'GET',
@@ -89,6 +89,8 @@ async function phase(users, ms, pause = 125) {
   times.sort((a, b) => a - b);
   console.log(
     JSON.stringify({
+      sessions: require('../../services/Sessions').stats(),
+      live: app.locals.live.counts(),
       n: users.length,
       ms: Math.round(elapsed),
       requests: times.length,
@@ -147,13 +149,22 @@ async function main() {
       return { Cookie: r.headers.get('set-cookie').split(';')[0] };
     }),
   );
+  if (long) {
+    // Credencial sintética sin transmitir, para observar la purga sin nuevos accesos.
+    require('../../services/Sessions').register(
+      require('jsonwebtoken').sign({ id_usuario: 1 }, require('node:crypto').randomBytes(32), {
+        expiresIn: 15,
+        jwtid: randomUUID(),
+      }),
+    );
+  }
   console.log('login12 ms', Math.round(performance.now() - t), sample());
   for (const n of [2, 6, 12]) {
     const group = users.slice(0, n);
     await Promise.all(group.slice(sockets.length).map(connect));
     await phase(group, 3000);
   }
-  for (let i = 0; i < (long ? 10 : 1); i++) {
+  for (let i = 0; i < (long ? 12 : 1); i++) {
     sockets.splice(0).forEach((s) => s.disconnect());
     await Promise.all(users.map(connect));
     await phase(users, long ? 30000 : 3000);
@@ -194,6 +205,8 @@ async function main() {
   sockets.splice(0).forEach((s) => s.disconnect());
   await wait(5000);
   console.log('after', await counters());
+  console.log('released', app.locals.live.counts(), require('../../services/Sessions').stats());
+  assert.deepEqual(Object.values(app.locals.live.counts()), [0, 0, 0, 0]);
   console.log('recovery', sample(), Math.round(performance.now() - start), events);
 }
 main()
@@ -204,4 +217,5 @@ main()
     await stop?.();
     http.close();
     await pool.end();
+    console.log('closed', sample());
   });

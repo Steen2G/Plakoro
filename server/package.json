@@ -9,7 +9,7 @@
     "seed:ataques": "node scripts/seedAtaques.js",
     "seed:dados": "node scripts/seedDados.js",
     "test": "node --test tests/*.test.js",
-    "test:22": "node tests/integration/security22.js && node tests/integration/integridad19.js",
+    "test:22": "node tests/integration/transports22.js && node tests/integration/security22.js && node tests/integration/integridad19.js",
     "load:22": "node --expose-gc tests/integration/load22.js",
     "test:21": "node tests/integration/browser21.js && node tests/integration/integridad19.js",
     "test:20": "node tests/integration/combat20.js && node tests/integration/security19.js && node tests/integration/browser19.js && node tests/integration/integridad19.js",

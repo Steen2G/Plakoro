@@ -26,17 +26,67 @@ function auth(socket) {
   });
 }
 async function attach(app, http) {
-  const stop = await presence.boot();
+  const sessions = require('./Sessions');
+  const finish = sessions.maintain();
+  let stop;
+  try {
+    stop = await presence.boot();
+  } catch (e) {
+    finish();
+    throw e;
+  }
+  let stopping = false;
   const allow = limiter(180);
+  // Engine.IO incrementa clientsCount después de generar el ID de forma asíncrona.
+  const pending = new Map();
+  function admit(req, cb) {
+    if (
+      stopping ||
+      req.socket.destroyed ||
+      !local(req) ||
+      !allow(req.socket.remoteAddress) ||
+      io.engine.clientsCount + pending.size >= 128
+    )
+      return cb(null, false);
+    function release() {
+      pending.delete(req);
+      req.socket.off('close', release);
+    }
+    pending.set(req, release);
+    req.socket.once('close', release);
+    cb(null, true);
+  }
   const io = new Server(http, {
     maxHttpBufferSize: 8192,
     pingInterval: 5000,
     pingTimeout: 5000,
     connectTimeout: 5000,
-    allowRequest: (req, cb) =>
-      cb(null, local(req) && allow(req.socket.remoteAddress) && io.engine.clientsCount < 128),
+    allowRequest: admit,
+  });
+  io.engine.on('connection_error', ({ req }) => pending.get(req)?.());
+  io.engine.on('connection', (conn) => {
+    pending.get(conn.request)?.();
+    if (stopping || conn.request.socket.destroyed) conn.close(true);
   });
   const active = new Map();
+  // Una reserva pertenece al socket hasta que se cancela o se desconecta.
+  const slots = new Map();
+  function reserve(s) {
+    const id = s.data.id;
+    const group = slots.get(id) || new Set();
+    if (stopping || s.conn.readyState !== 'open' || group.size >= 12 || !valid(s.data.hash, id))
+      throw Error('CAPACIDAD');
+    group.add(s);
+    slots.set(id, group);
+    function release() {
+      if (!group.delete(s)) return;
+      if (!group.size) slots.delete(id);
+      s.conn.off('close', release);
+      s.off('disconnect', release);
+    }
+    s.conn.once('close', release);
+    s.once('disconnect', release);
+  }
   const order = timeline();
   const online = (id) =>
     [...(active.get(id) || [])].some((s) => s.connected && s.data.exp > Date.now());
@@ -100,24 +150,41 @@ async function attach(app, http) {
       }
   }
   app.locals.live = {
+    counts() {
+      return {
+        pending: pending.size,
+        transports: io.engine.clientsCount,
+        slots: [...slots.values()].reduce((n, g) => n + g.size, 0),
+        active: io.of('/').sockets.size,
+      };
+    },
     revoke(id, hash) {
-      for (const s of active.get(id) || []) if (!hash || hash === s.data.hash) s.disconnect(true);
+      for (const s of slots.get(id) || [])
+        if (!hash || hash === s.data.hash) {
+          if (s.connected) s.disconnect(true);
+          else s.conn.close(true);
+        }
     },
     online,
     publish,
     request: order.request,
   };
+  const authorizing = new Set();
   io.use(async (s, next) => {
+    if (stopping) return next(Error('ACCESO_DENEGADO'));
+    const job = auth(s);
+    authorizing.add(job);
     try {
-      s.data.id = await auth(s);
+      s.data.id = await job;
 
-      if (s.data.exp <= Date.now() || (active.get(s.data.id)?.size || 0) >= 12) throw Error();
+      reserve(s);
       next();
     } catch {
       next(Error('ACCESO_DENEGADO'));
+    } finally {
+      authorizing.delete(job);
     }
   });
-  let stopping = false;
   function update(id, socket) {
     if (stopping) return;
     const t = Date.now(),
@@ -141,6 +208,7 @@ async function attach(app, http) {
   }
   io.on('connection', (s) => {
     const id = s.data.id;
+    if (stopping || !slots.get(id)?.has(s)) return s.disconnect(true);
     if (!active.has(id)) active.set(id, new Set());
     active.get(id).add(s);
     s.on('disconnect', () => {
@@ -176,9 +244,21 @@ async function attach(app, http) {
   return async () => {
     stopping = true;
     clearInterval(tick);
-    await io.close();
-    await order.exclusive(() => {});
-    await stop();
+    for (const [req, release] of pending) {
+      release();
+      req.socket.destroy();
+    }
+    try {
+      await io.close();
+      await Promise.allSettled(authorizing);
+      await order.exclusive(() => {});
+    } finally {
+      try {
+        await stop();
+      } finally {
+        finish();
+      }
+    }
   };
 }
 module.exports = { attach };
