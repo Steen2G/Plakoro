@@ -33,7 +33,7 @@ export async function logout(all = false, invalid = false) {
   sessionStorage.removeItem(key);
   location.reload();
 }
-export async function api(path, data, method = 'POST', { signal, sample } = {}) {
+export async function api(path, data, method = 'POST', { signal, sample, invite } = {}) {
   const user = session(),
     timeout = AbortSignal.timeout(10000),
     sent = performance.now();
@@ -41,6 +41,7 @@ export async function api(path, data, method = 'POST', { signal, sample } = {}) 
     method: data === undefined ? 'GET' : method,
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
+      ...(invite?{'X-Plakoro-Invite':invite}:{}),
       'Content-Type': 'application/json',
       ...(user ? { 'X-Plakoro-User': user } : {}),
     },

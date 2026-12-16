@@ -18,7 +18,8 @@ const diceRoutes = require('./routes/diceRoutes');
 // ==================================================
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const runtime = require('./config/runtime');
+if (runtime.beta) app.set('trust proxy', (ip, hop) => hop === 0 && ip === runtime.host);
 
 // ==================================================
 // MIDDLEWARES GENERALES
@@ -36,7 +37,8 @@ app.use((req, res, next) => {
   if (!local(req)) return res.status(403).json({ estado: 'ERROR', codigo: 'ORIGEN' });
   res.set(
     'Content-Security-Policy',
-    "default-src 'self'; connect-src 'self' ws://" +
+    "default-src 'self'; connect-src 'self' " +
+      (runtime.beta ? 'wss://' : 'ws://') +
       req.headers.host +
       "; frame-ancestors 'none'; object-src 'none'; base-uri 'none'" +
       (req.path.startsWith('/juego/') ? "; img-src 'self' data:" : ''),
@@ -136,7 +138,7 @@ if (require.main === module) {
   require('./services/Live')
     .attach(app, http)
     .then((stop) => {
-      http.listen(Number(PORT), '127.0.0.1', () =>
+      http.listen(runtime.port, runtime.host, () =>
         console.log('Plakoro local ' + http.address().port),
       );
       for (const signal of ['SIGINT', 'SIGTERM'])

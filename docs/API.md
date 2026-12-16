@@ -231,3 +231,9 @@ En actual, partida y la vista estado de Socket.IO, cada entrada de jugadores[].e
 GET /api/salas/actual añade en respuestas correctas la cabecera X-Plakoro-Time con la hora del servidor en milisegundos Unix justo antes de enviar el JSON. No se agrega al cuerpo, a las vistas Socket.IO ni a comandos. El cliente gráfico usa el punto medio del intervalo monotónico entre la petición y la recepción de cabeceras. Date sigue disponible a resolución de segundos. El valor solo orienta la presentación. Los plazos y la aceptación de acciones siguen en el servidor.
 
 GET /api/salas/eventos conserva la paginación ascendente. El cliente reutiliza la fecha textual completa y el ID decimal de la última fila publicada, sin conversión a Date ni Number. Reinicia el cursor al crear otra vista de partida.
+
+## 022_03 · Beta 0.1.0
+
+En modo beta, POST /api/auth/register y POST /api/auth/login exigen X-Plakoro-Invite además del cuerpo habitual. Una invitación ausente o incorrecta devuelve 403. No se envía a otros endpoints. Se mantienen las cookies HttpOnly SameSite Strict, con Secure por HTTPS, la verificación de usuario por pestaña y la revocación individual o global. GET /api/health comprueba la conexión con SELECT 1.
+
+El proxy local único debe sustituir X-Forwarded-For con una IP única y X-Forwarded-Proto con https. Se valida Host contra la autoridad configurada y Origin contra BETA_ORIGIN en HTTP y Engine.IO. Solo GET y HEAD admiten Origin ausente en beta. Se rechaza navegación marcada como ajena. La política local anterior se conserva. Límites móviles por IP cada 60 s de 30 solicitudes sensibles, 300 escrituras restantes, 6000 lecturas y 180 aperturas de transporte. Socket.IO admite hasta 128 transportes incluyendo reservas y 12 sockets por identidad.

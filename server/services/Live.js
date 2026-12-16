@@ -44,7 +44,7 @@ async function attach(app, http) {
       stopping ||
       req.socket.destroyed ||
       !local(req) ||
-      !allow(req.socket.remoteAddress) ||
+      !allow(require('../config/runtime').client(req)) ||
       io.engine.clientsCount + pending.size >= 128
     )
       return cb(null, false);
@@ -63,6 +63,8 @@ async function attach(app, http) {
     connectTimeout: 5000,
     allowRequest: admit,
   });
+  if (require('../config/runtime').beta)
+    io.engine.use((req, res, next) => next(local(req) ? undefined : Error('ORIGEN')));
   io.engine.on('connection_error', ({ req }) => pending.get(req)?.());
   io.engine.on('connection', (conn) => {
     pending.get(conn.request)?.();

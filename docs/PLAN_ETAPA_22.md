@@ -88,3 +88,7 @@ Si la infraestructura impide alcanzar una verificación obligatoria, documentar 
 ## Deuda
 
 Ver la matriz de la auditoría y [antecedentes](PLAN_ETAPA_21.md).
+
+## 022_03 · Beta 0.1.0
+
+Tras 022_02 interrumpida, 895543d ya incorpora reservas concurrentes y mantenimiento de SQLite. La consigna 022_03 autoriza 22.33.1–8 y los bloques operativos del [plan beta](PLAN_BETA.md). Ver [informe](tasks/TASK_REPORT.md) para resultados actuales. 22.32 permanece reservada.

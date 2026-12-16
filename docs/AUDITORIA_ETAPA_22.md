@@ -99,3 +99,9 @@ Se eliminó la acumulación observada de nodos y listeners. Queda una variación
 | DT21-08 | Perfilado prolongado | load22 y browser21 | 348.376 ms servidor y 52.085 ms de reaperturas finales | Mitigada | No cubre sesiones de varias horas. Sin dependencia externa de producción |
 
 El estado de implementación describe el árbol local. No se ejecutó publicación, despliegue, auditoría externa ni aprobación formal.
+
+## 022_03 · Beta 0.1.0
+
+La auditoría previa corresponde a 022_01. En 895543d ya están las reservas de transporte y usuario y la purga periódica. El plazo de admisión del perfil largo es ahora 500 s. La [campaña](BETA_TESTING.md) distingue evidencia local, QA y aspectos sin verificar en remoto.
+
+Riesgo alto histórico. Retirar respaldos SQL del árbol no elimina copias en revisiones anteriores ni en clones. El estado de una publicación remota puede diferir del árbol local. No redistribuir el historial como paquete de beta. Quedan pendientes la evaluación del alcance externo y la decisión del propietario sobre saneamiento y rotación. No se reprodujeron datos ni se modificaron credenciales o historial.

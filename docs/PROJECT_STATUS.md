@@ -104,3 +104,7 @@ Cierre publicado en 0d3689f.
 ## 022_01 · Etapa 22
 
 Autorizada según D22-01 a 05. [Plan](PLAN_ETAPA_22.md), [auditoría interna](AUDITORIA_ETAPA_22.md) e [informe](tasks/TASK_REPORT.md). 22.1–31 completadas técnicamente en el árbol y QA, con 636 pruebas unitarias aprobadas. Sin despliegue ni cambios en principal. 22.32 pendiente. Faltan publicación, auditoría externa y aprobación del propietario. Etapa 23 sin iniciar.
+
+## 022_03 · Candidata local Beta 0.1.0
+
+Implementación preparada en el árbol de trabajo bajo la autorización acelerada 22.33 y 23–27. [Pruebas](BETA_TESTING.md) locales y QA favorables, 644 unitarias, regresiones 19–22 y perfil prolongado de 453178 ms. [Informe](tasks/TASK_REPORT.md). Sin cambios de reglas ni escrituras en la principal. La candidata aún no está validada en infraestructura remota, publicada ni aprobada. Quedan 22.32, revisión externa y autorizaciones para [instalación y acceso](BETA_DEPLOYMENT.md).

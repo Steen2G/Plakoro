@@ -1,5 +1,10 @@
-# 022_02 · AUD_22_EXT_01
+# 022_03 · Plakoro Beta 0.1.0 · Candidata local
 
-14 de diciembre de 2026. main limpia en ae1f5c7c566daf17d511046458f4548ed3abfc7d. Dictamen favorable condicionado, 31/32. D22-01 a 05. En ejecución.
+Consigna del 15 de diciembre de 2026. main 895543d5f05190210957271c95a95dfe322122e8. Único cambio previo sprites.mjs sin seguimiento, conservado. isometric.mjs ausente, creado. Informe 022_01 idéntico a su histórico por SHA-256. Autorización 22.33.1–8 y preparación 23–27 sin tocar reglas, principal, permisos ni publicación.
 
-Corregir capacidad concurrente y mantenimiento SQLite, delimitar exposición histórica y discrepancia de publicación, repetir perfilado final. Aceptación con 636 o más unitarias, regresiones 19–22, límites 12/128 sin fugas, limpieza segura, QA prolongada de al menos 348 segundos y huella de principal conservada. Mutaciones solo aisladas. Sin reglas, privilegios, credenciales, reescritura Git, publicación, cierre ni etapa 23. Ver PLAN_ETAPA_22 y AUDITORIA_ETAPA_22.
+- A–G integrados. Se conservaron las correcciones de Live y Sessions. Arena, sprites locales, animaciones, menú, ayuda y acceso desde diagnóstico en server/public.
+- H–K preparados. Configuración de loopback y proxy, invitación e instalador independiente en server. Sin aprovisionamiento persistente.
+- L–N verificados. 644 unitarias, fixtures aislados, dos contextos Chrome, cinco partidas simultáneas, perfil 453178 ms, suites 19–22 e integridad. Corregido PORT=0 local y repetida la regresión afectada.
+- O–P consolidados. Ver [informe](TASK_REPORT.md), [plan](../PLAN_BETA.md) y [campaña](../BETA_TESTING.md).
+
+Criterios de candidata local satisfechos. Sin bloqueantes conocidos en QA. Pendientes publicación por propietario, revisión, decisión sobre exposición histórica y autorización independiente para desplegar y validar la beta privada. Sin cierre formal ni continuación automática.

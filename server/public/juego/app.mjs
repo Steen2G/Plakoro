@@ -27,8 +27,10 @@ function login() {
   el(box, 'h1', 'Entra en juego');
   const name = field(box, 'Usuario o correo'),
     pass = field(box, 'Contraseña', 'password');
+  const invitation = field(box, 'Invitación de beta (solo acceso privado)', 'password');
+  const auth = (path, body) => api(path, body, 'POST', { invite: invitation.value });
   button(box, 'Entrar', async () => {
-    const res = await api('auth/login', { identificador: name.value, password: pass.value });
+    const res = await auth('auth/login', { identificador: name.value, password: pass.value });
     pass.value = '';
     remember(res.usuario.id_usuario);
     await boot();
@@ -39,7 +41,7 @@ function login() {
     box,
     'Registrar',
     async () => {
-      await api('auth/register', {
+      await auth('auth/register', {
         nombre_usuario: name.value,
         password: pass.value,
         correo: mail.value,
@@ -106,6 +108,13 @@ function menu() {
   el(main, 'small', 'DUELO PRIVADO   /   1 CONTRA 1');
   el(main, 'h1', 'Elige tu equipo');
   button(main, 'Mis personajes', catalogue);
+  const help = el(main, 'details');
+  el(help, 'summary', 'Ayuda · Cómo jugar');
+  el(
+    help,
+    'p',
+    'En Mis personajes configura cuatro ataques y tres Enekoro. Crea una sala y comparte el código en privado. Cada jugador elige su perfil y pulsa Prepararme. El anfitrión inicia. En tu turno elige una carta, declara y lanza los dados. Consulta el registro para ver los efectos.',
+  );
   const grid = el(main, 'div', '', 'grid');
   for (const j of profiles) {
     const a = el(grid, 'article');

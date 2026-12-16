@@ -1,4 +1,10 @@
 const sessions = require('../services/Sessions');
+const runtime = require('../config/runtime');
+function denied(req,res) {
+    if (!runtime.beta || runtime.invited(req.headers['x-plakoro-invite'])) return false;
+    res.status(403).json({ estado: 'ERROR', mensaje: 'Invitación requerida o incorrecta.' });
+    return true;
+}
 const jwt = require('jsonwebtoken');
 
 const {
@@ -8,6 +14,7 @@ const {
 } = require('../services/AuthService');
 
 async function registrar(req, res) {
+    if (denied(req,res)) return;
 
     try {
 
@@ -52,6 +59,7 @@ async function registrar(req, res) {
 
 
 async function login(req, res) {
+    if (denied(req,res)) return;
 
     try {
 

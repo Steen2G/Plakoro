@@ -61,6 +61,15 @@ async function account(width) {
   p.on('response', (r) => {
     if (r.status() >= 400) console.log(r.status(), new URL(r.url()).pathname);
   });
+  await p.route('**/juego/phaser.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body:
+        (await response.text()) +
+        '\n;Phaser.Game=class extends Phaser.Game{constructor(config){super(config);window.qaGame=this}}',
+    });
+  });
   await p.route('**/socket.io/socket.io.js', async (route) => {
     const response = await route.fetch();
     await route.fulfill({
@@ -281,6 +290,45 @@ async function test() {
   await h.waitForTimeout(650);
   await actor.mouse.move(5, 5);
   await other.mouse.move(5, 5);
+  for (const p of [h, g]) {
+    const visual = await p.evaluate(() => {
+      const game = window.qaGame,
+        scene = game.scene.scenes[0],
+        nodes = scene.children.list;
+      const actors = nodes.filter((n) => n.type === 'Sprite').sort((a, b) => a.depth - b.depth);
+      return [
+        game.canvas.width,
+        game.canvas.height,
+        nodes.filter((n) => n.type === 'Graphics').length,
+        actors.map((a) => [
+          a.x,
+          a.flipX,
+          a.depth,
+          a.texture.key.startsWith('plakoro-pixel-v1-'),
+          a.y > 290 && a.y < 425,
+        ]),
+        nodes.filter((n) => n.type === 'Text' && n.text.includes('daño ·')).length,
+        nodes.filter(
+          (n) => n.type === 'Rectangle' && n.width === 180 && n.originX === 0 && n.scaleX <= 1,
+        ).length,
+        nodes.some((n) => n.type === 'Text' && n.text.includes('POKÉDADO')),
+        scene.tweens.getTweens().length >= 2,
+      ];
+    });
+    assert.deepEqual(visual, [
+      1280,
+      720,
+      1,
+      [
+        [736, false, 15, true, true],
+        [544, true, 19, true, true],
+      ],
+      8,
+      2,
+      true,
+      true,
+    ]);
+  }
   await shot(h, 'arena21');
   await shot(g, 'compacta21');
   await g.emulateMedia({ reducedMotion: 'reduce' });
@@ -306,6 +354,8 @@ async function test() {
   await actor.locator('.finish').filter({ hasText: 'Victoria' }).waitFor();
   await other.locator('.finish').filter({ hasText: 'Derrota' }).waitFor();
   for (const p of [actor, other]) assert.equal(await p.locator('canvas').count(), 0);
+  for (const p of [actor, other])
+    assert.equal(await p.evaluate(() => window.qaGame.scene.scenes[0].children.list.length), 0);
   await inspect(actor, 'resultado');
   await click(h, 'Historial');
   await h.getByRole('button', { name: /Partida 1/ }).click();

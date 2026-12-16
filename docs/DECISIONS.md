@@ -289,3 +289,9 @@ Se autorizan pruebas locales de carga, estrés, concurrencia, estabilidad prolon
 No dirigir tráfico de prueba hacia servicios públicos ni hacia la base principal.
 
 Establecer límites de recursos, duración, concurrencia y criterios de interrupción seguros.
+
+## 022_03 · Beta 0.1.0
+
+La consigna integral del propietario habilita la ejecución operativa 22.33.1–8 y 23–27 hasta preparar la candidata. Sustituye el límite operativo anterior para esta intervención. Se mantienen D22-03, las reglas y la reserva de 22.32. Sin cierres nuevos.
+
+Como decisiones técnicas de implementación se usan matrices locales provisionales, proyección solo visual, un proxy local, esquema separado e invitación compartida en registro e inicio. La invitación es transferible y complementa la autenticación individual. Pendientes la habilitación efectiva de infraestructura, revisión y aprobación.

@@ -171,7 +171,7 @@ async function main() {
     if (long) {
       const { pair, run, ready } = require('./qa19');
       const players = await Promise.all(
-        accounts.slice(0, 2).map(async ({ identificador }) => {
+        accounts.slice(0, i === 0 ? 10 : 2).map(async ({ identificador }) => {
           const [u] = await sql(
             'SELECT id_usuario FROM usuarios WHERE nombre_usuario=?',
             identificador,
@@ -189,13 +189,23 @@ async function main() {
           return { ...u, ...p };
         }),
       );
-      const { h, g, sala } = await pair(...players);
-      for (const numero of [1, 2]) {
-        if (numero === 2) for (const u of [h, g]) await ready(u, sala);
-        const { id_partida: partida } = await run(h, 'iniciar', { sala, numero });
-        await run(g, 'rendirse', { sala, partida });
+      const rooms = await Promise.all(
+        Array.from({ length: players.length / 2 }, (_, k) =>
+          pair(players[2 * k], players[2 * k + 1]),
+        ),
+      );
+      for (const room of rooms)
+        room.first = await run(room.h, 'iniciar', { sala: room.sala, numero: 1 });
+      console.log('simultaneous', rooms.length);
+      for (const { h, g, sala, first } of rooms) {
+        for (const numero of [1, 2]) {
+          if (numero === 2) for (const u of [h, g]) await ready(u, sala);
+          const { id_partida: partida } =
+            numero === 1 ? first : await run(h, 'iniciar', { sala, numero });
+          await run(g, 'rendirse', { sala, partida });
+        }
+        await run(h, 'cerrar', { sala, numero: 2 });
       }
-      await run(h, 'cerrar', { sala, numero: 2 });
     }
   }
   if (process.argv.includes('--stress')) {

@@ -1,4 +1,4 @@
-// Ventana móvil por IP, sin confiar en X-Forwarded-For.
+const runtime = require('../config/runtime');
 function limiter(max, window = 60000) {
   const buckets = new Map();
   return (key, now = Date.now()) => {
@@ -16,6 +16,15 @@ function limiter(max, window = 60000) {
 }
 function local(req) {
   const { host, origin } = req.headers;
+  if (runtime.beta)
+    return (
+      !!runtime.client(req) &&
+      host === runtime.authority &&
+      (origin === runtime.origin ||
+        (origin === undefined && ['GET', 'HEAD'].includes(req.method))) &&
+      (!req.headers['sec-fetch-site'] ||
+        ['same-origin', 'none'].includes(req.headers['sec-fetch-site']))
+    );
   return (
     /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host || '') &&
     (origin === undefined || origin === (req.socket.encrypted ? 'https://' : 'http://') + host) &&

@@ -219,3 +219,9 @@ partida_estado conserva los siete códigos. principal_activo con uq_estado_princ
 ## 022_01 · Estado local de sesión
 
 No hay migración MySQL. El servidor crea fuera del árbol, en .plakoro dentro de LOCALAPPDATA o del directorio de usuario, un fichero SQLite sessions-v1 por huella del nombre de esquema. La tabla sessions guarda la huella SHA-256 del JWT como clave primaria, uid y caducidad en milisegundos, con índices de usuario y expiración. El fichero requiere acceso privado de lectura y escritura para la misma identidad del proceso en cada arranque. Se crea al primer uso mediante Sessions.js. El fallo del registro impide autenticar. Una base nueva vacía invalida todo. No restaurar una copia anterior, pues podría reactivar sesiones. Mantener separado cada entorno y no compartir el origen local con aplicaciones no confiables. La instalación futura requiere actualizar servidor y clientes juntos y volver a iniciar sesión. Ningún cambio de cuentas o privilegios.
+
+## 022_03 · Beta 0.1.0
+
+El [instalador](../server/scripts/beta.js) acepta exclusivamente un esquema nuevo plakoro_beta o un sufijo permitido. Comprueba la huella de las 29 tablas y dos triggers consolidados, importa roles, elementos, personajes y debilidades sin ejecutar USE de seed.sql, y delega ataques y dados en los importadores existentes. Conserva la resolución de chips por catálogo. Las cuentas y perfiles se crean mediante registro. Ningún dato de usuario se copia. El DDL no es atómico. Ver [operación](BETA_DEPLOYMENT.md).
+
+La sesión SQLite se separa por ruta real del servicio, host, puerto y esquema. Sessions mantiene un barrido al arrancar y cada minuto con hasta 512 expiraciones por pasada mientras Live está activo. La validez se verifica en cada uso. En Windows se comprueban propietario, permisos y ausencia de redirección del directorio. En POSIX se exige acceso privado.
