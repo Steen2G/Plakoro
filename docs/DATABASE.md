@@ -225,3 +225,7 @@ No hay migración MySQL. El servidor crea fuera del árbol, en .plakoro dentro d
 El [instalador](../server/scripts/beta.js) acepta exclusivamente un esquema nuevo plakoro_beta o un sufijo permitido. Comprueba la huella de las 29 tablas y dos triggers consolidados, importa roles, elementos, personajes y debilidades sin ejecutar USE de seed.sql, y delega ataques y dados en los importadores existentes. Conserva la resolución de chips por catálogo. Las cuentas y perfiles se crean mediante registro. Ningún dato de usuario se copia. El DDL no es atómico. Ver [operación](BETA_DEPLOYMENT.md).
 
 La sesión SQLite se separa por ruta real del servicio, host, puerto y esquema. Sessions mantiene un barrido al arrancar y cada minuto con hasta 512 expiraciones por pasada mientras Live está activo. La validez se verifica en cada uso. En Windows se comprueban propietario, permisos y ausencia de redirección del directorio. En POSIX se exige acceso privado.
+
+## 022_04 · 17 de diciembre de 2026
+
+Se recuperó plakoro_beta existente en la instancia local compartida. La independencia es de esquema y cuenta. El lanzador comprueba DATABASE(), CURRENT_USER(), ausencia de rol, 17 ataques, huella de los 29 GRANT y denegación de lectura de plakoro.usuarios. Instalación y ejecución usan archivos privados distintos. No repetir DDL. El instalador admite delegar solo triggers a una conexión separada y limita el entorno de las semillas. La escucha general y la regla entrante de 3306 son previas y requieren revisión de red independiente.

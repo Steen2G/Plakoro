@@ -24,3 +24,7 @@ El ensayo remoto con TLS, proxy real y usuarios invitados requiere autorización
 - test:20 detectó que la validación impedía al diagnóstico arrancar con PORT=0. Se restituyó la asignación efímera exclusivamente en local. Se añadieron aserciones sobre cero y cadena vacía. Tras la corrección pasaron 42 pruebas específicas y una regresión de 641 unitarias sin Sesiones22.test.js, ya ejecutado íntegramente y ajeno al cambio. Los recuentos se solapan.
 - test:19 y repetición completa de test:20 correctos tras la corrección. Cubren salas, privacidad, permisos, cascadas, presencia, reinicio, combate, estados D20-11 y navegador de diagnóstico. Los errores de emisión provocados por seguridad fueron esperados. Las verificaciones de integridad QA dejaron 54 FK coherentes y cero salas, reservas y partidas activas.
 - Pasaron los seis fixtures MySQL aislados enumerados, dadosHTTP en Postman local y auditoriaDados de lectura. La principal conservó la huella de referencia según el control final, detallado en el informe.
+
+## 022_04 · 17 de diciembre de 2026
+
+Para repetir la simulación local desde server, en serie y con el entorno QA aislado, definir OPENSSL_EXE con la ruta de openssl.exe y ejecutar **node tests/integration/browser21.js --quick-local**. Genera un certificado efímero en memoria y acepta ese certificado solo en los contextos de prueba. Simula las cabeceras del proxy y comprueba WSS y los atributos de cookie. Reutiliza la fuente determinista de caras de browser21. No acredita DNS ni paso por Cloudflare.

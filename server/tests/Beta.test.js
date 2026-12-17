@@ -138,3 +138,32 @@ test('Proyección y texturas reutilizables', async () => {
     delete global.Phaser;
   }
 });
+test('Quick Tunnel limita Host, origen y protocolo y separa loopback', (t) => {
+  const runtime = require('../config/runtime');
+  const { local } = require('../middleware/limits');
+  runtime.quick = true;
+  t.after(() => delete runtime.quick);
+  const req = {
+    method: 'POST',
+    socket: { remoteAddress: runtime.host },
+    headers: {
+      host: runtime.authority,
+      origin: runtime.origin,
+      'cf-connecting-ip': '192.0.2.5',
+      'x-forwarded-for': '1.2.3.4, 192.0.2.5',
+      'x-forwarded-proto': 'https',
+    },
+  };
+  assert(local(req));
+  assert.equal(runtime.client(req), '192.0.2.5');
+  for (const patch of [
+    { host: 'other.trycloudflare.com' },
+    { origin: 'https://other.trycloudflare.com' },
+    { 'cf-connecting-ip': undefined },
+    { 'x-forwarded-proto': 'http' },
+  ])
+    assert(!local({ ...req, headers: { ...req.headers, ...patch } }));
+  const host = '127.0.0.1:3000';
+  assert(local({ ...req, headers: { host, origin: 'http://' + host } }));
+  assert(!local({ ...req, headers: { ...req.headers, host, origin: 'http://' + host } }));
+});

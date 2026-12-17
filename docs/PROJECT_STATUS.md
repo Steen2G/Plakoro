@@ -108,3 +108,7 @@ Autorizada según D22-01 a 05. [Plan](PLAN_ETAPA_22.md), [auditoría interna](AU
 ## 022_03 · Candidata local Beta 0.1.0
 
 Implementación preparada en el árbol de trabajo bajo la autorización acelerada 22.33 y 23–27. [Pruebas](BETA_TESTING.md) locales y QA favorables, 644 unitarias, regresiones 19–22 y perfil prolongado de 453178 ms. [Informe](tasks/TASK_REPORT.md). Sin cambios de reglas ni escrituras en la principal. La candidata aún no está validada en infraestructura remota, publicada ni aprobada. Quedan 22.32, revisión externa y autorizaciones para [instalación y acceso](BETA_DEPLOYMENT.md).
+
+## 022_04 · 17 de diciembre de 2026
+
+Beta local preparada con MySQL independiente y cloudflared verificado. Tres nombres temporales sin resolución DNS. Sin enlace disponible. Pendientes prueba pública, red independiente y aprobación. [Informe](tasks/TASK_REPORT.md) y [operación](BETA_DEPLOYMENT.md).

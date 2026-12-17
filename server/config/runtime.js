@@ -44,6 +44,22 @@ function settings(env) {
 }
 const runtime = settings(process.env);
 function client(req) {
+  if (module.exports.quick) {
+    if (req.socket.remoteAddress !== runtime.host) return null;
+    const cf = req.headers['cf-connecting-ip'];
+    if (
+      req.headers.host === runtime.host + ':' + runtime.port &&
+      !cf &&
+      !req.headers['x-forwarded-proto']
+    )
+      return runtime.host;
+    return module.exports.authority &&
+      req.headers.host === module.exports.authority &&
+      req.headers['x-forwarded-proto'] === 'https' &&
+      isIP(cf)
+      ? cf
+      : null;
+  }
   const ip = req.headers['x-forwarded-for'];
   return runtime.beta
     ? req.socket.remoteAddress === runtime.host &&

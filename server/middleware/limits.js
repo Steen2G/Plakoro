@@ -16,7 +16,10 @@ function limiter(max, window = 60000) {
 }
 function local(req) {
   const { host, origin } = req.headers;
-  if (runtime.beta)
+  if (
+    runtime.beta &&
+    !(runtime.quick && host === runtime.host + ':' + runtime.port && runtime.client(req))
+  )
     return (
       !!runtime.client(req) &&
       host === runtime.authority &&

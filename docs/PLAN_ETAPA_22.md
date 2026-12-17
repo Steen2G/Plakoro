@@ -92,3 +92,7 @@ Ver la matriz de la auditoría y [antecedentes](PLAN_ETAPA_21.md).
 ## 022_03 · Beta 0.1.0
 
 Tras 022_02 interrumpida, 895543d ya incorpora reservas concurrentes y mantenimiento de SQLite. La consigna 022_03 autoriza 22.33.1–8 y los bloques operativos del [plan beta](PLAN_BETA.md). Ver [informe](tasks/TASK_REPORT.md) para resultados actuales. 22.32 permanece reservada.
+
+## 022_04 · 17 de diciembre de 2026
+
+Infraestructura local preparada. Acceso público pendiente por NXDOMAIN. Revalidar salud, TLS, acceso de testers, WSS y partida desde otra red antes de aprobar. 22.32 sigue reservada. Ver [informe](tasks/TASK_REPORT.md).

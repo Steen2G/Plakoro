@@ -237,3 +237,7 @@ GET /api/salas/eventos conserva la paginación ascendente. El cliente reutiliza 
 En modo beta, POST /api/auth/register y POST /api/auth/login exigen X-Plakoro-Invite además del cuerpo habitual. Una invitación ausente o incorrecta devuelve 403. No se envía a otros endpoints. Se mantienen las cookies HttpOnly SameSite Strict, con Secure por HTTPS, la verificación de usuario por pestaña y la revocación individual o global. GET /api/health comprueba la conexión con SELECT 1.
 
 El proxy local único debe sustituir X-Forwarded-For con una IP única y X-Forwarded-Proto con https. Se valida Host contra la autoridad configurada y Origin contra BETA_ORIGIN en HTTP y Engine.IO. Solo GET y HEAD admiten Origin ausente en beta. Se rechaza navegación marcada como ajena. La política local anterior se conserva. Límites móviles por IP cada 60 s de 30 solicitudes sensibles, 300 escrituras restantes, 6000 lecturas y 180 aperturas de transporte. Socket.IO admite hasta 128 transportes incluyendo reservas y 12 sockets por identidad.
+
+## 022_04 · 17 de diciembre de 2026
+
+En Quick Tunnel sustituye al contrato anterior el origen exacto generado por el hijo cloudflared. El proceso escucha en 127.0.0.1:3001. Para tráfico externo exige HTTPS reenviado e IP válida en CF-Connecting-IP, ignora X-Forwarded-For para límites y comprueba Host y Origin también en Engine.IO. El acceso HTTP directo queda restringido al host y puerto locales sin esas cabeceras de proxy. La raíz redirige a /juego/. El diagnóstico antiguo se conserva en desarrollo.

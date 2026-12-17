@@ -38,14 +38,15 @@ app.use((req, res, next) => {
   res.set(
     'Content-Security-Policy',
     "default-src 'self'; connect-src 'self' " +
-      (runtime.beta ? 'wss://' : 'ws://') +
+      (runtime.beta && req.secure ? 'wss://' : 'ws://') +
       req.headers.host +
       "; frame-ancestors 'none'; object-src 'none'; base-uri 'none'" +
       (req.path.startsWith('/juego/') ? "; img-src 'self' data:" : ''),
   );
   const sensitive = /^\/api\/(salas\/ingresar|auth\/(login|register))\/?$/i.test(req.path);
   const limit = ['GET', 'HEAD'].includes(req.method) ? reads : sensitive ? sensitiveLimit : writes;
-  if (!limit(req.ip)) return res.status(429).json({ estado: 'ERROR', codigo: 'LIMITE' });
+  if (!limit(runtime.client(req)))
+    return res.status(429).json({ estado: 'ERROR', codigo: 'LIMITE' });
   next();
 });
 app.use(express.json({ limit: '32kb', inflate: false }));
@@ -55,7 +56,10 @@ app.use((req, res, next) =>
 app.get('/juego/phaser.js', (req, res) =>
   res.sendFile(require('path').join(__dirname, 'node_modules/phaser/dist/phaser.min.js')),
 );
-app.use(express.static(require('path').join(__dirname, 'public')));
+if (runtime.beta) {
+  app.get('/', (req, res) => res.redirect('/juego/'));
+  app.use('/juego', express.static(require('path').join(__dirname, 'public/juego')));
+} else app.use(express.static(require('path').join(__dirname, 'public')));
 
 // ==================================================
 // MANEJO DE ERRORES JSON PARA ENEKORO
@@ -134,6 +138,7 @@ app.use((err, req, res, next) => {
     .json({ estado: 'ERROR', codigo: 'SOLICITUD_INVALIDA' });
 });
 if (require.main === module) {
+  if (runtime.beta) throw Error('Usar scripts/ops/Start-Beta.ps1');
   const http = require('http').createServer(app);
   require('./services/Live')
     .attach(app, http)

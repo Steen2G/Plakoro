@@ -312,3 +312,7 @@ En el tablero se conservan hasta 200 eventos recientes y una página consultable
 Una instancia en loopback sirve aplicación, API y Socket.IO. El modo beta requiere un único proxy HTTPS local y configuración separada. Ver [contrato](API.md) y [operación](BETA_DEPLOYMENT.md). Live reserva plazas antes de completar la conexión y mantiene el barrido periódico de Sessions.
 
 El tablero Phaser 3.90 usa 1280 × 720, cámara fija, proyección 2:1 de 8 × 8 baldosas visuales de 64 × 32, profundidad por suma de índices y escala CSS adaptable. isometric.mjs sitúa plataformas y sombras. sprites.mjs registra texturas por clave y permite sustituir el recurso. arena.mjs interpreta las matrices de origen con rostro hacia la izquierda. animations.mjs consume transiciones del modelo, sin fijar resultados. El mismo motor duerme entre partidas sin conservar objetos de la vista. Se mantienen registro paginado y reloj DOM. La pospartida aparece en el lobby con acceso al detalle mientras se conserva la sala.
+
+## 022_04 · 17 de diciembre de 2026
+
+PowerShell inicia un proceso Node con entorno reducido. Tras comprobar aislamiento, salud y acceso, Node supervisa un único cloudflared hijo hacia HTTP de loopback. La autoridad HTTPS se obtiene de su salida y dura solo durante la ejecución. El navegador mantiene rutas relativas, polling y WebSocket del mismo origen. Sin SSE ni cambio del motor autoritativo. Ver [operación](BETA_DEPLOYMENT.md).

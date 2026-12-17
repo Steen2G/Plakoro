@@ -9,12 +9,66 @@ energy.roll = (actor, t) =>
   }));
 energy.poke = () => ({ cara: 1, orientacion: 'DE_PIE' });
 const { sql, pool, report } = require('./qa19');
+// Simula solo las cabeceras del conector en el proceso de QA aislado.
+const tls = process.argv.includes('--quick-local');
+const runtime = require('../../config/runtime');
+let certificate, invitation;
+if (tls) {
+  invitation = crypto.randomUUID();
+  const pem = require('node:child_process')
+    .execFileSync(
+      process.env.OPENSSL_EXE || 'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-days',
+        '1',
+        '-subj',
+        '/CN=127.0.0.1',
+        '-keyout',
+        '-',
+        '-out',
+        '-',
+      ],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+    )
+    .toString();
+  certificate = { key: pem, cert: pem };
+  Object.assign(runtime, { quick: true, beta: true, invited: (value) => value === invitation });
+}
 const app = require('../../server');
 let http;
 async function launch(port = 0) {
-  http = require('node:http').createServer(app);
+  http = tls
+    ? require('node:https').createServer(certificate, app)
+    : require('node:http').createServer(app);
   stop = await require('../../services/Live').attach(app, http);
+  if (tls) {
+    // Igual que el anfitrion, cerrar tambien transportes TLS en espera.
+    const sockets = new Set();
+    http.on('connection', (socket) => {
+      sockets.add(socket);
+      socket.once('close', () => sockets.delete(socket));
+    });
+    const closeLive = stop;
+    stop = async () => {
+      for (const socket of sockets) socket.destroy();
+      await closeLive();
+    };
+    for (const event of ['request', 'upgrade'])
+      http.prependListener(event, (req) => {
+        req.headers['cf-connecting-ip'] = '192.0.2.10';
+        req.headers['x-forwarded-proto'] = 'https';
+      });
+  }
   await new Promise((resolve) => http.listen(port, '127.0.0.1', resolve));
+  if (tls) {
+    runtime.authority = '127.0.0.1:' + http.address().port;
+    runtime.origin = 'https://' + runtime.authority;
+  }
 }
 let stop,
   browser,
@@ -40,7 +94,7 @@ async function inspect(p, name) {
     });
 }
 async function account(width) {
-  const p = await browser.newPage({ viewport: { width, height: 900 } });
+  const p = await browser.newPage({ ignoreHTTPSErrors: tls, viewport: { width, height: 900 } });
   p.setDefaultTimeout(18000);
   p.on('dialog', (d) => d.accept());
   p.on('pageerror', (e) => {
@@ -91,7 +145,11 @@ async function account(width) {
     });
     await route.fulfill({ response, json });
   });
-  await p.goto('http://127.0.0.1:' + http.address().port + '/juego/');
+  let wss = false;
+  p.on('websocket', (socket) => {
+    if (socket.url().startsWith('wss://')) wss = true;
+  });
+  await p.goto((tls ? runtime.origin : 'http://127.0.0.1:' + http.address().port) + '/juego/');
   await inspect(p, 'acceso');
   await p.keyboard.press('Tab');
   assert(
@@ -104,10 +162,21 @@ async function account(width) {
     ['Correo de registro', name + '@example.invalid'],
   ])
     await p.getByPlaceholder(key).fill(v);
+  if (tls) await p.getByPlaceholder('Invitación de beta').fill(invitation);
   await click(p, 'Registrar');
   await wait(p, 'Registro correcto');
   await click(p, 'Entrar');
   await wait(p, 'En línea');
+  if (tls) {
+    await p.waitForFunction(() => window.qaSocket?.io.engine?.transport.name === 'websocket');
+    assert(wss);
+    assert(
+      (await p.context().cookies()).some(
+        (c) => c.name === 'plakoro_session' && c.secure && c.httpOnly && c.sameSite === 'Strict',
+      ),
+    );
+    console.log('WSS y cookie segura en QA');
+  }
   await inspect(p, 'menu');
   await click(p, 'Mis personajes');
   const locked = p.locator('dialog article').filter({ hasText: 'Bloqueado' });

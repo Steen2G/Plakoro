@@ -23,7 +23,7 @@ function plan() {
   );
   return [...ddl, ...data];
 }
-async function install() {
+async function install(createTrigger) {
   const statements = plan();
   const name = process.env.DB_NAME;
   assert(
@@ -46,13 +46,25 @@ async function install() {
     await db.query('CREATE DATABASE ' + id + ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     await db.query('USE ' + id);
     assert.equal((await db.query('SELECT DATABASE() db'))[0][0].db, name);
-    for (const statement of statements) await db.query(statement);
+    for (const statement of statements) {
+      // Con binlog estricto el operador puede ejecutar solo los dos triggers
+      // desde una conexión separada sin elevar al instalador.
+      if (createTrigger && statement.startsWith('CREATE TRIGGER ')) {
+        assert.equal(name, 'plakoro_beta');
+        await createTrigger(statement);
+      } else await db.query(statement);
+    }
     assert.equal(digest(await structure(db)), target);
     for (const file of ['seedAtaques.js', 'seedDados.js'])
       execFileSync(process.execPath, [path.join(__dirname, file)], {
         stdio: 'ignore',
         windowsHide: true,
-        env: { ...process.env, DOTENV_CONFIG_QUIET: 'true' },
+        cwd: __dirname,
+        env: Object.fromEntries(
+          Object.entries(process.env).filter(([key]) =>
+            /^(DB_(HOST|PORT|USER|PASSWORD|NAME)|PLAKORO_RSA_FILE|SystemRoot)$/i.test(key),
+          ),
+        ),
       });
     const [[r]] = await db.query(
       'SELECT (SELECT COUNT(*) FROM ataques) a,(SELECT COUNT(*) FROM personajes) p,(SELECT COUNT(*) FROM usuarios) u,(SELECT COUNT(*) FROM personaje_chip_predeterminado) c',
@@ -63,7 +75,7 @@ async function install() {
     await db.end();
   }
 }
-module.exports = { plan };
+module.exports = { plan, install };
 if (require.main === module)
   install().catch(() => {
     console.error('Instalación detenida. Revisar destino y catálogos antes de usar.');

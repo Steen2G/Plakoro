@@ -295,3 +295,7 @@ Establecer límites de recursos, duración, concurrencia y criterios de interrup
 La consigna integral del propietario habilita la ejecución operativa 22.33.1–8 y 23–27 hasta preparar la candidata. Sustituye el límite operativo anterior para esta intervención. Se mantienen D22-03, las reglas y la reserva de 22.32. Sin cierres nuevos.
 
 Como decisiones técnicas de implementación se usan matrices locales provisionales, proyección solo visual, un proxy local, esquema separado e invitación compartida en registro e inicio. La invitación es transferible y complementa la autenticación individual. Pendientes la habilitación efectiva de infraestructura, revisión y aprobación.
+
+## 022_04 · 17 de diciembre de 2026
+
+El propietario sustituye Tailscale Serve por Cloudflare Quick Tunnel temporal. Autoriza el acceso público al HTTP de juego protegido por invitación y sesiones individuales. Se conserva la invitación compartida de 022_03. Sin dominio, túnel permanente, cambios de red entrantes, reglas nuevas ni cierre de etapa.

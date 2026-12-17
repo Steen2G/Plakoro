@@ -6,3 +6,7 @@
 *.sqlite*
 *.heapsnapshot
 *.cpuprofile
+
+runtime.env
+installer.env
+cloudflared.exe

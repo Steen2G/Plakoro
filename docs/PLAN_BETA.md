@@ -12,3 +12,7 @@ Consigna operativa del propietario del 15 de diciembre de 2026. Las etapas 1–2
 | 27 | Árbol candidato e instrucciones | Informe 022_03 y revisión externa |
 
 Implementación indica código integrado. Candidata indica cumplimiento de pruebas locales y QA sin bloqueantes. Validar técnicamente el entorno beta requiere ensayar instalación independiente, TLS y acceso remoto. Publicación y aprobación del propietario son hitos separados. No se anticipan cierres ni funcionalidades posteriores.
+
+## 022_04 · 17 de diciembre de 2026
+
+Se sustituye el acceso por Serve por [Quick Tunnel](BETA_DEPLOYMENT.md). Lanzador local e instalación existentes. Pendiente HTTPS público, validación independiente y revisión del propietario.

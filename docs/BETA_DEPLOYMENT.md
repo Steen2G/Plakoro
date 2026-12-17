@@ -1,36 +1,35 @@
-# Operación de la beta cerrada
+# Operación de Plakoro · 022_04
 
-## Preparación privada
+El anfitrión usa Windows 11 x64, PowerShell, Node 24.20, npm, MySQL local y conexión saliente. Mantener el equipo encendido. Desde server instalar con **npm ci** en una instalación nueva. Para operar esta instancia usar PowerShell desde la raíz del repositorio.
 
-Usar una sola instancia Node 24.20 con npm 11 y MySQL local compatible con el esquema consolidado. Ejecutar desde server en una copia limpia sin .env y sin variables heredadas de otra instalación. Instalar con npm ci. Guardar fuera del repositorio dos configuraciones privadas basadas en beta.env.example, con permisos exclusivos. Una es temporal de instalación, la otra es para el proceso de juego. No usar cuentas ni secretos de la principal. Si el servidor exige clave pública de MySQL, indicar PLAKORO_RSA_FILE con ruta local protegida.
+## Preparación
 
-El aprovisionamiento persistente, las altas de cuentas técnicas, los privilegios y la publicación exigen autorización separada. El instalador necesita permisos de creación de esquema, tablas, triggers y carga exclusivamente sobre el destino nuevo. Para juego provisionar por separado una cuenta local sin DDL ni administración, con permisos de aplicación equivalentes a los de QA restringidos al nuevo esquema. No ejecutar los scripts históricos de permisos sobre la principal.
+La base local plakoro_beta ya está preparada. Nunca reinstalar sobre ella. En %LOCALAPPDATA%\Plakoro\beta mantener runtime.env con ACL privada basado en server/beta.env.example. Usar secretos aleatorios independientes de 32 bytes codificados en hexadecimal para JWT_SECRET e invitación, contraseña exclusiva y PLAKORO_RSA_FILE si procede. No cargar server/.env. El origen se determina en memoria. Guardar installer.env aparte del entorno del servicio.
 
-Con autorización y variables DB_* de instalación usar `node --env-file=RUTA_PRIVADA scripts/beta.js --create plakoro_beta`. El nombre debe coincidir con DB_NAME. Se admite un sufijo alfanumérico en minúsculas tras otro guion bajo. Falla si ya existe. Compara la estructura consolidada con el último punto de 019_12, carga solo catálogos permitidos y ejecuta los dos importadores. No ejecutar seed.sql directamente porque contiene USE de la principal. No reaplicar migraciones heredadas. En caso de fallo, aislar el destino parcial y diagnosticar antes de usar otro nombre nuevo. No hay borrado automático.
+En una instalación nueva, el administrador prepara una identidad local de instalación restringida al esquema nuevo y otra de juego. En una copia sin .env y sin variables heredadas, desde server, con la configuración de instalación ya disponible, ejecutar **node --env-file="$env:LOCALAPPDATA\Plakoro\beta\installer.env" scripts/beta.js --create plakoro_beta**. Si el binlog restringe triggers, detenerse antes del DDL y preparar la conexión administrativa separada con install(createTrigger) del instalador. No elevar la cuenta de juego. DDL no atómico. Bloquear al instalador al terminar. Revisar SHOW GRANTS de la identidad local de juego contra los permisos por tabla y columna de esta instancia. La huella exacta de host.js impide arrancar con privilegios diferentes. No modificar la huella sin auditar diferencias.
 
-## Acceso
+    .\server\scripts\ops\Setup-Beta.ps1
 
-En la configuración de juego fijar PLAKORO_MODE=beta y BETA_ORIGIN con el origen HTTPS canónico exacto sin barra final. Usar dos secretos aleatorios distintos de 32 bytes codificados en hexadecimal para JWT_SECRET y BETA_INVITE. Comunicar solo la invitación mediante canal privado. Es compartida y transferible. Cambiarla restringe futuros accesos, las sesiones existentes duran hasta expiración o revocación. Usar también restricción de red privada para los invitados. No registrar cuerpos, cookies ni encabezados de autenticación.
+Setup valida la instalación existente sin recrearla. Si falta cloudflared, descarga la [versión oficial de Windows](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.1) al directorio privado y valida SHA-256 antes de ejecutarla. No necesita servicio, cuenta, dominio ni reglas entrantes. No abrir 3001, 3306 ni otros puertos. Revisar por separado la regla preexistente de MySQL con el administrador de red.
 
-Node escucha únicamente en loopback. Usar un proxy en la misma máquina de confianza, un solo salto, sin CDN intermedia. Rechazar hosts desconocidos y conexiones sin TLS, preservar Origin, sobrescribir las cabeceras reenviadas y no almacenar respuestas en caché. Ejemplo parcial nginx para un servidor TLS ya autorizado con certificado válido y server_name igual al dominio de BETA_ORIGIN. Configurar el puerto de Node igual que en el archivo privado.
+## Inicio y supervisión
 
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:3000;
-    proxy_http_version 1.1;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Proto https;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    proxy_read_timeout 60s;
-}
-```
+    .\server\scripts\ops\Start-Beta.ps1
+    .\server\scripts\ops\Status-Beta.ps1
 
-No exponer los puertos de Node o MySQL ni servir archivos SQLite. Proteger la cuenta del sistema y .plakoro-sessions. En red local de desarrollo omitir PLAKORO_MODE o usar local, con configuración independiente y esquema aislado. El arranque escribe presencia.
+Para uso solo en el anfitrión sustituir el inicio por **.\server\scripts\ops\Start-Beta.ps1 -LocalOnly** y abrir http://127.0.0.1:3001/juego/. Evitar solapar procesos. El inicio normal prueba salud, rutas privadas y autenticación antes de invocar el [túnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). Compartir únicamente la URL de /juego/ devuelta tras validar HTTPS. Status indica PID de Node y del conector, puerto, comprobación MySQL, partidas activas y salud local y remota. Si SaludHTTPS es falsa, la URL detectada no acredita acceso.
 
-## Arranque y recuperación
+## Testers
 
-En un proceso limpio de credenciales administrativas ejecutar `node --env-file=RUTA_JUEGO server.js`. Verificar GET /api/health a través del origen previsto, cookie Secure, rechazo de origen e invitación incorrectos y reconexión WSS de dos invitados en /juego/. El diagnóstico / permanece disponible. Usar /juego/ para las altas y el acceso privado. Anunciar mantenimiento, dejar acabar partidas, enviar SIGINT o SIGTERM y esperar salida antes de reiniciar. No solapar procesos.
+Entregar por canal privado la invitación del archivo de ejecución solo a los testers autorizados. Cada uno abre la URL en su navegador, rellena la invitación de beta, usuario, correo y contraseña propia, pulsa Registrar y luego Entrar. Seguir la [guía](BETA_USER_GUIDE.md). La invitación es transferible. El código de sala no autoriza el alta. Cerrar sesión revoca esa sesión. Para retirar acceso al grupo detener el servicio y sustituir tanto BETA_INVITE como JWT_SECRET por dos secretos nuevos e independientes antes de reiniciar. Distribuir la nueva invitación solo a quienes continúan. No hay bloqueo individual por invitación compartida.
 
-Ante fallo retirar acceso en el proxy, detener la instancia y preservar evidencia saneada. Recuperar la versión compatible con el esquema y la configuración privada. No mezclar SQLite entre instalaciones ni restaurar sesiones revocadas. Si se pierde el registro de sesiones, volver a autenticar. Validar integridad y salud antes de reabrir. Restauraciones de datos, rotación de credenciales y modificaciones de privilegios requieren decisión del propietario.
+## Cierre, recuperación y errores
+
+    .\server\scripts\ops\Stop-Beta.ps1
+    .\server\scripts\ops\Status-Beta.ps1
+
+Avisar y dejar terminar partidas. El proceso comprueba su señal privada, detiene su hijo y cierra Live y MySQL. Reiniciar con Start y renovar el enlace. Conservar MySQL y el registro SQLite privado. No mover sesiones entre instalaciones. Ante un registro obsoleto contrastar running.json con PID, ruta y línea de comandos, confirmar ausencia de procesos asociados y de escucha en 3001 antes de apartar el registro. Nunca finalizar Node o MySQL en bloque.
+
+Consultar los errores de PowerShell y los eventos de %LOCALAPPDATA%\Plakoro\beta\operations.log. Si falla Setup revisar dependencias, ACL, hash, credenciales y permisos. Ante fallo HTTPS verificar DNS del nombre generado, salida 443 y 7844, ausencia de configuración de túnel incompatible y disponibilidad del proveedor. El inicio intenta cerrar si no obtiene salud en unos 100 segundos. Confirmar con Status y reintentar cuando DNS funcione. No deshabilitar TLS ni el cortafuegos. Ante 403 comprobar origen e invitación, ante 429 esperar. No compartir cookies, cabeceras ni trazas de autenticación.
+
+[Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) ofrece un nombre temporal público sin garantía de disponibilidad, hasta 200 solicitudes en curso, 429 por exceso y sin SSE. La aplicación usa Socket.IO. La identidad de testers se controla en Plakoro. Quedan diferidos el túnel permanente y la migración cloud.
